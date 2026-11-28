@@ -112,6 +112,14 @@ For a long build, redirect output to a log file and follow it from a second
 terminal. Use `npm run clean-debug` to regenerate the Android project and see
 filtered Gradle output from `assembleDebug`.
 
+`npm run lint` keeps its results in `.expo/cache/eslint/`. ESLint stores a
+result, errors included, and replays it until the file changes. The cache does
+not track `node_modules`. An `import/no-unresolved` error stored while a
+package was missing stays after you install that package. If lint reports an
+unresolved import for a package that is installed, run
+`npx expo lint --no-cache` once. That run also deletes the stale cache file.
+Run lint normally first. Do not use `--no-cache` before an error appears.
+
 ## Release candidate and stable builds
 
 The [release workflow](../../.github/workflows/release.yml) builds and publishes
