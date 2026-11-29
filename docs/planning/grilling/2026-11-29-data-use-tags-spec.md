@@ -81,12 +81,13 @@ type DataClass =
   | 'photos'
   | 'cats'
   | 'time.exact'
-  | 'time.approximate' // date only (proposed)
+  | 'time.date' // date only
+  | 'time.hour' // date and hour of day; minutes dropped (proposed)
   | 'location.precise'
   | 'contact'
 ```
 
-`time.approximate` is derived at copy time. The exact time never enters the copy.
+Approximate time classes are derived at copy time. The exact time never enters the copy.
 
 Validator, run at publish and at function start:
 
@@ -104,11 +105,11 @@ Adding a signatory under the same agreement is not material. GDPR Art. 13(1)(e) 
 
 Decided by the owner, 2026-11-29. Only these tags for now.
 
-| Tag                             | Party                                  | Use                                                                                                     | Data classes                                     |
-| ------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `app.service`                   | creator                                | Run the app (existing disclosure)                                                                       | all                                              |
-| `creator.vision_models`         | creator                                | Train computer vision models, used in the app and to identify cats in app data                          | photos, cats, location.precise, time.approximate |
-| `partner.population_prediction` | creator and vetted local rescue groups | Improve prediction of feral cat populations. Shared with vetted local rescue groups under the agreement | location.precise                                 |
+| Tag                             | Party                                  | Use                                                                                                     | Data classes                              |
+| ------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `app.service`                   | creator                                | Run the app (existing disclosure)                                                                       | all                                       |
+| `creator.vision_models`         | creator                                | Train computer vision models, used in the app and to identify cats in app data                          | photos, cats, location.precise, time.date |
+| `partner.population_prediction` | creator and vetted local rescue groups | Improve prediction of feral cat populations. Shared with vetted local rescue groups under the agreement | location.precise, time.hour               |
 
 - `app.service` is today's `data_collection` disclosure (`CONSENT_VERSION` 2). It is not a checkbox. Withdrawing it is Delete My Data.
 - `creator.vision_models`: `cats` covers cat details and Box Annotations. Training copies strip Photo EXIF.
@@ -118,7 +119,7 @@ Decided by the owner, 2026-11-29. Only these tags for now.
   - Each training run copies only the classes that model needs.
   - Revocation: the downgrade job deletes the Sighting's training copies. No later run uses it.
   - Models already trained are not retrained. They stay in use. Copy states this limit.
-- `partner.population_prediction`: one agreement, signed by each vetted group (`signatories`). Vetting happens outside the app and is described in the agreement. The tag records consent only. Adding Submission time later is a material change.
+- `partner.population_prediction`: one agreement, signed by each vetted group (`signatories`). Vetting happens outside the app and is described in the agreement. The tag records consent only. Population models take approximate time of day (`time.hour`). Owner decision, 2026-11-29. The hour comes from Submission time. With `time_type` `'device'` it is the submit moment, not a capture time.
 - The agreements for `creator.vision_models` (re-identification included) and `partner.population_prediction` do not apply to community sharing: organization sharing, shared pins and their interactions. Community sharing keeps its own per-Sighting consent. Owner decision, 2026-11-29.
 
 ### Release gate
@@ -298,6 +299,7 @@ Emulator:
 - Re-grant without earlier Sightings leaves old records `revoked`.
 - Revoking `creator.vision_models` deletes its training copies and no other copy.
 - A re-identification training copy holds the exact location and a date, never the exact time.
+- A population copy holds the date and hour, never minutes.
 - A grant recorded after upload does not mark that Submission, unless earlier Sightings are included.
 
 Flow (Jest, app): every checkbox starts unticked; declining all still reaches Home; a Settings revoke sends one choice.
@@ -321,7 +323,7 @@ What project docs already say, checked 2026-11-29:
    | `creator.vision_models`         | Cat details, description, Box Annotations | Same as its photo                                                                                |
    | `creator.vision_models`         | Exact location, approximate time          | Same as its photo                                                                                |
    | `creator.vision_models`         | Trained models                            | Not retrained; no period                                                                         |
-   | `partner.population_prediction` | Exact location (and time, if added)       | Groups keep points 2 years, then aggregate; delete within 30 days on revocation or agreement end |
+   | `partner.population_prediction` | Exact location, approximate time of day   | Groups keep points 2 years, then aggregate; delete within 30 days on revocation or agreement end |
    | Agreement term                  | —                                         | 2 years, renewable after review                                                                  |
 
 3. **Legal basis.** Decided: consent (section 1).
