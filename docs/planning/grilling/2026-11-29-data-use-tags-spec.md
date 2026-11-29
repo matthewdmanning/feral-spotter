@@ -109,7 +109,11 @@ Decided by the owner, 2026-11-29. Only these tags for now.
 | `partner.population_prediction` | creator and vetted local rescue groups | Improve prediction of feral cat populations. Shared with vetted local rescue groups under the agreement | location.precise |
 
 - `app.service` is today's `data_collection` disclosure (`CONSENT_VERSION` 2). It is not a checkbox. Withdrawing it is Delete My Data.
-- `creator.vision_models`: `cats` covers cat details and Box Annotations. Copy must state the revocation limit: a model already trained is not retrained. New training runs read Tag states, so revoked Sightings drop out.
+- `creator.vision_models`: `cats` covers cat details and Box Annotations. Training copies strip Photo EXIF; time and location are not needed.
+  - Every training run reads Tag states, so revoked Sightings drop out of the next run.
+  - Each model in use is retrained at least every 12 months (proposed). Older models are retired.
+  - So revocation reaches every model within one cycle. Copy states this limit.
+  - Weights cannot drop one Sighting without retraining, so no faster bound exists.
 - `partner.population_prediction`: one agreement, signed by each vetted group (`signatories`). Vetting happens outside the app and is described in the agreement. The tag records consent only. Adding Submission time later is a material change.
 - Per-Sighting organization sharing is a separate, existing feature. This tag does not change it.
 
@@ -119,6 +123,30 @@ The app does not release with optional tags until the agreement for `partner.pop
 
 - The validator rejects a tag whose `agreement.url` is missing.
 - Publish `creator.vision_models` and `partner.population_prediction` only once each agreement text is public.
+
+### Legal basis
+
+Consent, GDPR Art. 6(1)(a), for both optional tags. Owner decision, 2026-11-29. Counsel to confirm.
+
+Why consent:
+
+- The tags are optional and separable from running the app.
+- Precise location shared outside the app is the strongest case for opt-in.
+- Colorado, Connecticut and Virginia require opt-in for precise geolocation.
+- Apple guideline 5.1.2 requires permission before sharing personal data.
+
+Rejected:
+
+| Basis                                      | Reason                                                                         |
+| ------------------------------------------ | ------------------------------------------------------------------------------ |
+| Contract, 6(1)(b)                          | Read narrowly (EDPB 2/2019). Neither tag is needed to run the app.             |
+| Legitimate interests, 6(1)(f)              | Possible for training (EDPB Opinion 28/2024). Weak for sharing exact location. |
+| Public task, 6(1)(e)                       | Applies only if a public body runs the app.                                    |
+| Legal obligation, vital interests (c), (d) | Do not apply.                                                                  |
+
+Consequence: a withdrawal stops future use only. Earlier use stays lawful (GDPR Art. 7(3)).
+
+`app.service` keeps its current basis. Choosing it is outside this spec.
 
 ## 2. Consent prompt
 
@@ -276,12 +304,23 @@ What project docs already say, checked 2026-11-29:
 1. **Which tags ship first.** Decided: the two tags in section 1. Follow-ups found in project docs:
    - The shipped v2 disclosure (`consentDisclosure.json`) names only collection and upload. Neither use is stated today.
    - [privacy-nutrition-labels.md](../../references/privacy-nutrition-labels.md) declares photos and location for App Functionality only. Re-audit it when the tags ship: location sharing with rescue groups may count as "shared" on Play.
-2. **Period each agreement covers.** Not decided. The roadmap puts retention on the website's data-transparency page (Alpha scope, not built). ADR-0009 sets only the three-year consent tombstone. That page can host the public tag register (section 5).
-3. **Legal basis for both tags.** Not mentioned in any doc. [Consent timing](../../references/consent-timing-best-practices.md) adds one rule that applies: withdrawal does not make earlier processing unlawful (GDPR Art. 7(3)). That supports one-way, prospective downgrades.
+2. **Period each agreement covers.** Not decided. The roadmap puts retention on the website's data-transparency page (Alpha scope, not built). ADR-0009 sets only the three-year consent tombstone. That page can host the public tag register (section 5). Proposed, per data class (GDPR Art. 5(1)(e); CCPA requires a period per category):
+
+   | Tag                             | Data                                      | Proposed period                                                                                  |
+   | ------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
+   | `creator.vision_models`         | Photos, no EXIF                           | Until revoked or erased; reviewed every 2 years                                                  |
+   | `creator.vision_models`         | Cat details, description, Box Annotations | Same as its photo                                                                                |
+   | `partner.population_prediction` | Exact location (and time, if added)       | Groups keep points 2 years, then aggregate; delete within 30 days on revocation or agreement end |
+   | Agreement term                  | —                                         | 2 years, renewable after review                                                                  |
+
+3. **Legal basis.** Decided: consent (section 1).
 
 ## Sources
 
-- GDPR Art. 6(1)(a), 7, 12, 13, 17: consent, proof, transparency, withdrawal, erasure.
+- GDPR Art. 5(1)(e), 6(1), 7, 12, 13, 17, 89: storage limit, bases, consent, transparency, erasure, research.
+- EDPB Guidelines 2/2019 (contract basis); EDPB Opinion 28/2024 (AI models).
+- Apple App Review Guideline 5.1.2: permission before sharing personal data.
+- Colorado CPA, Connecticut CTDPA, Virginia VCDPA: precise geolocation is sensitive data.
 - CJEU C-673/17 (Planet49): pre-ticked boxes are not consent.
 - EDPB Guidelines 05/2020 on consent: granularity, no bundling, no consent walls.
 - Apple App Review Guideline 5.1.1: features must not depend on optional data.
