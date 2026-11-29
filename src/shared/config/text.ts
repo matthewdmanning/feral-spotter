@@ -332,8 +332,10 @@ export const authCopy = {
   emailLinkFailedTitle: 'Could not sign you in',
   emailLinkFailedBody: 'Check your connection, then try again.',
   emailLinkTryAgain: 'Try Again',
-  emailLinkNameTitle: 'What is your name?',
-  emailLinkNameFailedTitle: 'Could not save your name',
+  // Account name step: any signed-in account without a profile name
+  accountNameTitle: 'What is your name?',
+  accountNameContinue: 'Continue',
+  accountNameFailedTitle: 'Could not save your name',
   emailLinkFinishSetupTitle: 'Finish setup first',
   emailLinkFinishSetupMessage:
     'Open the link in your email again once setup is done.',

@@ -1,3 +1,4 @@
+import AccountNameScreen from '@/src/features/auth/screens/account-name'
 import EmailLinkScreen from '@/src/features/auth/screens/email-link'
 import { authProvider } from '@/src/features/auth/lib'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
@@ -25,7 +26,7 @@ import { Text } from 'react-native'
  * - Mismatch: the address does not belong to the link; can try another.
  * - Invalid: the link expired, was used, or is not a sign-in link; offers
  *   Sign-in (signed out) or Settings (signed in).
- * - Name: a new account is signed in and asked for its name.
+ * - Name: a new account is signed in and sent to the shared account name step.
  * - Next step: the first unanswered consent step, or Settings when the user
  *   was signed in; no email-link screen is left on the stack.
  * Events: open the link, type the address, tap Try Another Address, type the
@@ -38,6 +39,8 @@ const OPEN = `/email-link?link=${encodeURIComponent(LINK)}`
 const routes = {
   _layout: () => <Stack />,
   'email-link': EmailLinkScreen,
+  // The name step is the shared one every nameless account is sent to.
+  'account-name': AccountNameScreen,
   'sign-in': () => <Text>Sign in screen</Text>,
   'analytics-consent': () => <Text>Analytics screen</Text>,
   '(home-tabs)/index': () => <Text>Home screen</Text>,
@@ -56,6 +59,12 @@ beforeEach(async () => {
 const signInWithEmail = () =>
   authProvider.signInWithEmail('a@b.com', 'secret').then(() => undefined)
 
+// A new link account has no profile name yet.
+const signInNameless = async () => {
+  await signInWithEmail()
+  await authProvider.setDisplayName('')
+}
+
 it('signs a returning user in and continues into the consent chain', async () => {
   const complete = jest.spyOn(authProvider, 'completeSignInLink')
   await renderRouter(routes, { initialUrl: OPEN })
@@ -69,7 +78,7 @@ it('asks a new account for its name before the consent chain', async () => {
   jest
     .spyOn(authProvider, 'completeSignInLink')
     .mockImplementation(async () => {
-      await signInWithEmail()
+      await signInNameless()
       return { linked: false, isNewUser: true }
     })
   await renderRouter(routes, { initialUrl: OPEN })
@@ -80,22 +89,6 @@ it('asks a new account for its name before the consent chain', async () => {
 
   expect(await screen.findByText('Analytics screen')).toBeOnTheScreen()
   expect(setDisplayName).toHaveBeenCalledWith('Pat')
-})
-
-it('keeps a new account on the name step when the name is blank', async () => {
-  jest
-    .spyOn(authProvider, 'completeSignInLink')
-    .mockImplementation(async () => {
-      await signInWithEmail()
-      return { linked: false, isNewUser: true }
-    })
-  await renderRouter(routes, { initialUrl: OPEN })
-
-  await userEvent.setup().press(await screen.findByText('Continue'))
-
-  expect(setDisplayName).not.toHaveBeenCalled()
-  expect(useUIStore.getState().dialog?.title).toBe('Missing name')
-  expect(screen.getByLabelText('Name')).toBeOnTheScreen()
 })
 
 it('asks for the address on a device that did not send the link', async () => {

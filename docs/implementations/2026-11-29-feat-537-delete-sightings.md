@@ -66,3 +66,8 @@ Root typecheck, full jest, ESLint 0 errors. Not run: a device, real reset email 
 **Tests:** functions unit and Auth emulator (`unlinkSignInProvider`); `firebaseAuthProvider.emailLink`, `unlinkProvider`, `nativeIntent`, `appConfig`, `flow.providerSwitch`, `flow.emailLink`, `SignInEmailLink`, `flow.signInMethod`.
 **Verification:** root typecheck, jest 863/863, ESLint 0 errors; functions jest 178/178; emulator lane 60/60. Not run: device, real email delivery, App Link verification.
 **Known gaps:** a modified client can still call the SDK `unlink` itself. A user who quits at the new-account name step stays nameless. iOS needs `ios.bundleIdentifier` in `app.json`. Out-of-repo setup: enable Email link sign-in, authorized domain, Hosting link domain, Android SHA-256 fingerprints, Apple Team ID.
+
+## 2026-11-29 — fix (nameless accounts)
+
+**Purpose:** A new account from an email sign-in link that quit at its name step stayed nameless; Apple can also return no name. Nameless accounts cannot join an organization.
+**Change:** A shared, resumable `/account-name` step comes before the consent steps for any signed-in account with a missing or blank `displayName`. `nextFirstRunRoute` (`features/auth/lib/firstRunRoute.ts`) puts it first; sign-in, Registration, the email link, device-consent re-accept and `useEntryGate` (pushed over Home, never blocking it) use it. Saving trims, refuses blank, caps at `MEMBER_NAME_MAX_LENGTH`, and calls `setDisplayName`. The email-link screen's own name phase is removed. Records: `first-run-flow-order.md`, `email-link-sign-in.md`. Tests: `flow.accountName`, `firstRunRoute`, `useEntryGate.model`, `consentFlow`, `flow.emailLink`.

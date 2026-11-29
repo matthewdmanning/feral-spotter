@@ -8,6 +8,7 @@ import { USE_FIREBASE_EMULATOR } from '@/src/shared/config/constants'
 const DEV_STUB_USER: AuthUser = {
   uid: 'dev-stub-uid',
   email: 'dev@feralspotter.local',
+  displayName: 'Dev Stub',
 }
 
 function createDevAuthProvider(): IAuthProvider {

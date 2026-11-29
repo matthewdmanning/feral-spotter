@@ -5,6 +5,7 @@ import React from 'react'
 import { createMachine } from 'xstate'
 import { createTestModel } from '@xstate/graph'
 import { useAuth } from '@/src/features/auth/lib/useAuth'
+import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import {
   CONSENT_VERSION,
   useConsentStore,
@@ -84,11 +85,14 @@ const gateMachine = createMachine({
         AUTH_READY_STALE_CONSENT_VERSION: 'noConsentAuthenticated',
         // The app was killed on email opt-in: the chain resumes there.
         AUTH_READY_WITH_UNANSWERED_STEP: 'unansweredStep',
+        // The app was killed on the name step (or Apple gave no name).
+        AUTH_READY_NAMELESS: 'namelessAccount',
         // Saved consent could not be read (storage error, corrupt JSON).
         CONSENT_READ_FAILED: 'consentReadFailed',
       },
     },
     unansweredStep: {},
+    namelessAccount: {},
     consentReadFailed: {},
     noConsentUnauthenticated: {},
     noConsentAuthenticated: {},
@@ -109,16 +113,26 @@ const gateMachine = createMachine({
 describe('useEntryGate — model-based test', () => {
   let rerender: (ui: React.ReactElement) => void
 
-  type Consent = boolean | 'stale-version' | 'unanswered'
+  type Consent = boolean | 'stale-version' | 'unanswered' | 'nameless'
   const setMocks = (
     isReady: boolean,
     isAuthenticated: boolean,
     consent: Consent,
   ) => {
+    // The gate reads the account's name from the auth store; a nameless
+    // account is the Apple / email-link case.
+    const user = isAuthenticated
+      ? {
+          uid: 'account',
+          email: null,
+          displayName: consent === 'nameless' ? null : 'Pat',
+        }
+      : null
+    useAuthStore.setState({ user })
     jest.mocked(useAuth).mockReturnValue({
       isReady,
       isAuthenticated,
-      user: isAuthenticated ? { uid: 'account', email: null } : null,
+      user,
       signIn: jest.fn(),
       signOut: jest.fn(),
     } as unknown as ReturnType<typeof useAuth>)
@@ -183,6 +197,15 @@ describe('useEntryGate — model-based test', () => {
         )
         expect(router.replace).not.toHaveBeenCalled()
       },
+      namelessAccount: async () => {
+        // The name comes before consent steps that are also unanswered, and
+        // like them it never holds the tabs closed.
+        expect(tabsShown()).toBe(true)
+        await waitFor(() =>
+          expect(router.push).toHaveBeenCalledWith('/account-name'),
+        )
+        expect(router.replace).not.toHaveBeenCalled()
+      },
       consentReadFailed: async () => {
         await waitFor(() =>
           expect(router.replace).toHaveBeenCalledWith('/intro-flow'),
@@ -213,6 +236,10 @@ describe('useEntryGate — model-based test', () => {
       },
       AUTH_READY_WITH_UNANSWERED_STEP: async () => {
         setMocks(true, true, 'unanswered')
+        await rerender(<HomeTabsLayout />)
+      },
+      AUTH_READY_NAMELESS: async () => {
+        setMocks(true, true, 'nameless')
         await rerender(<HomeTabsLayout />)
       },
       CONSENT_READ_FAILED: async () => {
@@ -254,6 +281,10 @@ describe('useEntryGate — model-based test', () => {
     {
       name: 'signed in with an unanswered consent step → that step',
       events: [{ type: 'AUTH_READY_WITH_UNANSWERED_STEP' }],
+    },
+    {
+      name: 'signed in with no account name, consent answered → the name step over Home',
+      events: [{ type: 'AUTH_READY_NAMELESS' }],
     },
     {
       name: 'saved consent cannot be read → intro-flow, not a blank screen',

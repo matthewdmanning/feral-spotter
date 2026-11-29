@@ -4,16 +4,16 @@
  * says what the screen should show. The sign-in state at the start decides
  * the way on: a signed-in account only gains the email method, so it returns
  * to Settings, where the provider switch resumes. A signed-out user signs in,
- * then follows the same path as Sign-in: consent records, then the consent
- * chain. A new account first gives the name Registration asks for.
+ * then follows the same path as Sign-in: consent records, then the account
+ * name step when the name is missing (a new account), then the consent chain.
  */
 
 import { reportError } from '@/src/shared/analytics/analytics'
 import { authProvider } from '@/src/features/auth/lib'
 import { syncAccountConsent } from '@/src/features/auth/lib/accountConsent'
 import { useAuth } from '@/src/features/auth/lib/useAuth'
-import { authCopy, commonCopy, validationCopy } from '@/src/shared/config/text'
-import { nextConsentRoute } from '@/src/shared/consent/consentFlow'
+import { nextFirstRunRoute } from '@/src/features/auth/lib/firstRunRoute'
+import { authCopy, commonCopy } from '@/src/shared/config/text'
 import {
   hasAcceptedConsent,
   useConsentHydrated,
@@ -29,7 +29,6 @@ export type EmailLinkPhase =
   | 'mismatch'
   | 'invalid'
   | 'failed'
-  | 'name'
   /** The device has not accepted the disclosure: the screen leaves for Home. */
   | 'consentFirst'
 
@@ -63,7 +62,7 @@ export function useEmailLinkCompletion(link: string | undefined) {
     const uid = authProvider.getCurrentUser()?.uid
     await syncAccountConsent(uid ?? null)
     if (authProvider.getCurrentUser()?.uid !== uid) return
-    startOver(nextConsentRoute())
+    startOver(nextFirstRunRoute(authProvider.getCurrentUser()))
   }, [])
 
   // One attempt. The first one starts on the "completing" screen, so it sets
@@ -73,12 +72,10 @@ export function useEmailLinkCompletion(link: string | undefined) {
       if (!link || running.current) return
       running.current = true
       try {
-        const { isNewUser } = await authProvider.completeSignInLink(link, email)
+        await authProvider.completeSignInLink(link, email)
         setWasSignedIn(signedIn)
         if (signedIn) {
           router.replace('/(home-tabs)/settings')
-        } else if (isNewUser) {
-          setPhase('name')
         } else {
           await continueAfterSignIn()
         }
@@ -142,31 +139,6 @@ export function useEmailLinkCompletion(link: string | undefined) {
     complete(signedInAtStart, address)
   }
 
-  /** A new account's name, as Registration asks for it. */
-  const submitName = async (name: string) => {
-    const trimmed = name.trim()
-    if (!trimmed) {
-      showAlert(
-        validationCopy.missingNameTitle,
-        validationCopy.missingNameMessage,
-      )
-      return
-    }
-    if (running.current) return
-    running.current = true
-    setBusy(true)
-    try {
-      await authProvider.setDisplayName(trimmed)
-      await continueAfterSignIn()
-    } catch (err) {
-      reportError('[email-link] save name failed:', err)
-      showError(authCopy.emailLinkNameFailedTitle, authCopy.retryMessage)
-    } finally {
-      running.current = false
-      setBusy(false)
-    }
-  }
-
   const retry = () => complete(signedInAtStart)
   const tryAnotherAddress = () => setPhase('needsEmail')
   const leave = () => {
@@ -183,7 +155,6 @@ export function useEmailLinkCompletion(link: string | undefined) {
     busy,
     wasSignedIn: signedInAtStart,
     submitEmail,
-    submitName,
     retry,
     tryAnotherAddress,
     leave,

@@ -14,13 +14,13 @@ import { AmbientBackground } from '@/src/shared/ui/atoms/AmbientBackground'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { TextField } from '@/src/shared/ui/atoms/TextField'
 import { useEmailLinkCompletion } from '@/src/features/auth/hooks/useEmailLinkCompletion'
-import { MEMBER_NAME_MAX_LENGTH } from '@/functions/src/organizations/membership/domain'
 import { styles } from './index.styles'
 
 /**
  * The page an email sign-in link opens (#400). One message at a time:
  * completing, asking for the address, a mismatch, a link that no longer
- * works, a failed attempt, or a new account's name.
+ * works, or a failed attempt. A new account's name is asked by the shared
+ * account name step (app/account-name).
  */
 export default function EmailLinkScreen() {
   const { link } = useLocalSearchParams<{ link?: string }>()
@@ -29,7 +29,6 @@ export default function EmailLinkScreen() {
   )
   const { theme } = useUnistyles()
   const [email, setEmail] = useState('')
-  const [name, setName] = useState('')
 
   // Home runs the consent and sign-in gate.
   if (flow.phase === 'consentFirst') return <Redirect href="/" />
@@ -119,29 +118,6 @@ export default function EmailLinkScreen() {
                 {leaveLabel}
               </AppButton>
             </View>
-          </>
-        ) : null}
-
-        {flow.phase === 'name' ? (
-          <>
-            <Text style={styles.title}>{authCopy.emailLinkNameTitle}</Text>
-            <View style={styles.fields}>
-              <TextField
-                value={name}
-                onChangeText={setName}
-                placeholder={authCopy.name}
-                autoComplete="name"
-                autoCapitalize="words"
-                maxLength={MEMBER_NAME_MAX_LENGTH}
-                accessibilityLabel={authCopy.name}
-              />
-            </View>
-            <AppButton
-              onPress={() => void flow.submitName(name)}
-              loading={flow.busy}
-            >
-              {authCopy.emailLinkContinue}
-            </AppButton>
           </>
         ) : null}
       </ScrollView>
