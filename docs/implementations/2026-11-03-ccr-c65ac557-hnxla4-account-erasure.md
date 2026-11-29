@@ -86,3 +86,8 @@ See [organization permissions and erasure](2026-11-07-feat-organizations.md#perm
 **Tests:** functions unit (`deleteUserData`, `analyticsDistinctId`, `adapters`, `admission`, `adaptersConcurrency`, `eraseAccount`, `consentRecords`); emulator (`deleteUserData`, `submissionBackup`, `firestoreConsentDb`, `eraseAccount`): prefix uid survives, late fenced object deleted and not backed up, new Submission kept and backed up, epoch 0→1→2, consent unchanged. App: `flow.userDataDeletion`, `userDataDeletion`, `analyticsId`, `useConsentStore.analyticsEpoch`, `AppProviders.analyticsId`, `posthogClient`, `accountConsent`, `submissionCache.serial`.
 **Verification:** root typecheck, jest, ESLint 0 errors; functions tsc, jest; emulator lane. Not run: deployed functions, real PostHog, device.
 **Known gaps:** without `CONSENT_RECORDS_URL` (dev), sign-out drops the epoch, so an erased id can be reused. A claim already published for a fenced ID stays valid until it expires; finalize deletes what it uploads.
+
+## 2026-11-29 — fix (PostHog API host, #538)
+
+**Purpose:** The erasers called PostHog's ingestion host (`us.i.posthog.com`). Private, personal-API-key endpoints such as `persons/bulk_delete` are served only on `us.posthog.com` (https://posthog.com/docs/api), so every erase would fail.
+**Change:** Functions param renamed `POSTHOG_HOST` → `POSTHOG_API_HOST`, set to `https://us.posthog.com` in `functions/.env`; used by `deleteAccount` and `deleteUserData`. `functions/src/__tests__/params.test.ts` refuses an ingestion host.

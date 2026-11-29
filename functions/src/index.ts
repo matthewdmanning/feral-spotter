@@ -334,7 +334,9 @@ export const syncEmailSubscription = onRequest(
 // #433: account deletion behind the app's deletion guard. PostHog's host
 // and project come from deployment parameters; its personal API key is a
 // secret. Called by Settings → Delete Account (src/workflows/account-deletion/).
-const POSTHOG_HOST = defineString('POSTHOG_HOST')
+// PostHog's private API host (us.posthog.com), not the app's ingestion
+// host (us.i.posthog.com): the erasers call a personal-API-key endpoint.
+const POSTHOG_API_HOST = defineString('POSTHOG_API_HOST')
 const POSTHOG_PROJECT_ID = defineString('POSTHOG_PROJECT_ID')
 const POSTHOG_PERSONAL_API_KEY = defineSecret('POSTHOG_PERSONAL_API_KEY')
 
@@ -349,7 +351,7 @@ export const deleteAccount = onCall(
           listId: EMAIL_LIST_ID.value(),
         }),
         analytics: createPostHogEraser({
-          host: POSTHOG_HOST.value(),
+          host: POSTHOG_API_HOST.value(),
           projectId: POSTHOG_PROJECT_ID.value(),
           personalApiKey: POSTHOG_PERSONAL_API_KEY.value(),
         }),
@@ -370,7 +372,7 @@ export const deleteUserData = onCall(
       request,
       createUserDataDeletionPorts({
         analytics: createPostHogEraser({
-          host: POSTHOG_HOST.value(),
+          host: POSTHOG_API_HOST.value(),
           projectId: POSTHOG_PROJECT_ID.value(),
           personalApiKey: POSTHOG_PERSONAL_API_KEY.value(),
         }),
