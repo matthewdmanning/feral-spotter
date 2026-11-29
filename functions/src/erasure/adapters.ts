@@ -8,7 +8,8 @@ import { getAuth } from 'firebase-admin/auth'
 import { getStorage } from 'firebase-admin/storage'
 import { eraseOrganizationData } from '../organizations/store'
 import { redactErasedAuthor } from '../organizations/interactions/store'
-import { userPrefix } from '../submissionLayout'
+import { submissionPrefix, userPrefix } from '../submissionLayout'
+import { validId } from '../organizations/domain'
 import {
   eraseSubmissionBackups,
   purgeSubmissionBackups,
@@ -122,8 +123,14 @@ export function createUserDataDeletionPorts(config: {
       if (backupBucket)
         await purgeSubmissionBackups(backupBucket, uid, submissionIds)
     },
-    deleteUserSubmissions:
-      createStorageSubmissionStore(bucket).deleteUserSubmissions,
+    // Each fenced Submission folder only (its prefix ends in '/'), never the
+    // whole uid folder: a Submission admitted after the fence must survive.
+    deleteUserSubmissions: async (uid, submissionIds) => {
+      for (const id of submissionIds.filter(validId))
+        await getStorage()
+          .bucket(bucket)
+          .deleteFiles({ prefix: submissionPrefix(uid, id) })
+    },
     analytics,
     analyticsEpoch: (uid) => firestoreConsentDb.analyticsEpoch(uid),
     advanceAnalyticsEpoch: (uid, from) =>

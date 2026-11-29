@@ -77,3 +77,21 @@ Root typecheck, full jest, ESLint 0 errors. Not run: a device, real reset email 
 **Purpose:** Firebase lets a client unlink its last provider, and no hook blocks it. Enforce "every account keeps a sign-in method" on the server by repair.
 **Change:** Firestore `signInMethods/{uid}` records the account's federated providers and email; written after the tester claim at every sign-in (best effort, never denies) and after `unlinkSignInProvider`. Scheduled `restoreSignInMethods` (every 10 minutes) repairs enabled users with no provider: current email → unknown random password; else re-link the first recorded provider; else recorded email → password; else a uid-only warning. Healthy and disabled users are untouched. Account erasure deletes the record; Delete My Data keeps it; rules deny clients. On the Auth emulator, unlinking `password` clears the user's email, which is why the email is recorded. Tests: `restoreSignInMethods` (unit and emulator), `signInMethods`, `unlinkSignInProvider`, `index`, `eraseAccount`, rules.
 **Known limits:** repair lands within 10 minutes, not at once. `linkWithCredential` fires no blocking function, so a newly linked provider is recorded at the next sign-in or unlink. A stale recorded email is used only when no provider can be re-linked.
+
+## 2026-11-29 — fix (PR #539 review)
+
+**Purpose:** A review at `b19c4641` reported concurrency and access findings. Each was checked against the code; the real ones are fixed here.
+**Change:**
+
+- Delete My Data deletes only the fenced Submissions and their backups (`submissionPrefix(uid, id)`, per-ID backup files and records), never the whole uid folder, so a Sighting admitted after the fence survives. Emulator test fails before, passes after.
+- `ledgerStore.read` retries a 404 on a generation it just saw instead of reading an empty ledger, so the fence keeps open grants. Unit test fails before, passes after.
+- Account erasure replaces `signInMethods/{uid}` with a data-free tombstone; record writes are transactions that skip it.
+- `deleteUserData` advances the analytics epoch before erasing the earlier ids. The app keeps analytics shut after any failure once the request was sent, until the server's choices are read again.
+- `AccountConsentRuntime` re-reads the account's choices (epoch included) on every return to the foreground and every 15 minutes in front.
+- The sign-in record write is bounded to 1.5 s inside the Auth blocking deadline.
+- Email links need both `EMAIL_LINK_URL` and `EMAIL_LINK_DOMAIN` (`EMAIL_LINK_ENABLED`).
+- The deletion password step offers "No password? Email me a link to set one" for email-link accounts.
+- The lost-answer copy no longer claims a server refresh; `isSignInLink` returns false on a malformed link.
+
+**Not changed (answered on the PR):** the recovery sweep's recorded-email branch and its password write; see the PR comment.
+**Verification:** root typecheck, jest 881/881, ESLint 0 errors; functions jest 202/202; emulator lane 65/65; rules 37/37.

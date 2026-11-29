@@ -26,6 +26,7 @@ derives_from: ['#537', '#401']
 - The warning states that deletion stops further use of the data it erases and does not recall data already exported, analyzed or used to train models. This matches the account deletion warning in meaning.
 - Cancel on any step closes the guard and deletes nothing.
 - The user proves their identity before deletion: a password account enters its password; a provider account signs in again through the provider's own sheet. A provider failure never opens the password step.
+- The password step offers "No password? Email me a link to set one": an email sign-in link account has no password, and Firebase cannot tell the app which kind of email account it is.
 - The action in the warning and in the password step is "Delete My Data".
 - While deletion runs, the guard shows a busy state and cannot be dismissed.
 - While a send is running, the button opens no warning. A message says to try again after the send ends. The same check runs again before the request.
@@ -34,7 +35,7 @@ derives_from: ['#537', '#401']
 - On the device, analytics sending stops and unsent events are dropped before the request. A refusal, failure or cancel resumes analytics. On success the device analytics identity is reset and, if the user has analytics on, collection starts fresh.
 - Analytics continues under a new analytics id when the user has analytics on: PostHog does not accept an erased person's id again, so the account's analytics epoch rises and names a new id (`analyticsDistinctId`). Consent choices are unchanged.
 - A refusal or failure keeps everything and shows "Could not delete data".
-- When the server's answer is lost and the outcome cannot be confirmed, the message says so and that the Sightings list will refresh from the server. The device list is kept.
+- When the server's answer is lost and the outcome cannot be confirmed, the message says so and asks the user to try again; a retry is safe. The device list is kept.
 - When the server needs a recent sign-in, the message asks the user to sign in again.
 
 ## Reason

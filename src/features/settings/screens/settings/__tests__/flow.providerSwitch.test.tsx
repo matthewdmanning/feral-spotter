@@ -53,6 +53,7 @@ jest.mock('@/src/shared/config/constants', () => {
       },
       UNLINK_PROVIDER_URL: { get: () => mockUnlinkUrl, enumerable: true },
       EMAIL_LINK_URL: { get: () => mockLinkUrl, enumerable: true },
+      EMAIL_LINK_ENABLED: { get: () => Boolean(mockLinkUrl), enumerable: true },
     },
   )
 })

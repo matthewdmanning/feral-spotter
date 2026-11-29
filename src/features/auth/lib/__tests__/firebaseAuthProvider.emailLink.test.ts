@@ -19,6 +19,7 @@ jest.mock('@/src/shared/config/constants', () => ({
   ...jest.requireActual('@/src/shared/config/constants'),
   EMAIL_LINK_URL: 'https://app.example.com/emailSignIn',
   EMAIL_LINK_DOMAIN: 'app.example.com',
+  EMAIL_LINK_ENABLED: true,
   ANDROID_PACKAGE_NAME: 'com.example.app',
   IOS_BUNDLE_ID: undefined,
 }))
@@ -205,12 +206,15 @@ describe('sendSignInLink', () => {
     )
   })
 
-  it('leaves out the link domain when none is configured', async () => {
+  it('refuses to send when no link domain is set: the link could not open the app', async () => {
+    // Finding: with only the link page set, a link was sent that the app's
+    // App Link and +native-intent (link domain only) can never open.
     jest.replaceProperty(constants, 'EMAIL_LINK_DOMAIN', undefined)
-    await providerFor(null).sendSignInLink('cat@example.com')
-    expect(
-      jest.mocked(sendSignInLinkToEmail).mock.calls[0][2],
-    ).not.toHaveProperty('linkDomain')
+    jest.replaceProperty(constants, 'EMAIL_LINK_ENABLED', false)
+    await expect(
+      providerFor(null).sendSignInLink('cat@example.com'),
+    ).rejects.toThrow(/^EMAIL_LINK_NOT_CONFIGURED$/)
+    expect(sendSignInLinkToEmail).not.toHaveBeenCalled()
   })
 
   it('rejects EMAIL_LINK_NOT_CONFIGURED without sending when the link page is unset', async () => {
@@ -245,6 +249,15 @@ describe('isSignInLink', () => {
 
     jest.mocked(parseActionCodeURL).mockReturnValueOnce(null)
     expect(provider.isSignInLink('feralspotter://home')).toBe(false)
+  })
+
+  it('refuses a malformed link instead of throwing', () => {
+    // Finding: the parser throws on a bad query (e.g. `%zz`), and the throw
+    // escaped to the email-link screen.
+    jest.mocked(parseActionCodeURL).mockImplementationOnce(() => {
+      throw new URIError('URI malformed')
+    })
+    expect(providerFor(null).isSignInLink(`${LINK}&x=%zz`)).toBe(false)
   })
 })
 

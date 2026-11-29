@@ -122,21 +122,30 @@ function ledgerStore(bucketName: string) {
       personId: string,
     ): Promise<{ value: PersonLedger; generation: number }> => {
       const path = personLedgerPath(personId)
-      try {
-        const [metadata] = await bucket().file(path).getMetadata()
-        const generation = Number(metadata.generation)
-        // Read the generation just checked, so the precondition matches it.
-        const [bytes] = await bucket().file(path, { generation }).download()
-        return {
-          value: {
-            ...emptyLedger(),
-            ...(JSON.parse(bytes.toString()) as Partial<PersonLedger>),
-          },
-          generation,
+      for (let attempt = 0; ; attempt++) {
+        let generation = 0
+        try {
+          const [metadata] = await bucket().file(path).getMetadata()
+          generation = Number(metadata.generation)
+          // Read the generation just checked, so the precondition matches it.
+          const [bytes] = await bucket().file(path, { generation }).download()
+          return {
+            value: {
+              ...emptyLedger(),
+              ...(JSON.parse(bytes.toString()) as Partial<PersonLedger>),
+            },
+            generation,
+          }
+        } catch (error) {
+          if (code(error) !== 404) throw error
+          // No ledger at all: a first admission.
+          if (generation === 0) return { value: emptyLedger(), generation: 0 }
+          // The generation just seen was replaced before its download: the
+          // ledger exists. Reading it as empty would drop its grants (the
+          // fence would miss them), so read the new generation instead.
+          if (attempt + 1 >= LEDGER_WRITE_ATTEMPTS)
+            throw new Error('Ledger kept changing while read; retry')
         }
-      } catch (error) {
-        if (code(error) === 404) return { value: emptyLedger(), generation: 0 }
-        throw error
       }
     },
     write: async (

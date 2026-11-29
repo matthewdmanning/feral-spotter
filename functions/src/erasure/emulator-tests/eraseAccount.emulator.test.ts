@@ -151,6 +151,17 @@ it('deletes only the chosen account and honors the Sightings choice', async () =
   expect(await firestoreSignInMethods.read(prefixUid)).toEqual({
     providers: [],
   })
+  // A sign-in write that raced the erasure lands late: the data-free
+  // tombstone stays, so no personal data comes back.
+  await firestoreSignInMethods.record(prefixUid, {
+    email: emailOf(prefixUid),
+    providers: [{ providerId: 'google.com', uid: 'late' }],
+  })
+  expect(
+    (
+      await getFirestore().collection('signInMethods').doc(prefixUid).get()
+    ).data(),
+  ).toEqual({ erasing: true })
   expect((await firestoreSignInMethods.read(longerUid)).providers).toHaveLength(
     1,
   )

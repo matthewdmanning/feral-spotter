@@ -3,7 +3,7 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { reportError } from '@/src/shared/analytics/analytics'
 import {
-  EMAIL_LINK_URL,
+  EMAIL_LINK_ENABLED,
   UNLINK_PROVIDER_URL,
 } from '@/src/shared/config/constants'
 import { authCopy, formatCopy, validationCopy } from '@/src/shared/config/text'
@@ -285,7 +285,7 @@ export function useProviderSwitch() {
     setPassword,
     confirm,
     setConfirm,
-    linkAvailable: Boolean(EMAIL_LINK_URL),
+    linkAvailable: EMAIL_LINK_ENABLED,
     open,
     close,
     choosePassword,

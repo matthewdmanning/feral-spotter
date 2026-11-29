@@ -12,12 +12,16 @@ import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import {
   flushConsentRecords,
+  refreshConsentChoices,
   syncAccountConsent,
 } from '@/src/features/auth/lib/accountConsent'
 import {
   useConsentHydrated,
   useConsentStore,
 } from '@/src/shared/consent/useConsentStore'
+
+/** How often a session in the foreground re-reads the account's choices. */
+export const CHOICES_REFRESH_MS = 15 * 60 * 1000
 
 function flush(uid: string) {
   flushConsentRecords(uid).catch((error) =>
@@ -48,6 +52,26 @@ export function AccountConsentRuntime() {
     })
     return () => subscription.remove()
   }, [uid, boundUid, pending, isOnline])
+
+  // Another device's Delete My Data moves the account to a new analytics
+  // epoch; a session here must learn it, not keep sending under an erased
+  // id for its whole lifetime. Re-read the account's choices (epoch
+  // included) on every return to the foreground, and periodically while
+  // the app stays in front.
+  useEffect(() => {
+    if (!uid || boundUid !== uid) return
+    const refresh = () => {
+      if (AppState.currentState === 'active') void refreshConsentChoices(uid)
+    }
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh()
+    })
+    const timer = setInterval(refresh, CHOICES_REFRESH_MS)
+    return () => {
+      subscription.remove()
+      clearInterval(timer)
+    }
+  }, [uid, boundUid])
 
   return null
 }

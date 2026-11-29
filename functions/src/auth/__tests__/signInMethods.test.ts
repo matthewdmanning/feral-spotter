@@ -97,3 +97,30 @@ it('records the account email beside the providers, and omits it when there is n
     providers: [{ providerId: 'google.com', uid: 'google.com-id' }],
   })
 })
+
+it('gives up on a slow write within its budget, so the sign-in is not held past the Auth deadline', async () => {
+  // Finding: the write ran inside Firebase Auth's seven-second blocking
+  // deadline with no bound, so a slow Firestore could fail the sign-in.
+  jest.useFakeTimers()
+  try {
+    const log = { error: jest.fn() }
+    const store: SignInMethodStore = {
+      record: () => new Promise(() => undefined), // never settles
+      read: async () => ({ providers: [] }),
+      erase: async () => undefined,
+    }
+    const done = recordSignInMethods(
+      { uid: 'u1', providerData: [info('google.com')] },
+      store,
+      log,
+      1500,
+    )
+    await jest.advanceTimersByTimeAsync(1500)
+    await expect(done).resolves.toBeUndefined()
+    expect(log.error).toHaveBeenCalledWith(
+      '[signin-methods] record timed out uid=u1',
+    )
+  } finally {
+    jest.useRealTimers()
+  }
+})

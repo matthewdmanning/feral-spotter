@@ -92,19 +92,36 @@ export function signInMethodRecord(
  * Keep the record current at every sign-in. Best effort: the record is a
  * safety net, so a Firestore failure must not deny a sign-in. It logs the
  * uid and the error code, never an address.
+ *
+ * Bounded by `budgetMs`: the blocking function shares Firebase Auth's
+ * seven-second deadline with the tester claim, so a slow write gives up
+ * rather than fail the sign-in. The next sign-in or unlink records again.
  */
+export const RECORD_BUDGET_MS = 1500
+
 export async function recordSignInMethods(
   data: SignInEventData | undefined,
   store: SignInMethodStore,
   log: Pick<Console, 'error'> = console,
+  budgetMs: number = RECORD_BUDGET_MS,
 ): Promise<void> {
   const uid = data?.uid
   if (!uid) return
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timedOut = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), budgetMs)
+  })
   try {
-    await store.record(uid, signInMethodRecord(data))
+    const write = store.record(uid, signInMethodRecord(data))
+    // A write that loses the race still settles; never leave it unhandled.
+    write.catch(() => undefined)
+    if ((await Promise.race([write, timedOut])) === 'timeout')
+      log.error(`[signin-methods] record timed out uid=${uid}`)
   } catch (error) {
     log.error(
       `[signin-methods] record failed uid=${uid} code=${(error as { code?: unknown }).code ?? 'unknown'}`,
     )
+  } finally {
+    clearTimeout(timer)
   }
 }

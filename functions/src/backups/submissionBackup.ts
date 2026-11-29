@@ -170,12 +170,20 @@ export async function purgeSubmissionBackups(
 ): Promise<void> {
   // Merge: an account erasure's marker must survive. arrayUnion: a retry or
   // a second deletion adds to the fence.
-  if (submissionIds.length > 0)
-    await account(uid).set(
-      { deletedSubmissions: FieldValue.arrayUnion(...submissionIds) },
-      { merge: true },
-    )
-  await deleteBackupData(bucketName, uid)
+  const ids = submissionIds.filter(validId)
+  if (ids.length === 0) return
+  await account(uid).set(
+    { deletedSubmissions: FieldValue.arrayUnion(...ids) },
+    { merge: true },
+  )
+  // Only these Submissions' backups: one admitted after the fence (another
+  // device) is outside the request and keeps its backup.
+  const destination = getStorage().bucket(bucketName)
+  const records = account(uid).collection('submissionBackups')
+  for (const id of ids) {
+    await destination.deleteFiles({ prefix: `${backupPrefix(uid)}${id}/` })
+    await records.doc(id).delete()
+  }
 }
 
 async function deleteBackupData(bucketName: string, uid: string) {

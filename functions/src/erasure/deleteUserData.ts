@@ -34,8 +34,8 @@ export interface UserDataDeletionPorts {
     uid: string,
     submissionIds: string[],
   ): Promise<void>
-  /** Delete every object under the uid's Submission folder. */
-  deleteUserSubmissions(uid: string): Promise<void>
+  /** Delete the objects of these Submissions only; other IDs stay. */
+  deleteUserSubmissions(uid: string, submissionIds: string[]): Promise<void>
   /** Delete the analytics persons, with their events. */
   analytics: AnalyticsEraser
   /** The account's analytics epoch (0 when it never advanced). */
@@ -67,15 +67,17 @@ export type DeleteUserDataRequest = DeleteAccountRequest
  *    before the backups go. If the Submission delete then fails, the retry
  *    still finds the Submissions it must delete, and no backup outlives
  *    them.
- * 3. Submissions.
+ * 3. Submissions, only the fenced ones. A Submission admitted after the
+ *    fence (another device) is outside the request and must survive, so
+ *    neither sweep touches the whole uid folder.
  * 4. Analytics last. It is a call to an outside service, the step most
  *    likely to fail for reasons of its own; the Storage data is already
- *    gone by then. A retry repeats every step, and each treats "already
- *    gone" as done. It has two parts: erase the distinct id of every epoch
- *    up to the current one, then advance the epoch, so the app identifies
- *    under a new id (PostHog says never to reuse a deleted one). Advancing
- *    only after the erase succeeded keeps a retry safe: the same ids are
- *    erased again and the epoch moves on.
+ *    gone by then. The epoch advances first, then the distinct id of every
+ *    earlier epoch is erased (PostHog says never to reuse a deleted id).
+ *    So the account never goes on under an id that may already be erased:
+ *    if the erase fails, the app reads the new epoch and the old ids wait
+ *    for a retry. A retry is a new request: it advances again and erases
+ *    every id up to the one before, so nothing older survives.
  *
  * The upload ledger needs no step here. It counts Submissions for life
  * (deleting refunds nothing), measures bytes from live Storage objects, and
@@ -97,11 +99,9 @@ export async function handleDeleteUserData(
   const { uid } = request.auth
   const submissionIds = await ports.fenceSubmissions(uid)
   await ports.purgeUserSubmissionBackups(uid, submissionIds)
-  await ports.deleteUserSubmissions(uid)
+  await ports.deleteUserSubmissions(uid, submissionIds)
   const epoch = await ports.analyticsEpoch(uid)
+  const analyticsEpoch = await ports.advanceAnalyticsEpoch(uid, epoch)
   await ports.analytics.erasePersons(analyticsDistinctIds(uid, epoch))
-  return {
-    deleted: true,
-    analyticsEpoch: await ports.advanceAnalyticsEpoch(uid, epoch),
-  }
+  return { deleted: true, analyticsEpoch }
 }

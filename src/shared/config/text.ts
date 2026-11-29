@@ -266,6 +266,8 @@ export const authCopy = {
   resetPasswordSentMessage:
     'Follow the link in the email to choose a new password.',
   resetPasswordFailedTitle: 'Could not send the reset email',
+  // An email sign-in link account has no password to confirm deletion with.
+  noPasswordSetOne: 'No password? Email me a link to set one',
   verifyEmailTitle: 'Verify your email',
   verifyEmailBeforeSubmitting:
     'Verify your email address to submit a Sighting.',

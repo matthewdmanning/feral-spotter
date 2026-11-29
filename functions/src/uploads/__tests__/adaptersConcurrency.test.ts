@@ -24,6 +24,8 @@ const mockUsers = new Map<string, { email: string; emailVerified: boolean }>()
 const mockClaims = new Map<string, Record<string, unknown>>()
 const tick = () => new Promise((resolve) => setImmediate(resolve))
 const notFound = () => Object.assign(new Error('not found'), { code: 404 })
+/** Runs after a getMetadata resolves: lets a test rewrite the object in between. */
+let mockAfterMetadata: ((path: string) => void) | undefined
 
 jest.mock('firebase-admin/storage', () => ({
   getStorage: () => ({
@@ -33,7 +35,9 @@ jest.mock('firebase-admin/storage', () => ({
           await tick()
           const value = mockObjects.get(path)
           if (!value) throw notFound()
-          return [{ generation: String(value.generation) }]
+          const seen = String(value.generation)
+          mockAfterMetadata?.(path)
+          return [{ generation: seen }]
         },
         download: async () => {
           await tick()
@@ -106,6 +110,7 @@ const ledgers = (): PersonLedger[] =>
     .map(([, { text }]) => JSON.parse(text) as PersonLedger)
 
 beforeEach(() => {
+  mockAfterMetadata = undefined
   mockObjects.clear()
   mockSizes.clear()
   mockClaims.clear()
@@ -358,4 +363,17 @@ describe('fenceSubmissions (#537)', () => {
     expect(mockSizes.has(fenced)).toBe(false)
     expect(mockSizes.has(fresh)).toBe(true)
   })
+})
+
+test('the fence keeps an open grant when the ledger is rewritten mid-read', async () => {
+  // Finding: a 404 on the versioned download (the generation just seen was
+  // replaced) was read as "no ledger", so the fence missed the grant.
+  await admitAs('uid-1', slot('s1'))
+  let rewrites = 1
+  mockAfterMetadata = (path) => {
+    if (!path.includes('/persons/') || rewrites-- <= 0) return
+    const value = mockObjects.get(path)!
+    mockObjects.set(path, { ...value, generation: value.generation + 1 })
+  }
+  expect(await fenceSubmissions('bucket', 'uid-1')).toEqual(['s1'])
 })

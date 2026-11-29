@@ -35,6 +35,7 @@ import {
   ANDROID_PACKAGE_NAME,
   AUTH_EMULATOR_PORT,
   EMAIL_LINK_DOMAIN,
+  EMAIL_LINK_ENABLED,
   EMAIL_LINK_URL,
   IOS_BUNDLE_ID,
   USE_FIREBASE_EMULATOR,
@@ -207,7 +208,9 @@ export function createFirebaseAuthProvider(): IAuthProvider {
       await refreshUser()
     },
     sendSignInLink: async (email) => {
-      if (!EMAIL_LINK_URL) throw new Error('EMAIL_LINK_NOT_CONFIGURED')
+      // Both: a link that cannot open the app (no link domain) is no use.
+      if (!EMAIL_LINK_ENABLED || !EMAIL_LINK_URL)
+        throw new Error('EMAIL_LINK_NOT_CONFIGURED')
       const address = email.trim()
       await sendSignInLinkToEmail(auth, address, {
         url: EMAIL_LINK_URL,
@@ -222,8 +225,18 @@ export function createFirebaseAuthProvider(): IAuthProvider {
     },
     // The same check the native SDK makes, without its asynchronous bridge:
     // an action link in "sign in" mode, bare or wrapped in a deep link.
-    isSignInLink: (url) =>
-      parseActionCodeURL(url)?.operation === ActionCodeOperation.EMAIL_SIGNIN,
+    // A malformed query (bad percent-encoding) throws in the parser: that is
+    // not a sign-in link either.
+    isSignInLink: (url) => {
+      try {
+        return (
+          parseActionCodeURL(url)?.operation ===
+          ActionCodeOperation.EMAIL_SIGNIN
+        )
+      } catch {
+        return false
+      }
+    },
     completeSignInLink: async (url, email) => {
       const address = (
         email ?? (await asyncStorage.getItem(EMAIL_LINK_STORAGE_KEY))

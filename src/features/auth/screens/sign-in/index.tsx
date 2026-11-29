@@ -11,7 +11,7 @@ import { TextField } from '@/src/shared/ui/atoms/TextField'
 import { useAuthAttempt } from '@/src/features/auth/hooks/useAuthAttempt'
 import { useSendSignInLink } from '@/src/features/auth/hooks/useSendSignInLink'
 import { useAuth } from '@/src/features/auth/lib/useAuth'
-import { EMAIL_LINK_URL } from '@/src/shared/config/constants'
+import { EMAIL_LINK_ENABLED } from '@/src/shared/config/constants'
 import {
   FEDERATED_PROVIDERS,
   isFederatedProviderReleased,
@@ -88,7 +88,7 @@ export default function SignInScreen() {
           </AppButton>
         </View>
 
-        {EMAIL_LINK_URL ? (
+        {EMAIL_LINK_ENABLED ? (
           <View style={styles.linkButton}>
             <AppButton
               variant="secondary"

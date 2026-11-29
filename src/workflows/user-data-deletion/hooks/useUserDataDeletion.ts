@@ -72,6 +72,7 @@ export function useUserDataDeletion() {
       running.current = true
       try {
         let analyticsEpoch = 0
+        let sent = false
         setStep('deleting')
         try {
           await authProvider.reauthenticate(typedPassword)
@@ -81,17 +82,19 @@ export function useUserDataDeletion() {
           }
           // Sending stops and unsent events are dropped before the request.
           closePostHogClient()
+          sent = true
           analyticsEpoch = await deleteUserDataOnServer(uid)
         } catch (error) {
           if (authProvider.getCurrentUser()?.uid !== uid) {
             close()
             return
           }
-          if (error instanceof AmbiguousDeletionError) {
-            // The server may have erased the analytics person and moved the
-            // account to a new analytics id. Nothing may send under the old
-            // one: analytics stays shut until the server's choices (with
-            // the epoch) are read again, which reopens it.
+          if (sent) {
+            // Any failure once the request went out (refused, lost answer,
+            // other): the server may have advanced the epoch and erased the
+            // old analytics person. Nothing may send under the old id:
+            // analytics stays shut until the server's choices (with the
+            // epoch) are read again, which reopens it.
             useConsentStore.getState().unverifyChoices(uid)
             void refreshConsentChoices(uid)
           } else {
@@ -113,8 +116,8 @@ export function useUserDataDeletion() {
           }
           close()
           if (error instanceof AmbiguousDeletionError) {
-            // The Sightings may be gone; the list is kept and re-read.
-            await queryClient.invalidateQueries()
+            // The outcome is unknown, and the Sightings list reads this device
+            // only: nothing here can show what the server did. A retry is safe.
             showError(
               userDataDeletionCopy.failedTitle,
               userDataDeletionCopy.unconfirmedMessage,

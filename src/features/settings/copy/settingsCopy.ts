@@ -54,7 +54,7 @@ export const userDataDeletionCopy = {
   sendRunningMessage:
     'A Sighting is being sent. Try again after it has finished.',
   unconfirmedMessage:
-    'We could not confirm the deletion. Your Sightings list will refresh from the server.',
+    'We could not confirm the deletion. Try Delete My Data again.',
 } as const
 
 /** The account deletion guard (#433). */

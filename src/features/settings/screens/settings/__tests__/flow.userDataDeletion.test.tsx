@@ -207,21 +207,61 @@ it('analytics stops before the request and starts fresh, under a new analytics i
   expect(idWhenResumed).toEqual([`${uid}~1`])
 })
 
-it('analytics resumes when the deletion fails, under the same analytics id', async () => {
+it('a refused deletion keeps analytics shut until the server is read again', async () => {
+  // Finding: the server can have advanced the epoch and erased the old
+  // person before refusing, so reopening under the old id reused it.
   const uid = authProvider.getCurrentUser()!.uid
   useConsentStore.getState().bindChoicesTo(uid)
+  useConsentStore.getState().restoreChoices(uid, {})
   useConsentStore.getState().noteAnalyticsEpoch(uid, 1)
+  const refresh = jest
+    .spyOn(accountConsent, 'refreshConsentChoices')
+    .mockResolvedValue()
   deleteOnServer.mockRejectedValue(new DeletionRefusedError('no'))
   await openWarning()
   await confirmWithPassword()
 
   await waitFor(() => expect(dialog()?.title).toBe('Could not delete data'))
-  expect(useConsentStore.getState().analyticsEpoch).toBe(1)
   expect(posthogClient.closePostHogClient).toHaveBeenCalled()
-  expect(posthogClient.resumePostHogClient).toHaveBeenCalledWith(
-    authProvider.getCurrentUser()!.uid,
-  )
+  expect(posthogClient.resumePostHogClient).not.toHaveBeenCalled()
   expect(posthogClient.forgetPostHogDevice).not.toHaveBeenCalled()
+  expect(useConsentStore.getState().verifiedUid).toBeNull()
+  expect(refresh).toHaveBeenCalledWith(uid)
+})
+
+it('a wrong password resumes analytics: no request was sent', async () => {
+  const uid = authProvider.getCurrentUser()!.uid
+  jest
+    .spyOn(authProvider, 'reauthenticate')
+    .mockRejectedValueOnce(
+      Object.assign(new Error('wrong'), { code: 'auth/wrong-password' }),
+    )
+  await openWarning()
+  await confirmWithPassword()
+
+  await waitFor(() =>
+    expect(dialog()?.message).toBe('That password is not correct.'),
+  )
+  expect(deleteOnServer).not.toHaveBeenCalled()
+  expect(posthogClient.resumePostHogClient).toHaveBeenCalledWith(uid)
+})
+
+it('offers an account without a password a link to set one', async () => {
+  // Finding: an email-link account has no password, so the password step
+  // could never confirm its deletion.
+  const reset = jest
+    .spyOn(authProvider, 'sendPasswordReset')
+    .mockResolvedValue()
+  await openWarning()
+  await pressConfirm()
+  await userEvent.press(
+    screen.getByRole('button', {
+      name: 'No password? Email me a link to set one',
+    }),
+  )
+
+  await waitFor(() => expect(reset).toHaveBeenCalledTimes(1))
+  expect(deleteOnServer).not.toHaveBeenCalled()
 })
 
 it('a lost answer keeps analytics shut until the server is read again', async () => {
@@ -318,7 +358,7 @@ it.each([
   [
     'lost answer',
     () => new AmbiguousDeletionError('lost'),
-    'We could not confirm the deletion. Your Sightings list will refresh from the server.',
+    'We could not confirm the deletion. Try Delete My Data again.',
   ],
 ])('%s: keeps the list and says so', async (_, makeError, message) => {
   deleteOnServer.mockRejectedValue(makeError())

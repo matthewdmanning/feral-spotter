@@ -43,6 +43,7 @@ const run = `${process.pid}-${Date.now()}`
 // slash would delete both.
 const prefixUid = `userdata-${run}`
 const longerUid = `${prefixUid}x`
+const concurrentUid = `concurrent-${run}`
 const NOW = 1_800_000_000
 let app: App
 const erasedPersons: string[][] = []
@@ -159,9 +160,9 @@ afterAll(async () => {
   }
   await getStorage().bucket(bucketName).deleteFiles({ force: true })
   await getStorage().bucket(backupBucketName).deleteFiles({ force: true })
-  await getAuth().deleteUsers([prefixUid, longerUid])
+  await getAuth().deleteUsers([prefixUid, longerUid, concurrentUid])
   const db = getFirestore()
-  for (const uid of [prefixUid, longerUid]) {
+  for (const uid of [prefixUid, longerUid, concurrentUid]) {
     await db.recursiveDelete(db.collection('consentRecords').doc(uid))
   }
   await db.recursiveDelete(db.collection('submissionBackupAccounts'))
@@ -257,4 +258,36 @@ it('deletes the caller’s data, fences what was in flight, and keeps the accoun
   expect(await storedPaths(prefixUid)).toEqual([])
   // The second request erases the first epoch's id and the one after it.
   expect(erasedPersons).toEqual([[prefixUid], [prefixUid, `${prefixUid}~1`]])
+})
+
+it('keeps a Sighting that lands from another device after the fence, with its backup', async () => {
+  // Finding: both sweeps took the whole uid folder, so a Submission admitted
+  // after the fence (outside the request) was deleted too.
+  await seedAccount(concurrentUid)
+  const ports = createUserDataDeletionPorts({
+    analytics: { erasePersons: async () => undefined },
+    bucket: bucketName,
+    backupBucket: backupBucketName,
+  })
+  let concurrent: Awaited<ReturnType<typeof putMetadata>> | undefined
+  const fence = ports.fenceSubmissions
+  ports.fenceSubmissions = async (uid) => {
+    const ids = await fence(uid)
+    // Another device sends a new Sighting right after the fence.
+    concurrent = await putMetadata(uid, 'concurrent')
+    await backupSubmission(bucketName, backupBucketName, concurrent)
+    return ids
+  }
+
+  await expect(
+    handleDeleteUserData(request(concurrentUid), ports, NOW),
+  ).resolves.toMatchObject({ deleted: true })
+
+  expect(await storedPaths(concurrentUid)).toEqual([concurrent!.name])
+  expect((await backupRecord(concurrentUid, 'concurrent').get()).exists).toBe(
+    true,
+  )
+  expect((await backupRecord(concurrentUid, 'sighting').get()).exists).toBe(
+    false,
+  )
 })

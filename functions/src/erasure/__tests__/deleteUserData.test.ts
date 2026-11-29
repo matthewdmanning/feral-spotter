@@ -6,8 +6,8 @@ import type { UserDataDeletionPorts } from '../deleteUserData'
  * delete, only their own data goes (the uid is the token's), the fence goes
  * first and its IDs reach the backup purge, and a failing step stops the
  * ones after it so a retry still finds what it must delete. Analytics
- * erases every epoch's id, then advances the epoch, so a failed erase never
- * leaves the account on a new id with the old person still alive.
+ * advances the epoch first, then erases every earlier epoch's id, so the
+ * account never goes on under an id that may already be erased.
  */
 
 const NOW = 1_800_000_000
@@ -61,9 +61,9 @@ it('fences, purges backups with the fenced IDs, deletes Submissions, then erases
   expect(calls).toEqual([
     { step: 'fence', uid: 'u1' },
     { step: 'backups', uid: 'u1', ids: FENCED },
-    { step: 'submissions', uid: 'u1' },
-    { step: 'analytics', uid: 'u1', ids: ['u1'] },
+    { step: 'submissions', uid: 'u1', ids: FENCED },
     { step: 'advance', uid: 'u1', ids: ['0'] },
+    { step: 'analytics', uid: 'u1', ids: ['u1'] },
   ])
 })
 
@@ -74,8 +74,8 @@ it('erases every epoch id up to the current one, then answers the advanced epoch
     analyticsEpoch: 3,
   })
   expect(calls.slice(-2)).toEqual([
-    { step: 'analytics', uid: 'u1', ids: ['u1', 'u1~1', 'u1~2'] },
     { step: 'advance', uid: 'u1', ids: ['2'] },
+    { step: 'analytics', uid: 'u1', ids: ['u1', 'u1~1', 'u1~2'] },
   ])
 })
 
@@ -89,8 +89,8 @@ it.each([
   ['fence', ['fence']],
   ['backups', ['fence', 'backups']],
   ['submissions', ['fence', 'backups', 'submissions']],
-  ['analytics', ['fence', 'backups', 'submissions', 'analytics']],
-  ['advance', ['fence', 'backups', 'submissions', 'analytics', 'advance']],
+  ['advance', ['fence', 'backups', 'submissions', 'advance']],
+  ['analytics', ['fence', 'backups', 'submissions', 'advance', 'analytics']],
 ])(
   'stops at a failing %s step, so a retry finds what is left',
   async (failAt, ran) => {

@@ -15,10 +15,13 @@ jest.mock('expo-router', () => ({
 
 let mockLinkUrl: string | undefined
 jest.mock('@/src/shared/config/constants', () =>
-  Object.defineProperty(
+  Object.defineProperties(
     { ...jest.requireActual('@/src/shared/config/constants') },
-    'EMAIL_LINK_URL',
-    { get: () => mockLinkUrl },
+    {
+      EMAIL_LINK_URL: { get: () => mockLinkUrl },
+      // The link domain is set in these tests; only the page varies.
+      EMAIL_LINK_ENABLED: { get: () => Boolean(mockLinkUrl) },
+    },
   ),
 )
 

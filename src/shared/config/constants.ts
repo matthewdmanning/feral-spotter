@@ -165,12 +165,19 @@ export const EMAIL_LINK_URL: string | undefined =
 
 /**
  * The Firebase Hosting domain that opens an email sign-in link in the app
- * (#400): the replacement for the retired Firebase Dynamic Links. Unset uses
- * the project's default Hosting domain. Kept in env: it embeds the Firebase
- * project id or a custom domain.
+ * (#400): the replacement for the retired Firebase Dynamic Links. The app's
+ * App Link (app.config.js) and `+native-intent.ts` accept only this domain,
+ * so unset means a link could not open the app. Kept in env: it embeds the
+ * Firebase project id or a custom domain.
  */
 export const EMAIL_LINK_DOMAIN: string | undefined =
   process.env.EXPO_PUBLIC_EMAIL_LINK_DOMAIN || undefined
+
+/**
+ * Email sign-in links are offered only when a link can both be sent
+ * (`EMAIL_LINK_URL`) and open the app (`EMAIL_LINK_DOMAIN`).
+ */
+export const EMAIL_LINK_ENABLED = Boolean(EMAIL_LINK_URL && EMAIL_LINK_DOMAIN)
 
 /** Android application id and iOS bundle id from the Expo config (app.json): an email sign-in link opens the app by them. iOS has none yet. */
 export const ANDROID_PACKAGE_NAME: string | undefined =

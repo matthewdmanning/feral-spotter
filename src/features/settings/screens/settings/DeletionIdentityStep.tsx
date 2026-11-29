@@ -1,5 +1,7 @@
 import { authCopy, commonCopy } from '@/src/shared/config/text'
+import { usePasswordReset } from '@/src/features/auth/hooks/usePasswordReset'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
+import { TextButton } from '@/src/shared/ui/atoms/TextButton'
 import { TextField } from '@/src/shared/ui/atoms/TextField'
 import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
 import { DialogShell } from '@/src/shared/ui/organisms/DialogShell'
@@ -33,6 +35,7 @@ export function DeletionIdentityStep({
   onCancel: () => void
 }) {
   const { theme } = useUnistyles()
+  const reset = usePasswordReset()
   if (deleting && !usesPassword) {
     // The provider's own sheet re-authenticates; this is the busy state.
     return (
@@ -56,6 +59,15 @@ export function DeletionIdentityStep({
         onChangeText={onChangePassword}
         editable={!deleting}
       />
+      {/* An email-link account has no password: Firebase cannot tell the app
+          which kind it is, so every password account can set one here. */}
+      <TextButton
+        onPress={() => void reset.confirm()}
+        disabled={deleting || reset.busy}
+        tone="muted"
+      >
+        {authCopy.noPasswordSetOne}
+      </TextButton>
       <ButtonRow>
         <AppButton variant="secondary" onPress={onCancel} disabled={deleting}>
           {commonCopy.cancel}
