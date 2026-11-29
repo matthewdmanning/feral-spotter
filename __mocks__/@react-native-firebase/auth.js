@@ -21,6 +21,7 @@ module.exports = {
   onAuthStateChanged: jest.fn(() => () => {}),
   updateProfile: jest.fn(),
   verifyBeforeUpdateEmail: jest.fn(),
+  sendPasswordResetEmail: jest.fn(),
   reload: jest.fn(),
   sendEmailVerification: jest.fn(),
   signOut: jest.fn(),

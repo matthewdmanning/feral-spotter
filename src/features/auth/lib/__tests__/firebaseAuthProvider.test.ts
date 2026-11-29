@@ -8,6 +8,7 @@ import {
   createUserWithEmailAndPassword,
   updateProfile,
   verifyBeforeUpdateEmail,
+  sendPasswordResetEmail,
   signOut as firebaseSignOut,
 } from '@react-native-firebase/auth'
 import { createFirebaseAuthProvider } from '@/src/features/auth/lib/firebaseAuthProvider'
@@ -104,6 +105,53 @@ describe('Firebase auth provider', () => {
     await expect(
       createFirebaseAuthProvider().changeEmail('new@example.com'),
     ).rejects.toThrow('NOT_SIGNED_IN')
+  })
+
+  describe('sendPasswordReset', () => {
+    const signedIn = (user: object) =>
+      jest.mocked(getAuth).mockReturnValueOnce({ currentUser: user } as never)
+    const passwordUser = {
+      ...firebaseUser,
+      providerData: [{ providerId: 'password' }],
+    }
+
+    it('sends the reset email to the signed-in account address', async () => {
+      signedIn(passwordUser)
+
+      await createFirebaseAuthProvider().sendPasswordReset()
+
+      expect(sendPasswordResetEmail).toHaveBeenCalledWith(
+        expect.anything(),
+        'cat@example.com',
+      )
+    })
+
+    it('rejects NOT_SIGNED_IN when signed out', async () => {
+      await expect(
+        createFirebaseAuthProvider().sendPasswordReset(),
+      ).rejects.toThrow('NOT_SIGNED_IN')
+    })
+
+    it('rejects NOT_PASSWORD_ACCOUNT for a provider account', async () => {
+      signedIn({
+        ...firebaseUser,
+        providerData: [{ providerId: 'google.com' }],
+      })
+
+      await expect(
+        createFirebaseAuthProvider().sendPasswordReset(),
+      ).rejects.toThrow('NOT_PASSWORD_ACCOUNT')
+      expect(sendPasswordResetEmail).not.toHaveBeenCalled()
+    })
+
+    it('rejects NO_EMAIL when the account has no email', async () => {
+      signedIn({ ...passwordUser, email: null })
+
+      await expect(
+        createFirebaseAuthProvider().sendPasswordReset(),
+      ).rejects.toThrow('NO_EMAIL')
+      expect(sendPasswordResetEmail).not.toHaveBeenCalled()
+    })
   })
 
   it('propagates Firebase sign-out failure so callers cannot report success', async () => {

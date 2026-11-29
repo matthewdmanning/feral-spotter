@@ -247,6 +247,9 @@ export const authCopy = {
   providerGoogle: 'Continue with Google',
   providerApple: 'Continue with Apple',
   providerFacebook: 'Continue with Facebook',
+  providerNameGoogle: 'Google',
+  providerNameApple: 'Apple',
+  providerNameFacebook: 'Facebook',
   comingSoonTemplate: '{provider} (coming soon)',
   registrationTitle: 'Create your account',
   registrationSubtitle: 'Sign up with an email and password.',
@@ -257,6 +260,12 @@ export const authCopy = {
   addEmailTitle: 'Add your email',
   sendVerificationLink: 'Send verification link',
   checkYourEmailTitle: 'Check your email',
+  resetPasswordConfirmTitle: 'Reset your password?',
+  resetPasswordConfirmBodyTemplate: 'We will send a reset link to {email}.',
+  resetPasswordSend: 'Send Reset Email',
+  resetPasswordSentMessage:
+    'Follow the link in the email to choose a new password.',
+  resetPasswordFailedTitle: 'Could not send the reset email',
   verifyEmailTitle: 'Verify your email',
   verifyEmailBeforeSubmitting:
     'Verify your email address to submit a Sighting.',

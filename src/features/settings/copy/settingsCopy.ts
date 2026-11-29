@@ -22,6 +22,12 @@ export const settingsCopy = {
   account: 'Account',
   deleteAccount: 'Delete Account',
 
+  signIn: 'Sign-In',
+  signedInWithEmail: 'Signed in with email',
+  signedInWithTemplate: 'Signed in with {provider}',
+  resetPassword: 'Reset Password',
+  disconnectHintTemplate: 'To disconnect {provider}, delete your account.',
+
   yourData: 'Your Data',
   deleteMyData: 'Delete My Data',
 } as const

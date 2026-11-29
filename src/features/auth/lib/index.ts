@@ -49,6 +49,10 @@ function createDevAuthProvider(): IAuthProvider {
       currentUser = { ...currentUser, email: newEmail }
       notify()
     },
+    // The stub sends no mail; it is a password account, so signed-in resolves.
+    sendPasswordReset: async () => {
+      if (!currentUser) throw new Error('NOT_SIGNED_IN')
+    },
     signOut: async () => {
       currentUser = null
       notify()

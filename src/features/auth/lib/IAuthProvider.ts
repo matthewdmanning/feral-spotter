@@ -30,6 +30,13 @@ export interface IAuthProvider {
    * when the session is too old; the user must sign in again first.
    */
   changeEmail(newEmail: string): Promise<void>
+  /**
+   * Send Firebase's password reset email to the signed-in account's own
+   * address. Rejects 'NOT_SIGNED_IN' when signed out, 'NOT_PASSWORD_ACCOUNT'
+   * when the sign-in method is not a password, and 'NO_EMAIL' when the account
+   * has no email address.
+   */
+  sendPasswordReset(): Promise<void>
   /** The signed-in account's sign-in method; null when signed out or unknown. */
   signInMethod(): SignInMethod | null
   /**

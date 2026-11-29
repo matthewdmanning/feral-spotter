@@ -13,6 +13,7 @@ import {
   onAuthStateChanged,
   updateProfile,
   verifyBeforeUpdateEmail,
+  sendPasswordResetEmail,
   signOut as firebaseSignOut,
   type User,
 } from '@react-native-firebase/auth'
@@ -47,6 +48,14 @@ const GONE_ACCOUNT_CODES = [
 function toAuthUser(user: User | null): AuthUser | null {
   if (!user) return null
   return { uid: user.uid, email: user.email, displayName: user.displayName }
+}
+
+function signInMethodOf(user: User | null): SignInMethod | null {
+  for (const { providerId } of user?.providerData ?? []) {
+    const method = SIGN_IN_METHODS[providerId]
+    if (method) return method
+  }
+  return null
 }
 
 async function credentialForProvider(providerId: FederatedProviderId) {
@@ -133,14 +142,16 @@ export function createFirebaseAuthProvider(): IAuthProvider {
       if (!user) throw new Error('NOT_SIGNED_IN')
       await verifyBeforeUpdateEmail(user, newEmail)
     },
-    signInMethod: () => {
-      const providers = auth.currentUser?.providerData ?? []
-      for (const { providerId } of providers) {
-        const method = SIGN_IN_METHODS[providerId]
-        if (method) return method
+    sendPasswordReset: async () => {
+      const user = auth.currentUser
+      if (!user) throw new Error('NOT_SIGNED_IN')
+      if (signInMethodOf(user) !== 'password') {
+        throw new Error('NOT_PASSWORD_ACCOUNT')
       }
-      return null
+      if (!user.email) throw new Error('NO_EMAIL')
+      await sendPasswordResetEmail(auth, user.email)
     },
+    signInMethod: () => signInMethodOf(auth.currentUser),
     reauthenticate: async (password) => {
       const user = auth.currentUser
       if (!user) throw new Error('NOT_SIGNED_IN')

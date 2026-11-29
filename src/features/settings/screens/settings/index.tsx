@@ -36,6 +36,7 @@ import {
 } from '@/src/shared/lib/haptics'
 import { saveEmailOptIn } from '@/src/features/permissions/hooks/saveEmailOptIn'
 import { useChangeEmail } from '@/src/features/auth/hooks/useChangeEmail'
+import { usePasswordReset } from '@/src/features/auth/hooks/usePasswordReset'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import {
@@ -47,6 +48,7 @@ import {
 import { useAccountDeletion } from '@/src/workflows/account-deletion/hooks/useAccountDeletion'
 import { useUserDataDeletion } from '@/src/workflows/user-data-deletion/hooks/useUserDataDeletion'
 import { AccountDeletionDialogs } from './AccountDeletionDialogs'
+import { PasswordResetDialog } from './PasswordResetDialog'
 import { UserDataDeletionDialogs } from './UserDataDeletionDialogs'
 import { router } from 'expo-router'
 import { FileTextIcon } from 'phosphor-react-native/src/icons/FileText'
@@ -75,6 +77,12 @@ const VISIBLE_TOGGLES = visiblePhotoToggles(FEATURE_FLAGS, Platform.OS)
 const PHOTO_TOGGLES = VISIBLE_TOGGLES.filter((toggle) => !toggle.flag)
 const DEVELOPER_TOGGLES = VISIBLE_TOGGLES.filter((toggle) => toggle.flag)
 
+const PROVIDER_NAMES = {
+  google: authCopy.providerNameGoogle,
+  apple: authCopy.providerNameApple,
+  facebook: authCopy.providerNameFacebook,
+} as const
+
 const CAPTURE_PRIORITY_PLATFORMS = ['android', 'ios']
 
 export default function SettingsScreen() {
@@ -94,6 +102,7 @@ export default function SettingsScreen() {
   const accountEmail = useAuthStore((s) => s.user?.email)
   const signedIn = useAuthStore((s) => s.user !== null)
   const changeEmail = useChangeEmail()
+  const passwordReset = usePasswordReset()
   const deletion = useAccountDeletion()
   const userDataDeletion = useUserDataDeletion()
   const settings = useSettingsStore((s) => s.settings)
@@ -245,6 +254,36 @@ export default function SettingsScreen() {
             </TextButton>
           </GlassSurface>
 
+          {signedIn && passwordReset.method && (
+            <GlassSurface kind="card" style={styles.card}>
+              <Text style={styles.cardTitle}>{settingsCopy.signIn}</Text>
+              {passwordReset.method === 'password' ? (
+                <>
+                  <Text style={styles.subtitle}>
+                    {settingsCopy.signedInWithEmail}
+                  </Text>
+                  <AppButton variant="secondary" onPress={passwordReset.open}>
+                    {settingsCopy.resetPassword}
+                  </AppButton>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.subtitle}>
+                    {formatCopy(settingsCopy.signedInWithTemplate, {
+                      provider: PROVIDER_NAMES[passwordReset.method],
+                    })}
+                  </Text>
+                  {DELETE_ACCOUNT_URL && (
+                    <Text style={styles.hint}>
+                      {formatCopy(settingsCopy.disconnectHintTemplate, {
+                        provider: PROVIDER_NAMES[passwordReset.method],
+                      })}
+                    </Text>
+                  )}
+                </>
+              )}
+            </GlassSurface>
+          )}
           {/* Rare and destructive: last, in their own cards. */}
           {DELETE_USER_DATA_URL && signedIn && (
             <GlassSurface kind="card" style={styles.card}>
@@ -295,6 +334,7 @@ export default function SettingsScreen() {
           </ButtonRow>
         </DialogShell>
       )}
+      <PasswordResetDialog reset={passwordReset} />
       <AccountDeletionDialogs deletion={deletion} />
       <UserDataDeletionDialogs deletion={userDataDeletion} />
     </KeyboardAvoidingView>
