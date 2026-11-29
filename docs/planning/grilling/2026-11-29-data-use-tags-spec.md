@@ -256,13 +256,15 @@ No test for sub-second overlaps of separate human actions.
 
 Owner and counsel, before Beta. The design works with any answer.
 
-1. Which tags ship first. Recommendation: `creator.research` only.
-2. Period each agreement covers, shown in its copy.
-3. Legal basis for `creator.research`: consent (this design) or legitimate interest.
+What project docs already say, checked 2026-11-29:
 
-## Finding outside this design
-
-`analytics-consent/index.tsx` passes `defaultChecked`, so analytics starts ticked. Under Planet49 that is not valid consent in the EU. Recommend `defaultChecked={false}`, as `email-opt-in` does.
+1. **Which tags ship first.** Recommendation: `creator.research` only. No doc decides it. Evidence points here:
+   - [domain.md](../../agents/domain.md) calls the app a research database for rescue volunteers and ecology researchers.
+   - The MVP draft copy said research use ([roadmap](2026-07-12-mvp-alpha-beta-roadmap.md) decision 7). The shipped v2 disclosure (`consentDisclosure.json`) names only collection and upload.
+   - [privacy-nutrition-labels.md](../../references/privacy-nutrition-labels.md) declares photos and location for App Functionality only.
+   - So research use has no stated consent today. Adding the tag also means updating the store labels.
+2. **Period each agreement covers.** Not decided. The roadmap puts retention on the website's data-transparency page (Alpha scope, not built). ADR-0009 sets only the three-year consent tombstone. That page can host the public tag register (section 5).
+3. **Legal basis for `creator.research`.** Not mentioned in any doc. [Consent timing](../../references/consent-timing-best-practices.md) adds one rule that applies: withdrawal does not make earlier processing unlawful (GDPR Art. 7(3)). That supports one-way, prospective downgrades.
 
 ## Sources
 

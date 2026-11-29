@@ -21,8 +21,7 @@ describe('AnalyticsConsentScreen', () => {
     useConsentStore.setState({ analyticsAccepted: false })
   })
 
-  it('toggling the checkbox off then continuing disables analytics and returns to Home', async () => {
-    useConsentStore.setState({ analyticsAccepted: true })
+  it('ticking the checkbox then continuing enables analytics and returns to Home', async () => {
     await render(<AnalyticsConsentScreen />)
 
     await userEvent.press(
@@ -34,20 +33,22 @@ describe('AnalyticsConsentScreen', () => {
       screen.getByLabelText(consentCopy.analytics.continueLabel),
     )
 
-    expect(useConsentStore.getState().analyticsAccepted).toBe(false)
+    expect(useConsentStore.getState().analyticsAccepted).toBe(true)
     // Pops back to tabs a resumed step was pushed over (#495).
     expect(mockRouterDismissTo).toHaveBeenCalledWith('/')
     expect(mockRouterReplace).not.toHaveBeenCalled()
   })
 
-  it('leaving the checkbox checked (default) and continuing enables analytics and returns to Home', async () => {
+  // Pre-ticked boxes are not valid consent (CJEU C-673/17, Planet49).
+  it('leaving the checkbox unticked (default) and continuing keeps analytics off and returns to Home', async () => {
+    useConsentStore.setState({ analyticsAccepted: true })
     await render(<AnalyticsConsentScreen />)
 
     await userEvent.press(
       screen.getByLabelText(consentCopy.analytics.continueLabel),
     )
 
-    expect(useConsentStore.getState().analyticsAccepted).toBe(true)
+    expect(useConsentStore.getState().analyticsAccepted).toBe(false)
     // Pops back to tabs a resumed step was pushed over (#495).
     expect(mockRouterDismissTo).toHaveBeenCalledWith('/')
     expect(mockRouterReplace).not.toHaveBeenCalled()

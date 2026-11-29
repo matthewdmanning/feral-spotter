@@ -104,3 +104,8 @@ Mutation check: removing the choice reset in `bindChoicesTo` fails the inheritan
 
 **Purpose:** Consent could follow the wrong owner or the wrong clock: legacy choices adopted by whoever signed in, a cached grant surviving a revocation elsewhere, device time ordering current choices, and a stalled request blocking the queue.
 **Change:** Server orders current choices by a revision it controls; a revocation always wins and a grant replaces one only if its device had seen it (`nextCurrentChoice`, `basedOnRevision`); POST answers the new revision. Persisted store v2 drops ownerless legacy choices and keeps the disclosure. Every session refreshes choices; analytics waits for that (`verifiedUid`, `analyticsAcceptedFor`). Requests have a 10 s deadline; failed sends and refreshes retry with backoff. Tests: `accountConsent.test.ts` (upgrade, revocation elsewhere, revision, stalled and transient failures), `consentRecords.test.ts` (`nextCurrentChoice`), emulator clock-skew case. Mutations: no server override, no deadline.
+
+## 2026-11-29 — fix: analytics checkbox starts unticked
+
+**Purpose:** A pre-ticked box is not valid consent (CJEU C-673/17, Planet49). Analytics started ticked.
+**Change:** `analytics-consent/index.tsx` passes `defaultChecked={false}`, as `email-opt-in` does. Tests: `AnalyticsConsentScreen.test.tsx` covers tick-then-continue (enabled) and the untouched default (disabled). Ran `jest src/features/permissions src/features/auth`: 25 suites, 125 tests passed. No device drive.

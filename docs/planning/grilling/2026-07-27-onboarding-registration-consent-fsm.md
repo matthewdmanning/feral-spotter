@@ -66,7 +66,7 @@ _Added 2026-10-24. Sign-in and register now go here, not straight to `analyticsC
 
 ### analyticsConsent
 
-- `analyticsConsent` — press **checkbox row** (toggles `analyticsEnabled`, defaults `true`) → same state, no transition, just local state flip
+- `analyticsConsent` — press **checkbox row** (toggles `analyticsEnabled`, defaults `false` since 2026-11-29) → same state, no transition, just local state flip
 - `analyticsConsent` — press **Continue** → `setAnalyticsAccepted(analyticsEnabled)` (persisted to `consent-store`) → `consent.disclosure` (`router.replace`)
 
 ### consent (device consent / permission gate)

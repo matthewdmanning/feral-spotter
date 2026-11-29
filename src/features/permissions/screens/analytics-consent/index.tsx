@@ -9,7 +9,7 @@ export default function AnalyticsConsentScreen() {
   return (
     <ConsentChoiceScreen
       copy={consentCopy.analytics}
-      defaultChecked
+      defaultChecked={false}
       onContinue={(checked) => {
         setAnalyticsAccepted(checked)
         continueConsentChain('/analytics-consent')
