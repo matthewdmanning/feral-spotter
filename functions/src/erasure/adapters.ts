@@ -10,9 +10,13 @@ import { eraseOrganizationData } from '../organizations/store'
 import { redactErasedAuthor } from '../organizations/interactions/store'
 import { userPrefix } from '../submissionLayout'
 import { eraseSubmissionBackups } from '../backups/submissionBackup'
+import { retireConsentRecords } from '../consent/consentRecords'
+import { firestoreConsentDb } from '../consent/firestoreConsentDb'
+import type { EmailListProvider } from '../email/EmailListProvider'
 import type {
   AccountStore,
   AnalyticsEraser,
+  ErasurePorts,
   SubmissionStore,
 } from './eraseAccount'
 
@@ -82,4 +86,29 @@ export const authAccountStore: AccountStore = {
       throw error
     }
   },
+}
+
+/**
+ * Wires the Firebase-backed erasure ports. The outside services (email
+ * list, analytics) come from the caller, so the `deleteAccount` callable
+ * and the emulator test share every Firebase adapter.
+ */
+export function createErasurePorts(config: {
+  email: EmailListProvider
+  analytics: AnalyticsEraser
+  bucket: string
+  backupBucket?: string
+}): ErasurePorts {
+  return {
+    email: config.email,
+    analytics: config.analytics,
+    submissions: createStorageSubmissionStore(
+      config.bucket,
+      config.backupBucket,
+    ),
+    consents: {
+      retire: (uid) => retireConsentRecords(uid, firestoreConsentDb),
+    },
+    accounts: authAccountStore,
+  }
 }

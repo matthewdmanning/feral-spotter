@@ -34,16 +34,9 @@ import {
 } from './uploads/adapters'
 import { defineSecret, defineString } from 'firebase-functions/params'
 import { onCall, onRequest } from 'firebase-functions/v2/https'
-import {
-  authAccountStore,
-  createPostHogEraser,
-  createStorageSubmissionStore,
-} from './erasure/adapters'
+import { createErasurePorts, createPostHogEraser } from './erasure/adapters'
 import { handleDeleteAccount } from './erasure/deleteAccount'
-import {
-  handleConsentRecords,
-  retireConsentRecords,
-} from './consent/consentRecords'
+import { handleConsentRecords } from './consent/consentRecords'
 import { firestoreConsentDb } from './consent/firestoreConsentDb'
 import { backupSubmission } from './backups/submissionBackup'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
@@ -343,25 +336,22 @@ const POSTHOG_PERSONAL_API_KEY = defineSecret('POSTHOG_PERSONAL_API_KEY')
 export const deleteAccount = onCall(
   { secrets: [EMAIL_API_KEY, POSTHOG_PERSONAL_API_KEY] },
   (request) =>
-    handleDeleteAccount(request, {
-      email: createEmailListProvider(EMAIL_PROVIDER.value(), {
-        apiKey: EMAIL_API_KEY.value(),
-        listId: EMAIL_LIST_ID.value(),
+    handleDeleteAccount(
+      request,
+      createErasurePorts({
+        email: createEmailListProvider(EMAIL_PROVIDER.value(), {
+          apiKey: EMAIL_API_KEY.value(),
+          listId: EMAIL_LIST_ID.value(),
+        }),
+        analytics: createPostHogEraser({
+          host: POSTHOG_HOST.value(),
+          projectId: POSTHOG_PROJECT_ID.value(),
+          personalApiKey: POSTHOG_PERSONAL_API_KEY.value(),
+        }),
+        bucket: BUCKET_NAME,
+        backupBucket: BACKUP_BUCKET.value(),
       }),
-      analytics: createPostHogEraser({
-        host: POSTHOG_HOST.value(),
-        projectId: POSTHOG_PROJECT_ID.value(),
-        personalApiKey: POSTHOG_PERSONAL_API_KEY.value(),
-      }),
-      submissions: createStorageSubmissionStore(
-        BUCKET_NAME,
-        BACKUP_BUCKET.value(),
-      ),
-      consents: {
-        retire: (uid) => retireConsentRecords(uid, firestoreConsentDb),
-      },
-      accounts: authAccountStore,
-    }),
+    ),
 )
 
 // ADR-0009: proof of each consent choice, and the account's current choices

@@ -4,6 +4,7 @@ import { getStorage } from 'firebase-admin/storage'
 import sharp from 'sharp'
 import { uidKey } from '../../submissionLayout'
 import { backupSubmission, eraseSubmissionBackups } from '../submissionBackup'
+import { requireLoopback } from '../../test-utils/emulator'
 
 const uid = `backup-${process.pid}-${Date.now()}`
 const prefix = `submissions/${uid}/sighting/`
@@ -15,18 +16,8 @@ const backupBucket = 'demo-feral-backup.appspot.com'
 let app: App
 
 beforeAll(() => {
-  for (const host of [
-    process.env.FIRESTORE_EMULATOR_HOST,
-    process.env.FIREBASE_STORAGE_EMULATOR_HOST,
-  ]) {
-    if (
-      !host ||
-      !/^(https?:\/\/)?(localhost|127[.]0[.]0[.]1):[0-9]+$/.test(host)
-    )
-      throw new Error(
-        'This test requires local Storage and Firestore emulators',
-      )
-  }
+  requireLoopback('FIRESTORE_EMULATOR_HOST')
+  requireLoopback('FIREBASE_STORAGE_EMULATOR_HOST')
   app = initializeApp({ projectId: 'demo-feral-spotter' })
 })
 

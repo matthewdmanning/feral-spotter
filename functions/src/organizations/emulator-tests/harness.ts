@@ -15,6 +15,7 @@ import {
   type GrantRequest,
   type PermissionLedger,
 } from '../domain'
+import { requireLoopback } from '../../test-utils/emulator'
 
 let app: App
 let server: Server
@@ -43,16 +44,6 @@ export const catalog: Catalog = {
   })),
 }
 
-/** Fails before initializing Admin SDK if a live endpoint could be used. */
-function requireLoopback(name: string, protocol = 'http://'): string {
-  const value = process.env[name]
-  const url = value
-    ? new URL(value.includes('://') ? value : `${protocol}${value}`)
-    : null
-  if (!url || !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))
-    throw new Error(`${name} must point to a local emulator`)
-  return url.origin
-}
 export const bucket = () => getStorage().bucket()
 export async function save(path: string, value: unknown) {
   await bucket().file(path).save(JSON.stringify(value), {

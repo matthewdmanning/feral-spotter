@@ -1,5 +1,6 @@
 import { handleDeleteAccount } from '../erasure/deleteAccount'
 import type { ErasurePorts } from '../erasure/eraseAccount'
+import { fakeEmailProvider } from '../test-utils/fakeEmailProvider'
 
 /**
  * #433's rules, at the callable: Sightings go if and only if the user chose
@@ -17,11 +18,7 @@ function fakePorts(failAt?: string) {
     if (failAt === name) throw new Error(`${name} down`)
   }
   const ports: ErasurePorts = {
-    email: {
-      subscribe: jest.fn(),
-      unsubscribe: jest.fn(),
-      remove: step('email'),
-    },
+    email: fakeEmailProvider(step('email')),
     analytics: { erasePerson: step('analytics') },
     submissions: {
       deleteUserSubmissions: step('sightings'),

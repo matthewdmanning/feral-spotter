@@ -46,3 +46,16 @@ See [organization permissions and erasure](2026-11-07-feat-organizations.md#perm
 
 **Purpose:** A lost server answer or a failed local wipe was reported as an ordinary failure or as completion.
 **Change:** `shared/lib/pendingDeletion.ts` (own MMKV instance) records the deletion before the request. A lost answer is reconciled with `IAuthProvider.accountExists`; unknown keeps the marker, keeps analytics off and says so. `wipeDeviceData` reports failure (failed step, or a send holding the draft); "Account deleted" success shows only after a full wipe. `AccountDeletionRuntime` resumes on start, foreground and backoff. The password action names its target; a provider failure never opens the password step; the copy scopes "no further use" to erased data. Tests: `flow.accountDeletion.test.tsx` (lost answer: gone, exists, unknown; failed wipe; busy draft; provider failure).
+
+## 2026-11-28 — extension (tests)
+
+**Purpose:** #433 requires emulator tests before any real deletion; none existed for erasure.
+**Change:** `functions/src/erasure/emulator-tests/eraseAccount.emulator.test.ts`, in the emulator lane (`npm run test:organizations:emulator`). Real `eraseAccount`, Storage, Auth and consent adapters on the emulators; email and analytics faked at their interfaces. Two uids, one a prefix of the other. Asserts: `deleteSightings: true` erases only the chosen uid's Sightings; `false` keeps them; both remove the Auth user, email contact and analytics person; a retry after success succeeds. Mutation: a prefix without its trailing slash fails it.
+**Verification:** emulator lane 54/54, functions jest 126/126, functions tsc. Live project not checked: no Firebase login or Firebase MCP in the session.
+**Still open:** OS permission revoke (`revokeSelfPermissionsOnKill`) needs native code; not done.
+
+## 2026-11-28 — refactor (review of the emulator test)
+
+**Purpose:** A code check found duplicated wiring, helpers and constants in the new test.
+**Change:** `createErasurePorts` in `erasure/adapters.ts` wires the Firebase adapters; `deleteAccount` and the emulator test both use it. `functions/src/test-utils/` holds `requireLoopback` (was copied in three emulator tests) and `fakeEmailProvider` (used by both erasure tests); the build and type-aware lint skip it. The test uses `METADATA_FILE_NAME`, `photoFileName` and `getUsers`, and removes its Auth users, Firestore markers and backup files afterwards.
+**Verification:** emulator lane 54/54, functions jest 126/126, functions tsc and build, ESLint 0 errors.
