@@ -10,5 +10,9 @@
     "skipLibCheck": true
   },
   "include": ["src"],
-  "exclude": ["src/**/__tests__/**", "src/**/emulator-tests/**"]
+  "exclude": [
+    "src/**/__tests__/**",
+    "src/**/emulator-tests/**",
+    "src/test-utils/**"
+  ]
 }

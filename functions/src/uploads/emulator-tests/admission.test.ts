@@ -20,6 +20,7 @@ import {
 import type { PersonLedger } from '../admission'
 import { UPLOAD_QUOTA_ROOT } from '../../submissionLayout'
 import { handleAdmitPhotoUpload } from '../admission'
+import { requireLoopback } from '../../test-utils/emulator'
 
 let app: App
 let authOrigin: string
@@ -27,17 +28,6 @@ let storageOrigin: string
 let bucketName: string
 const uid = `uid-admission-${process.pid}-${Date.now()}`
 const submissionId = 'sub-e2e'
-
-/** Fails before any request if a live endpoint could be used. */
-function requireLoopback(name: string): string {
-  const value = process.env[name]
-  const url = value
-    ? new URL(value.includes('://') ? value : `http://${value}`)
-    : null
-  if (!url || !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))
-    throw new Error(`${name} must point to a local emulator`)
-  return url.origin
-}
 
 /** A fresh ID token, carrying the uid's current custom claims. */
 async function idToken(forUid = uid): Promise<string> {

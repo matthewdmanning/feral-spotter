@@ -39,6 +39,10 @@ Inside a feature or core unit: `screens/<route>/`, `components/`, `hooks/`
 (hooks and zustand stores), `lib/`, `config/`. Only non-empty ones exist.
 Tests sit in `__tests__/` beside their subject.
 
+`functions/src/test-utils/` holds helpers shared by the functions unit and
+emulator tests: the loopback guard and the fake email provider. The build
+excludes it.
+
 The mutable Submission store remains in `shared/hooks/`; draft-submission and
 organizations may import it from shared, while shared modules may not import
 feature modules.

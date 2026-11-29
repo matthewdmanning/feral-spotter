@@ -184,7 +184,12 @@ module.exports = defineConfig([
   // JS config files (which use CommonJS/`require`) are unaffected.
   {
     files: ['**/*.ts', '**/*.tsx'],
-    ignores: ['**/__tests__/**', '**/emulator-tests/**'],
+    // Test-only code sits outside every tsconfig, so it skips type-aware lint.
+    ignores: [
+      '**/__tests__/**',
+      '**/emulator-tests/**',
+      'functions/src/test-utils/**',
+    ],
     languageOptions: {
       parserOptions: {
         // Enable type-aware linting so rules that need type information can run

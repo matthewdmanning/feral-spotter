@@ -53,3 +53,9 @@ See [organization permissions and erasure](2026-11-07-feat-organizations.md#perm
 **Change:** `functions/src/erasure/emulator-tests/eraseAccount.emulator.test.ts`, in the emulator lane (`npm run test:organizations:emulator`). Real `eraseAccount`, Storage, Auth and consent adapters on the emulators; email and analytics faked at their interfaces. Two uids, one a prefix of the other. Asserts: `deleteSightings: true` erases only the chosen uid's Sightings; `false` keeps them; both remove the Auth user, email contact and analytics person; a retry after success succeeds. Mutation: a prefix without its trailing slash fails it.
 **Verification:** emulator lane 54/54, functions jest 126/126, functions tsc. Live project not checked: no Firebase login or Firebase MCP in the session.
 **Still open:** OS permission revoke (`revokeSelfPermissionsOnKill`) needs native code; not done.
+
+## 2026-11-28 — refactor (review of the emulator test)
+
+**Purpose:** A code check found duplicated wiring, helpers and constants in the new test.
+**Change:** `createErasurePorts` in `erasure/adapters.ts` wires the Firebase adapters; `deleteAccount` and the emulator test both use it. `functions/src/test-utils/` holds `requireLoopback` (was copied in three emulator tests) and `fakeEmailProvider` (used by both erasure tests); the build and type-aware lint skip it. The test uses `METADATA_FILE_NAME`, `photoFileName` and `getUsers`, and removes its Auth users, Firestore markers and backup files afterwards.
+**Verification:** emulator lane 54/54, functions jest 126/126, functions tsc and build, ESLint 0 errors.
