@@ -5,8 +5,8 @@
  * no provider and gives one back:
  *
  * - with an email: set a random password nobody knows. That restores the
- *   `password` provider; the person recovers with Reset Password or an email
- *   sign-in link. `emailVerified` is not touched.
+ *   `password` provider; the person recovers with Reset Password.
+ *   `emailVerified` is not touched.
  * - without an email: re-link the last federated provider recorded in
  *   `signInMethods/{uid}`; failing that, give the recorded email a random
  *   password. (Unlinking the `password` provider clears the Auth user's own

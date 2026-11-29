@@ -59,14 +59,13 @@ export function DeletionIdentityStep({
         onChangeText={onChangePassword}
         editable={!deleting}
       />
-      {/* An email-link account has no password: Firebase cannot tell the app
-          which kind it is, so every password account can set one here. */}
+      {/* A forgotten password would block the deletion: send the reset. */}
       <TextButton
         onPress={() => void reset.confirm()}
         disabled={deleting || reset.busy}
         tone="muted"
       >
-        {authCopy.noPasswordSetOne}
+        {authCopy.forgotPasswordReset}
       </TextButton>
       <ButtonRow>
         <AppButton variant="secondary" onPress={onCancel} disabled={deleting}>

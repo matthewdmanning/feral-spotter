@@ -41,8 +41,7 @@ export interface IAuthProvider {
   signInMethod(): SignInMethod | null
   /**
    * Every sign-in method linked to the signed-in account; empty when signed
-   * out. 'password' stands for the email provider, so an account that signs
-   * in with an email link lists it too.
+   * out. 'password' stands for the email provider.
    */
   signInMethods(): SignInMethod[]
   /** Whether the signed-in account's email is verified; false when signed out. */
@@ -55,27 +54,15 @@ export interface IAuthProvider {
    */
   linkPassword(password: string): Promise<void>
   /**
-   * Email a sign-in link to `email` and keep the address on the device to
-   * finish the sign-in. Rejects 'EMAIL_LINK_NOT_CONFIGURED' when the app has
-   * no link page set up.
+   * Email Firebase's address verification link to the signed-in account's
+   * own email. Rejects 'NOT_SIGNED_IN' and 'NO_EMAIL'; resolves at once when
+   * the address is already verified. {@link refreshUser} picks up the result
+   * once the user has followed the link.
    */
-  sendSignInLink(email: string): Promise<void>
-  /** Whether `url` is an email sign-in link, so a deep link can be routed to {@link completeSignInLink}. */
-  isSignInLink(url: string): boolean
+  sendEmailVerification(): Promise<void>
   /**
-   * Finish an email sign-in link. `email` defaults to the address kept by
-   * {@link sendSignInLink}; with neither, rejects 'LINK_EMAIL_UNKNOWN'.
-   * Signed in, the link is added to the account (`linked: true`) and its
-   * address must be the account's, else 'LINK_EMAIL_MISMATCH'. Signed out,
-   * it signs in (`linked: false`; `isNewUser` when that made the account).
-   */
-  completeSignInLink(
-    url: string,
-    email?: string,
-  ): Promise<{ linked: boolean; isNewUser: boolean }>
-  /**
-   * Set the signed-in account's profile name, e.g. for a new account made by
-   * an email sign-in link, which has none. Re-publishes the user. Rejects
+   * Set the signed-in account's profile name, e.g. for an Apple account,
+   * which may arrive without one. Re-publishes the user. Rejects
    * 'NOT_SIGNED_IN'.
    */
   setDisplayName(displayName: string): Promise<void>

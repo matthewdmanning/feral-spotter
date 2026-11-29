@@ -62,7 +62,7 @@ export function createRestorePorts(
     },
     recorded: (uid) => store.read(uid),
     // 32 random bytes: nobody knows it, it is never stored or logged. The
-    // person signs in through Reset Password or an email sign-in link.
+    // person signs in through Reset Password.
     // `email` is given only when the Auth user lost its own; the address is
     // set, `emailVerified` is left to the service.
     setUnknownPassword: async (uid, email) => {

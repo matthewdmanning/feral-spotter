@@ -2,10 +2,7 @@ import { useState } from 'react'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { reportError } from '@/src/shared/analytics/analytics'
-import {
-  EMAIL_LINK_ENABLED,
-  UNLINK_PROVIDER_URL,
-} from '@/src/shared/config/constants'
+import { UNLINK_PROVIDER_URL } from '@/src/shared/config/constants'
 import { authCopy, formatCopy, validationCopy } from '@/src/shared/config/text'
 import { showError, showSuccess } from '@/src/shared/hooks/useUIStore'
 import { asyncStorage } from '@/src/shared/lib/storage'
@@ -24,15 +21,16 @@ const PROVIDER_NAMES: Record<FederatedProviderId, string> = {
 }
 
 interface PendingSwitchState {
-  /** The provider each account is switching away from, once its email method is in place or on its way. */
+  /** The provider each account is switching away from, once its password is in place. */
   providerByUid: Record<string, FederatedProviderId>
   begin: (uid: string, provider: FederatedProviderId) => void
   end: (uid: string) => void
 }
 
 /**
- * Switches that were started and not finished, per account. Persisted so a
- * relaunch (the sign-in link opens the app) resumes at "Finish Switch".
+ * Switches that were started and not finished, per account: the password
+ * was added but the unlink did not go through. Persisted so a relaunch
+ * resumes at "Finish Switch".
  */
 export const usePendingSwitchStore = create<PendingSwitchState>()(
   persist(
@@ -55,16 +53,17 @@ export const usePendingSwitchStore = create<PendingSwitchState>()(
   ),
 )
 
-/** Which dialog is open: the explanation, the password form, or the finish confirm. */
-export type ProviderSwitchStep = 'idle' | 'choose' | 'password' | 'finish'
+/** Which dialog is open: verify the email, the explanation, the password form, or the finish confirm. */
+export type ProviderSwitchStep =
+  'idle' | 'verify' | 'choose' | 'password' | 'finish'
 
 const errorCode = (err: unknown): string =>
   err instanceof Error ? err.message : ''
 
 /**
  * Settings' provider switch (#400): a Google, Apple or Facebook account adds
- * an email method (a sign-in link or a password) and only then has the server
- * unlink the provider. The account never loses its last method; the server
+ * a password for its own, verified email and only then has the server unlink
+ * the provider. The account never loses its last method; the server
  * enforces that too. See docs/agents/ui-ux/decision-records/sign-in-method.md.
  */
 export function useProviderSwitch() {
@@ -113,21 +112,43 @@ export function useProviderSwitch() {
     setDismissedUid(uid)
   }
 
-  const open = () => {
+  const open = async () => {
     if (!user || !available || busy) return
     if (!user.email) {
       showError(authCopy.switchNoEmailTitle, authCopy.switchNoEmailMessage)
       return
     }
-    if (!authProvider.emailVerified()) {
-      showError(
-        authCopy.switchUnverifiedTitle,
-        authCopy.switchUnverifiedMessage,
-      )
-      return
-    }
     setDismissedUid(null)
+    if (!authProvider.emailVerified()) {
+      // The user may have followed the verification link since: re-read.
+      await authProvider.refreshUser()
+      if (!authProvider.emailVerified()) {
+        goTo('verify')
+        return
+      }
+    }
     goTo(canFinish ? 'finish' : 'choose')
+  }
+
+  /** The email is not verified yet: send Firebase's verification email. */
+  const sendVerification = async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await authProvider.sendEmailVerification()
+      reset()
+      showSuccess(
+        authCopy.checkYourEmailTitle,
+        formatCopy(authCopy.switchVerifySentMessageTemplate, {
+          email: maskEmail(user?.email ?? ''),
+        }),
+      )
+    } catch (err) {
+      reportError('[settings] verification email failed:', err)
+      showError(authCopy.switchVerifyFailedTitle, authCopy.retryMessage)
+    } finally {
+      setBusy(false)
+    }
   }
 
   /** Cancel or Back: changes nothing already done. Not available while busy. */
@@ -166,8 +187,6 @@ export function useProviderSwitch() {
       authProvider
         .refreshUser()
         .catch((e) => reportError('[settings] refresh failed:', e))
-    } else if (code === 'EMAIL_LINK_NOT_CONFIGURED') {
-      message = authCopy.switchLinkNotConfiguredMessage
     }
     if (opts.added) {
       message = `${message} ${authCopy.switchAddedKeptMessage}`
@@ -245,27 +264,7 @@ export function useProviderSwitch() {
     )
   }
 
-  /** Link path: re-authenticate, mail the sign-in link, wait for it to return. */
-  const sendLink = () =>
-    run(
-      async () => {
-        await authProvider.reauthenticate()
-        await authProvider.sendSignInLink(user?.email ?? '')
-        if (uid && provider)
-          usePendingSwitchStore.getState().begin(uid, provider)
-        reset()
-        setDismissedUid(null)
-        showSuccess(
-          authCopy.checkYourEmailTitle,
-          formatCopy(authCopy.switchLinkSentMessageTemplate, {
-            email: maskEmail(user?.email ?? ''),
-          }),
-        )
-      },
-      { stay: true },
-    )
-
-  /** The email method is in place; disconnect the provider. */
+  /** The password is in place; disconnect the provider. */
   const finish = () =>
     run(
       async () => {
@@ -285,12 +284,11 @@ export function useProviderSwitch() {
     setPassword,
     confirm,
     setConfirm,
-    linkAvailable: EMAIL_LINK_ENABLED,
     open,
     close,
     choosePassword,
     submitPassword,
-    sendLink,
+    sendVerification,
     finish,
   }
 }

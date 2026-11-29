@@ -120,7 +120,7 @@ describe('useEntryGate — model-based test', () => {
     consent: Consent,
   ) => {
     // The gate reads the account's name from the auth store; a nameless
-    // account is the Apple / email-link case.
+    // account is the Apple case.
     const user = isAuthenticated
       ? {
           uid: 'account',

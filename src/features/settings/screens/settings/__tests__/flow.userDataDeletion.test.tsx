@@ -246,9 +246,7 @@ it('a wrong password resumes analytics: no request was sent', async () => {
   expect(posthogClient.resumePostHogClient).toHaveBeenCalledWith(uid)
 })
 
-it('offers an account without a password a link to set one', async () => {
-  // Finding: an email-link account has no password, so the password step
-  // could never confirm its deletion.
+it('offers a forgotten password a reset email', async () => {
   const reset = jest
     .spyOn(authProvider, 'sendPasswordReset')
     .mockResolvedValue()
@@ -256,7 +254,7 @@ it('offers an account without a password a link to set one', async () => {
   await pressConfirm()
   await userEvent.press(
     screen.getByRole('button', {
-      name: 'No password? Email me a link to set one',
+      name: 'Forgot your password? Email me a reset link',
     }),
   )
 

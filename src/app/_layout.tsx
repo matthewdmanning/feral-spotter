@@ -87,10 +87,6 @@ export default function RootLayout() {
           options={{ headerShown: false, gestureEnabled: false }}
         />
         <Stack.Screen
-          name="email-link"
-          options={{ headerShown: false, gestureEnabled: false }}
-        />
-        <Stack.Screen
           name="register"
           options={{ title: navigationCopy.createAccount }}
         />

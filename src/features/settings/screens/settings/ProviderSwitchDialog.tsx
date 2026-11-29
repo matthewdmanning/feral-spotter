@@ -18,8 +18,8 @@ const PROVIDER_NAMES = {
 } as const
 
 /**
- * The provider switch dialogs (#400): explain and choose, set a password, and
- * finish. While working, one spinner dialog that cannot be dismissed.
+ * The provider switch dialogs (#400): verify the email, explain, set a
+ * password, and finish. While working, one spinner dialog that cannot be dismissed.
  */
 export function ProviderSwitchDialog({
   providerSwitch,
@@ -38,6 +38,27 @@ export function ProviderSwitchDialog({
         onRequestClose={() => undefined}
       >
         <ActivityIndicator color={theme.colors.accent} />
+      </DialogShell>
+    )
+  }
+
+  if (step === 'verify') {
+    return (
+      <DialogShell
+        title={authCopy.switchUnverifiedTitle}
+        onRequestClose={providerSwitch.close}
+      >
+        <Text style={styles.dialogBody}>
+          {authCopy.switchUnverifiedMessage}
+        </Text>
+        <ButtonRow>
+          <AppButton variant="secondary" onPress={providerSwitch.close}>
+            {commonCopy.cancel}
+          </AppButton>
+          <AppButton onPress={() => void providerSwitch.sendVerification()}>
+            {authCopy.switchSendVerification}
+          </AppButton>
+        </ButtonRow>
       </DialogShell>
     )
   }
@@ -109,14 +130,6 @@ export function ProviderSwitchDialog({
         {formatCopy(authCopy.switchExplainBodyTemplate, { provider: name })}
       </Text>
       <ButtonRow>
-        {providerSwitch.linkAvailable ? (
-          <AppButton
-            variant="secondary"
-            onPress={() => void providerSwitch.sendLink()}
-          >
-            {authCopy.switchSendLink}
-          </AppButton>
-        ) : null}
         <AppButton onPress={providerSwitch.choosePassword}>
           {authCopy.switchSetPassword}
         </AppButton>

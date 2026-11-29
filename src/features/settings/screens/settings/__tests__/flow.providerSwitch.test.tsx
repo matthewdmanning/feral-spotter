@@ -18,30 +18,27 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  * Flow: A provider account switches to email sign-in (#400)
  * Someone signed in with Google opens Settings and taps "Switch to Email
  * Sign-In". The app first checks the account has a verified email, explains
- * the provider will be disconnected, and asks how they will sign in with email:
- * a password, or a sign-in link mailed to them. Only after that email method
- * exists does the server disconnect the provider. Why it matters: a switch
+ * the provider will be disconnected, and asks for a password for their email.
+ * Only after that password exists does the server disconnect the provider. Why it matters: a switch
  * that disconnects first, or half-finishes, locks the person out.
  *
  * States:
  * - Provider card: "Signed in with Google" and the switch action (only when
  *   the server endpoint is set; otherwise the delete-account hint).
- * - Gate: an alert says the email is missing or unverified; nothing changes.
- * - Explain: "Switch to email sign-in?" with the link (if configured) and
- *   password choices and Cancel.
+ * - Gate: an alert says the email is missing; an unverified email gets
+ *   "Verify your email first" with Send Verification Email. Nothing changes.
+ * - Explain: "Switch to email sign-in?" with Set a Password and Cancel.
  * - Password form: password and confirmation; Cancel.
  * - Working: spinner, cannot be dismissed.
- * - Link sent: "Check your email" naming the masked address; the switch is
- *   remembered for this account.
- * - Finish: "Finish switch?" once the account has a password method.
+ * - Finish: "Finish switch?" when the password was added but the unlink did
+ *   not go through (remembered across a relaunch).
  * - Done: "You now sign in with email"; card shows email and Reset Password.
  * - Failed: an alert naming what happened; the provider stays connected.
- * Events: tap the action, pick a way, type, Cancel, provider sheet dismissed,
- * the link returns, sign-in too old, each server refusal.
+ * Events: tap the action, send verification, type, Cancel, provider sheet
+ * dismissed, relaunch, sign-in too old, each server refusal.
  */
 
 let mockUnlinkUrl: string | undefined
-let mockLinkUrl: string | undefined
 jest.mock('@/src/shared/config/constants', () => {
   const actual = jest.requireActual('@/src/shared/config/constants')
   return Object.defineProperties(
@@ -52,8 +49,6 @@ jest.mock('@/src/shared/config/constants', () => {
         enumerable: true,
       },
       UNLINK_PROVIDER_URL: { get: () => mockUnlinkUrl, enumerable: true },
-      EMAIL_LINK_URL: { get: () => mockLinkUrl, enumerable: true },
-      EMAIL_LINK_ENABLED: { get: () => Boolean(mockLinkUrl), enumerable: true },
     },
   )
 })
@@ -73,7 +68,7 @@ let primary: SignInMethod
 let verified: boolean
 const reauthenticate = jest.fn()
 const linkPassword = jest.fn()
-const sendSignInLink = jest.fn()
+const sendEmailVerification = jest.fn()
 const refreshUser = jest.fn()
 const unlink = jest.mocked(unlinkProviderOnServer)
 
@@ -88,7 +83,6 @@ const serverUnlinks = async () => {
 
 beforeEach(async () => {
   mockUnlinkUrl = 'https://functions.example.com/unlinkProvider'
-  mockLinkUrl = 'https://functions.example.com/emailLink'
   methods = ['google']
   primary = 'google'
   verified = true
@@ -96,7 +90,7 @@ beforeEach(async () => {
   linkPassword.mockReset().mockImplementation(async () => {
     methods = ['google', 'password']
   })
-  sendSignInLink.mockReset().mockResolvedValue(undefined)
+  sendEmailVerification.mockReset().mockResolvedValue(undefined)
   refreshUser.mockReset().mockResolvedValue(undefined)
   unlink.mockReset().mockImplementation(serverUnlinks)
   await authProvider.signInWithEmail('jane@example.com', 'secret')
@@ -105,7 +99,9 @@ beforeEach(async () => {
   jest.spyOn(authProvider, 'emailVerified').mockImplementation(() => verified)
   jest.spyOn(authProvider, 'reauthenticate').mockImplementation(reauthenticate)
   jest.spyOn(authProvider, 'linkPassword').mockImplementation(linkPassword)
-  jest.spyOn(authProvider, 'sendSignInLink').mockImplementation(sendSignInLink)
+  jest
+    .spyOn(authProvider, 'sendEmailVerification')
+    .mockImplementation(sendEmailVerification)
   jest.spyOn(authProvider, 'refreshUser').mockImplementation(refreshUser)
 })
 
@@ -173,15 +169,49 @@ describe('the gates', () => {
     expect(reauthenticate).not.toHaveBeenCalled()
   })
 
-  it('an unverified email is told to verify first and nothing changes', async () => {
+  it('an unverified email is offered the verification email, and nothing else changes', async () => {
     verified = false
     await renderSettings()
     await tapSwitch()
-    expect(dialog()?.title).toBe('Verify your email first')
-    expect(dialog()?.message).toMatch(/Apple private relay/)
+    await waitFor(() =>
+      expect(screen.getByText('Verify your email first')).toBeOnTheScreen(),
+    )
+    // The account is re-read first: the link may have been followed since.
+    expect(refreshUser).toHaveBeenCalledTimes(1)
     expect(screen.queryByText('Switch to email sign-in?')).toBeNull()
+
+    await tap('Send Verification Email')
+    await waitFor(() => expect(dialog()?.title).toBe('Check your email'))
+    expect(sendEmailVerification).toHaveBeenCalledTimes(1)
     expect(reauthenticate).not.toHaveBeenCalled()
     expect(linkPassword).not.toHaveBeenCalled()
+  })
+
+  it('a verification followed since opening goes straight to the switch', async () => {
+    verified = false
+    refreshUser.mockImplementation(async () => {
+      verified = true
+    })
+    await renderSettings()
+    await tapSwitch()
+    await waitFor(() =>
+      expect(screen.getByText('Switch to email sign-in?')).toBeOnTheScreen(),
+    )
+    expect(sendEmailVerification).not.toHaveBeenCalled()
+  })
+
+  it('a verification email that cannot be sent says so', async () => {
+    verified = false
+    sendEmailVerification.mockRejectedValue(new Error('net'))
+    await renderSettings()
+    await tapSwitch()
+    await waitFor(() =>
+      expect(screen.getByText('Verify your email first')).toBeOnTheScreen(),
+    )
+    await tap('Send Verification Email')
+    await waitFor(() =>
+      expect(dialog()?.title).toBe('Could not send the verification email'),
+    )
   })
 })
 
@@ -253,7 +283,7 @@ describe('the password path', () => {
 
     await waitFor(() => expect(dialog()?.title).toBe('Could not switch'))
     expect(dialog()?.message).toMatch(/Google stays connected/)
-    expect(dialog()?.message).toMatch(/email sign-in was added/)
+    expect(dialog()?.message).toMatch(/password was added/)
     // The account now has two methods; Finish Switch resumes.
     expect(usePendingSwitchStore.getState().providerByUid[UID]).toBe('google')
     await pressDialogButton('OK')
@@ -263,38 +293,7 @@ describe('the password path', () => {
   })
 })
 
-describe('the link path', () => {
-  it('sends the link, remembers the switch, then finishes when the link returns', async () => {
-    await renderSettings()
-    await tapSwitch()
-    await tap('Email Me a Sign-In Link')
-
-    await waitFor(() => expect(dialog()?.title).toBe('Check your email'))
-    expect(dialog()?.message).toMatch(/d\*\*\*@feralspotter\.local/)
-    expect(reauthenticate).toHaveBeenCalledTimes(1)
-    expect(sendSignInLink).toHaveBeenCalledTimes(1)
-    expect(unlink).not.toHaveBeenCalled()
-    expect(usePendingSwitchStore.getState().providerByUid[UID]).toBe('google')
-    expect(screen.queryByText('Finish switch?')).toBeNull()
-
-    // The link is followed: the account now has a password method too.
-    await pressDialogButton('OK')
-    methods = ['google', 'password']
-    useAuthStore.setState({
-      user: { uid: UID, email: 'dev@feralspotter.local' },
-    })
-    await waitFor(() =>
-      expect(screen.getByText('Finish switch?')).toBeOnTheScreen(),
-    )
-    await tapFinish()
-
-    await waitFor(() =>
-      expect(dialog()?.title).toBe('You now sign in with email'),
-    )
-    expect(unlink).toHaveBeenCalledWith('google')
-    expect(usePendingSwitchStore.getState().providerByUid).toEqual({})
-  })
-
+describe('resuming', () => {
   it('a relaunch resumes at Finish switch, and a stale sign-in is renewed once', async () => {
     methods = ['google', 'password']
     usePendingSwitchStore.setState({ providerByUid: { [UID]: 'google' } })
@@ -310,28 +309,6 @@ describe('the link path', () => {
     )
     expect(reauthenticate).toHaveBeenCalledTimes(1)
     expect(unlink).toHaveBeenCalledTimes(2)
-  })
-
-  it('hides the link choice when sign-in links are not configured', async () => {
-    mockLinkUrl = undefined
-    await renderSettings()
-    await tapSwitch()
-    expect(
-      screen.queryByRole('button', { name: 'Email Me a Sign-In Link' }),
-    ).toBeNull()
-    expect(
-      screen.getByRole('button', { name: 'Set a Password' }),
-    ).toBeOnTheScreen()
-  })
-
-  it('a link that cannot be sent says so and stays on the choice', async () => {
-    sendSignInLink.mockRejectedValue(new Error('EMAIL_LINK_NOT_CONFIGURED'))
-    await renderSettings()
-    await tapSwitch()
-    await tap('Email Me a Sign-In Link')
-    await waitFor(() => expect(dialog()?.title).toBe('Could not switch'))
-    expect(dialog()?.message).toMatch(/Set a password instead/)
-    expect(usePendingSwitchStore.getState().providerByUid).toEqual({})
   })
 })
 

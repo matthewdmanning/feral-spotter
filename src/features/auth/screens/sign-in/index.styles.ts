@@ -32,7 +32,6 @@ export const styles = StyleSheet.create((theme, rt) => ({
   },
   fields: { gap: theme.spacing.md },
   button: { width: '100%', marginTop: theme.spacing.lg },
-  linkButton: { width: '100%', marginTop: theme.spacing.md },
   registerRow: {
     flexDirection: 'row',
     justifyContent: 'center',

@@ -37,12 +37,9 @@ function createDevAuthProvider(): IAuthProvider {
     linkPassword: async () => {
       if (!currentUser) throw new Error('NOT_SIGNED_IN')
     },
-    sendSignInLink: async () => {},
-    isSignInLink: (url) => url.includes('mode=signIn'),
-    completeSignInLink: async () => {
-      if (currentUser) return { linked: true, isNewUser: false }
-      await grantStub()
-      return { linked: false, isNewUser: false }
+    // The stub account counts as verified (see emailVerified): nothing to send.
+    sendEmailVerification: async () => {
+      if (!currentUser) throw new Error('NOT_SIGNED_IN')
     },
     refreshUser: async () => notify(),
     setDisplayName: async (displayName) => {

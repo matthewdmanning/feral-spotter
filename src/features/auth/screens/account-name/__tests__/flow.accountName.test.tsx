@@ -12,8 +12,8 @@ import { BackHandler, Platform, Text } from 'react-native'
 /**
  * Flow: Give the account a name (#400 follow-up)
  * A signed-in account with no account profile name is asked for one before
- * the rest of the first-run chain: a new email-link account, or an Apple
- * account whose first authorization returned no name. The step has no back
+ * the rest of the first-run chain: an Apple account whose first
+ * authorization returned no name, or any account that lost its name. The step has no back
  * path. Saving publishes the named user, so the gate stops asking, and the
  * user moves on to the next unanswered consent step, or Home.
  *

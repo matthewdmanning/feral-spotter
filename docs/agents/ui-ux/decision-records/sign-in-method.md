@@ -47,10 +47,10 @@ derives_from: ['#400']
 1. Tap "Switch to Email Sign-In".
 2. Gate. The account must have an email address and it must be verified.
    - No email: a dialog says the account has no email address (Add email is in the Communications card) and stops.
-   - Not verified: a dialog says to verify the address first, and that an Apple private relay address counts, and stops. Nothing changes.
-3. Explain. "Switch to email sign-in?" says the provider will be disconnected and the user then signs in with email. Choices: "Email Me a Sign-In Link" (only when `EMAIL_LINK_URL` is set), "Set a Password", Cancel.
+   - Not verified: the account is re-read first (the link may have been followed). Still unverified, "Verify your email first" offers "Send Verification Email", which sends Firebase's verification email and says "Check your email". The user switches again once verified. Nothing else changes.
+3. Explain. "Switch to email sign-in?" says the provider will be disconnected and the user then signs in with email. Choices: "Set a Password", Cancel.
 4. Password path. The user enters a password and confirms it (same rules as Registration: at least 6 characters, both fields equal). Then the provider's own sheet re-authenticates, the password is added, and step 6 runs.
-5. Link path. The provider's sheet re-authenticates, the sign-in link is mailed to the account email, and "Check your email" names the masked address. The pending switch is saved for this account, so it survives a relaunch. When the user follows the link, the app completes it while signed in and returns to Settings; the account now has a password method, so the dialog "Finish switch?" opens. "Finish Switch" runs step 6. If the server answers that the sign-in is too old, the provider's sheet runs again and step 6 retries once.
+5. Resume. If the password was added but the unlink did not go through, the pending switch is saved for this account and survives a relaunch; "Finish switch?" opens and "Finish Switch" runs step 6. If the server answers that the sign-in is too old, the provider's sheet runs again and step 6 retries once.
 6. Disconnect. The server unlinks the provider. Success: "You now sign in with email"; the card shows "Signed in with email" and "Reset Password". The account then has one method: email.
 7. Errors, each its own message:
    - the provider sheet is dismissed: nothing changes; the dialog stays (after the email method was added, it closes and says so).

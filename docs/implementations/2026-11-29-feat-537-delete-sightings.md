@@ -93,3 +93,8 @@ Root typecheck, full jest, ESLint 0 errors. Not run: a device, real reset email 
 
 **Not changed (answered on the PR):** the recovery sweep's recorded-email branch and its password write, the ledger re-read on a just-replaced generation, and an erasure tombstone for the sign-in record. Each needs a sub-second or same-seconds overlap of separate actions; no code is added for such races. See the PR comment.
 **Verification:** root typecheck, jest 881/881, ESLint 0 errors; functions jest 202/202; emulator lane 65/65; rules 37/37.
+
+## 2026-11-29 — refactor (drop email sign-in links)
+
+**Purpose:** Owner decision: the app will not use email sign-in links. Email verification replaces them where they were needed.
+**Change:** Removed passwordless email-link sign-in: the sign-in screen button, the `/email-link` route and screen, the `+native-intent.ts` allowlist (back to every path → Home), the App Link / associated domain in `app.config.js`, `EMAIL_LINK_*` constants and variables, and `sendSignInLink` / `isSignInLink` / `completeSignInLink`. The provider switch is password-only; an unverified email gets "Verify your email first" with "Send Verification Email" (`IAuthProvider.sendEmailVerification`, Firebase `sendEmailVerification`), and the account is re-read before the check. The deletion step's "No password?" option is now "Forgot your password? Email me a reset link". The name step stays for Apple accounts. Decision record `email-link-sign-in.md` removed; `sign-in-method.md`, `first-run-flow-order.md`, `account-deletion.md`, `user-data-deletion.md`, `backend.md`, `builds.md` updated.

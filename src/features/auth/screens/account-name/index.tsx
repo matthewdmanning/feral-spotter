@@ -15,8 +15,8 @@ import { styles } from './index.styles'
 const stayOnStep = () => true
 
 /**
- * Asks a signed-in account for its name when it has none: a new email-link
- * account, or an Apple account that did not return one. A step of the
+ * Asks a signed-in account for its name when it has none, such as an Apple
+ * account that did not return one. A step of the
  * first-run chain, resumed like the consent steps.
  */
 export default function AccountNameScreen() {

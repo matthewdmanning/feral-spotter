@@ -23,7 +23,7 @@ const FIREBASE_PROVIDER_IDS = {
   facebook: 'facebook.com',
 } as const
 
-/** The email provider: a password or an email sign-in link. */
+/** The email provider: a password. */
 const EMAIL_PROVIDER_ID = 'password'
 
 /** What the callable needs to know about the account. */

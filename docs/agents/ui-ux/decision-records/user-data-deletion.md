@@ -26,7 +26,7 @@ derives_from: ['#537', '#401']
 - The warning states that deletion stops further use of the data it erases and does not recall data already exported, analyzed or used to train models. This matches the account deletion warning in meaning.
 - Cancel on any step closes the guard and deletes nothing.
 - The user proves their identity before deletion: a password account enters its password; a provider account signs in again through the provider's own sheet. A provider failure never opens the password step.
-- The password step offers "No password? Email me a link to set one": an email sign-in link account has no password, and Firebase cannot tell the app which kind of email account it is.
+- The password step offers "Forgot your password? Email me a reset link", which sends the account's own reset email.
 - The action in the warning and in the password step is "Delete My Data".
 - While deletion runs, the guard shows a busy state and cannot be dismissed.
 - While a send is running, the button opens no warning. A message says to try again after the send ends. The same check runs again before the request.

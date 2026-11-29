@@ -8,15 +8,11 @@ import {
   reauthenticateWithCredential,
   reload,
   linkWithCredential,
-  sendSignInLinkToEmail,
-  signInWithEmailLink,
-  parseActionCodeURL,
-  getAdditionalUserInfo,
-  ActionCodeOperation,
   GoogleAuthProvider,
   OAuthProvider,
   FacebookAuthProvider,
   onAuthStateChanged,
+  sendEmailVerification,
   updateProfile,
   verifyBeforeUpdateEmail,
   sendPasswordResetEmail,
@@ -32,23 +28,10 @@ import { getGoogleTokens, googleSignOut } from './GoogleSignIn'
 import { getAppleCredentialInput } from './AppleSignIn'
 import { getFacebookAccessToken, facebookSignOut } from './FacebookSignIn'
 import {
-  ANDROID_PACKAGE_NAME,
   AUTH_EMULATOR_PORT,
-  EMAIL_LINK_DOMAIN,
-  EMAIL_LINK_ENABLED,
-  EMAIL_LINK_URL,
-  IOS_BUNDLE_ID,
   USE_FIREBASE_EMULATOR,
   FIREBASE_EMULATOR_HOST,
 } from '@/src/shared/config/constants'
-import { asyncStorage } from '@/src/shared/lib/storage'
-
-/**
- * Where the address an email sign-in link was sent to waits for the link to
- * come back. Cleared once the link is used; an account deletion wipes the
- * device's AsyncStorage.
- */
-export const EMAIL_LINK_STORAGE_KEY = 'auth.emailLinkAddress'
 
 const SIGN_IN_METHODS: Record<string, SignInMethod> = {
   password: 'password',
@@ -207,60 +190,12 @@ export function createFirebaseAuthProvider(): IAuthProvider {
       )
       await refreshUser()
     },
-    sendSignInLink: async (email) => {
-      // Both: a link that cannot open the app (no link domain) is no use.
-      if (!EMAIL_LINK_ENABLED || !EMAIL_LINK_URL)
-        throw new Error('EMAIL_LINK_NOT_CONFIGURED')
-      const address = email.trim()
-      await sendSignInLinkToEmail(auth, address, {
-        url: EMAIL_LINK_URL,
-        handleCodeInApp: true,
-        ...(ANDROID_PACKAGE_NAME && {
-          android: { packageName: ANDROID_PACKAGE_NAME, installApp: true },
-        }),
-        ...(IOS_BUNDLE_ID && { iOS: { bundleId: IOS_BUNDLE_ID } }),
-        ...(EMAIL_LINK_DOMAIN && { linkDomain: EMAIL_LINK_DOMAIN }),
-      })
-      await asyncStorage.setItem(EMAIL_LINK_STORAGE_KEY, address)
-    },
-    // The same check the native SDK makes, without its asynchronous bridge:
-    // an action link in "sign in" mode, bare or wrapped in a deep link.
-    // A malformed query (bad percent-encoding) throws in the parser: that is
-    // not a sign-in link either.
-    isSignInLink: (url) => {
-      try {
-        return (
-          parseActionCodeURL(url)?.operation ===
-          ActionCodeOperation.EMAIL_SIGNIN
-        )
-      } catch {
-        return false
-      }
-    },
-    completeSignInLink: async (url, email) => {
-      const address = (
-        email ?? (await asyncStorage.getItem(EMAIL_LINK_STORAGE_KEY))
-      )?.trim()
-      if (!address) throw new Error('LINK_EMAIL_UNKNOWN')
+    sendEmailVerification: async () => {
       const user = auth.currentUser
-      if (user) {
-        if (user.email?.toLowerCase() !== address.toLowerCase()) {
-          throw new Error('LINK_EMAIL_MISMATCH')
-        }
-        await linkWithCredential(
-          user,
-          EmailAuthProvider.credentialWithLink(address, url),
-        )
-        await asyncStorage.removeItem(EMAIL_LINK_STORAGE_KEY)
-        await refreshUser()
-        return { linked: true, isNewUser: false }
-      }
-      const credential = await signInWithEmailLink(auth, address, url)
-      await asyncStorage.removeItem(EMAIL_LINK_STORAGE_KEY)
-      return {
-        linked: false,
-        isNewUser: getAdditionalUserInfo(credential)?.isNewUser ?? false,
-      }
+      if (!user) throw new Error('NOT_SIGNED_IN')
+      if (!user.email) throw new Error('NO_EMAIL')
+      if (user.emailVerified) return
+      await sendEmailVerification(user)
     },
     refreshUser,
     setDisplayName: async (displayName) => {
