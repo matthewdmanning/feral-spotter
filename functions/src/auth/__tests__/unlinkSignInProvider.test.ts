@@ -13,9 +13,13 @@ import {
 
 const NOW = 1_800_000_000
 
-function fakePorts(account: AccountSignInState, failUnlink = false) {
+function fakePorts(
+  account: AccountSignInState,
+  { failUnlink = false, failRecord = false } = {},
+) {
   const unlinked: string[] = []
   const reads: string[] = []
+  const recorded: string[] = []
   const ports: UnlinkPorts = {
     readAccount: async (uid) => {
       reads.push(uid)
@@ -25,8 +29,12 @@ function fakePorts(account: AccountSignInState, failUnlink = false) {
       if (failUnlink) throw new Error('auth down')
       unlinked.push(`${uid}:${providerId}`)
     },
+    recordSignInMethods: async (uid) => {
+      if (failRecord) throw new Error('firestore down')
+      recorded.push(uid)
+    },
   }
-  return { ports, unlinked, reads }
+  return { ports, unlinked, reads, recorded }
 }
 
 const request = (data: unknown, authTime = NOW - 60) => ({
@@ -180,8 +188,49 @@ it('acts on the token uid only, whatever the request names', async () => {
 })
 
 it('lets a failing unlink reach the caller, so the app does not report a switch that did not happen', async () => {
-  const { ports } = fakePorts(withFallback(['google.com', 'password']), true)
+  const { ports } = fakePorts(withFallback(['google.com', 'password']), {
+    failUnlink: true,
+  })
   await expect(
     handleUnlinkSignInProvider(request(google), ports, NOW),
   ).rejects.toThrow('auth down')
+})
+
+it('records the sign-in methods once the unlink has happened, not before', async () => {
+  const { ports, recorded } = fakePorts(
+    withFallback(['google.com', 'password']),
+  )
+  await handleUnlinkSignInProvider(request(google), ports, NOW)
+  expect(recorded).toEqual(['u1'])
+})
+
+it('records nothing when the unlink fails or is refused', async () => {
+  const failing = fakePorts(withFallback(['google.com', 'password']), {
+    failUnlink: true,
+  })
+  await expect(
+    handleUnlinkSignInProvider(request(google), failing.ports, NOW),
+  ).rejects.toThrow('auth down')
+  const refused = fakePorts(withFallback(['google.com']))
+  await expect(
+    handleUnlinkSignInProvider(request(google), refused.ports, NOW),
+  ).rejects.toMatchObject({ message: 'no-fallback' })
+  expect(failing.recorded).toEqual([])
+  expect(refused.recorded).toEqual([])
+})
+
+it('still answers unlinked when only the record write fails, and records again on the retry', async () => {
+  jest.spyOn(console, 'error').mockImplementation(() => undefined)
+  const { ports, unlinked } = fakePorts(
+    withFallback(['google.com', 'password']),
+    { failRecord: true },
+  )
+  await expect(
+    handleUnlinkSignInProvider(request(google), ports, NOW),
+  ).resolves.toEqual({ unlinked: true })
+  expect(unlinked).toEqual(['u1:google.com'])
+
+  const retry = fakePorts(withFallback(['password']))
+  await handleUnlinkSignInProvider(request(google), retry.ports, NOW)
+  expect(retry.recorded).toEqual(['u1'])
 })

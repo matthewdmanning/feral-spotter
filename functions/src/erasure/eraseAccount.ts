@@ -50,8 +50,14 @@ export interface ConsentRecordStore {
   analyticsEpoch(uid: string): Promise<number>
 }
 
+export interface SignInMethodRecordStore {
+  /** Delete the account's sign-in method record (#400). */
+  erase(uid: string): Promise<void>
+}
+
 export interface ErasurePorts {
   email: EmailListProvider
+  signInMethods: SignInMethodRecordStore
   consents: ConsentRecordStore
   analytics: AnalyticsEraser
   submissions: SubmissionStore
@@ -78,6 +84,8 @@ export async function eraseAccount(
   await ports.submissions.deleteUserOrganizationPermissions(uid)
   await ports.submissions.deleteUserSubmissionBackups(uid)
   if (deleteSightings) await ports.submissions.deleteUserSubmissions(uid)
+  // The linked providers' ids and names are personal data too.
+  await ports.signInMethods.erase(uid)
   // Last before the Auth user: the records prove consent for every step above.
   await ports.consents.retire(uid)
   await ports.accounts.deleteUser(uid)

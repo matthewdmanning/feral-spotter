@@ -14,6 +14,7 @@ import {
   purgeSubmissionBackups,
 } from '../backups/submissionBackup'
 import type { UserDataDeletionPorts } from './deleteUserData'
+import { firestoreSignInMethods } from '../auth/firestoreSignInMethods'
 import { retireConsentRecords } from '../consent/consentRecords'
 import { firestoreConsentDb } from '../consent/firestoreConsentDb'
 import type { EmailListProvider } from '../email/EmailListProvider'
@@ -154,6 +155,7 @@ export function createErasurePorts(config: {
 }): ErasurePorts {
   return {
     email: config.email,
+    signInMethods: firestoreSignInMethods,
     analytics: config.analytics,
     submissions: createStorageSubmissionStore(
       config.bucket,

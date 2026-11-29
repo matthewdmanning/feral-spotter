@@ -52,3 +52,18 @@ test.each(['owner', 'other', null])(
     await assertFails(getDocs(collection(db, 'organizationMemberships')))
   },
 )
+
+// #400: the sign-in method record holds linked-provider ids and names. Only
+// Functions touch it, so the account's own client must not read or edit it.
+test.each(['owner', 'other', null])(
+  'sign-in method records cannot be accessed directly by %s',
+  async (actor) => {
+    const db = actor
+      ? environment.authenticatedContext(actor).firestore()
+      : environment.unauthenticatedContext().firestore()
+    const reference = doc(db, 'signInMethods/owner')
+    await assertFails(getDoc(reference))
+    await assertFails(setDoc(reference, { providers: [] }))
+    await assertFails(deleteDoc(reference))
+  },
+)
