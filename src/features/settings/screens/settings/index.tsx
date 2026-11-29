@@ -36,15 +36,22 @@ import {
 } from '@/src/shared/lib/haptics'
 import { saveEmailOptIn } from '@/src/features/permissions/hooks/saveEmailOptIn'
 import { useChangeEmail } from '@/src/features/auth/hooks/useChangeEmail'
+import { usePasswordReset } from '@/src/features/auth/hooks/usePasswordReset'
+import { useProviderSwitch } from '@/src/features/auth/hooks/useProviderSwitch'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import {
   APP_VERSION,
   DELETE_ACCOUNT_URL,
+  DELETE_USER_DATA_URL,
   FEATURE_FLAGS,
 } from '@/src/shared/config/constants'
 import { useAccountDeletion } from '@/src/workflows/account-deletion/hooks/useAccountDeletion'
+import { useUserDataDeletion } from '@/src/workflows/user-data-deletion/hooks/useUserDataDeletion'
 import { AccountDeletionDialogs } from './AccountDeletionDialogs'
+import { PasswordResetDialog } from './PasswordResetDialog'
+import { ProviderSwitchDialog } from './ProviderSwitchDialog'
+import { UserDataDeletionDialogs } from './UserDataDeletionDialogs'
 import { router } from 'expo-router'
 import { FileTextIcon } from 'phosphor-react-native/src/icons/FileText'
 import { Fragment, useState } from 'react'
@@ -72,6 +79,12 @@ const VISIBLE_TOGGLES = visiblePhotoToggles(FEATURE_FLAGS, Platform.OS)
 const PHOTO_TOGGLES = VISIBLE_TOGGLES.filter((toggle) => !toggle.flag)
 const DEVELOPER_TOGGLES = VISIBLE_TOGGLES.filter((toggle) => toggle.flag)
 
+const PROVIDER_NAMES = {
+  google: authCopy.providerNameGoogle,
+  apple: authCopy.providerNameApple,
+  facebook: authCopy.providerNameFacebook,
+} as const
+
 const CAPTURE_PRIORITY_PLATFORMS = ['android', 'ios']
 
 export default function SettingsScreen() {
@@ -91,7 +104,11 @@ export default function SettingsScreen() {
   const accountEmail = useAuthStore((s) => s.user?.email)
   const signedIn = useAuthStore((s) => s.user !== null)
   const changeEmail = useChangeEmail()
+  const passwordReset = usePasswordReset()
+  const providerSwitch = useProviderSwitch()
+  const signInProvider = providerSwitch.provider
   const deletion = useAccountDeletion()
+  const userDataDeletion = useUserDataDeletion()
   const settings = useSettingsStore((s) => s.settings)
   const updateSetting = useSettingsStore((s) => s.updateSetting)
   const updateSettings = useSettingsStore((s) => s.updateSettings)
@@ -241,7 +258,56 @@ export default function SettingsScreen() {
             </TextButton>
           </GlassSurface>
 
-          {/* Rare and destructive: last, in its own card. */}
+          {signedIn && passwordReset.method && (
+            <GlassSurface kind="card" style={styles.card}>
+              <Text style={styles.cardTitle}>{settingsCopy.signIn}</Text>
+              {signInProvider ? (
+                <>
+                  <Text style={styles.subtitle}>
+                    {formatCopy(settingsCopy.signedInWithTemplate, {
+                      provider: PROVIDER_NAMES[signInProvider],
+                    })}
+                  </Text>
+                  {providerSwitch.available ? (
+                    <AppButton
+                      variant="secondary"
+                      onPress={providerSwitch.open}
+                    >
+                      {providerSwitch.canFinish
+                        ? settingsCopy.finishSwitch
+                        : settingsCopy.switchToEmail}
+                    </AppButton>
+                  ) : (
+                    DELETE_ACCOUNT_URL && (
+                      <Text style={styles.hint}>
+                        {formatCopy(settingsCopy.disconnectHintTemplate, {
+                          provider: PROVIDER_NAMES[signInProvider],
+                        })}
+                      </Text>
+                    )
+                  )}
+                </>
+              ) : (
+                <>
+                  <Text style={styles.subtitle}>
+                    {settingsCopy.signedInWithEmail}
+                  </Text>
+                  <AppButton variant="secondary" onPress={passwordReset.open}>
+                    {settingsCopy.resetPassword}
+                  </AppButton>
+                </>
+              )}
+            </GlassSurface>
+          )}
+          {/* Rare and destructive: last, in their own cards. */}
+          {DELETE_USER_DATA_URL && signedIn && (
+            <GlassSurface kind="card" style={styles.card}>
+              <Text style={styles.cardTitle}>{settingsCopy.yourData}</Text>
+              <AppButton variant="danger" onPress={userDataDeletion.open}>
+                {settingsCopy.deleteMyData}
+              </AppButton>
+            </GlassSurface>
+          )}
           {DELETE_ACCOUNT_URL && signedIn && (
             <GlassSurface kind="card" style={styles.card}>
               <Text style={styles.cardTitle}>{settingsCopy.account}</Text>
@@ -283,7 +349,10 @@ export default function SettingsScreen() {
           </ButtonRow>
         </DialogShell>
       )}
+      <PasswordResetDialog reset={passwordReset} />
+      <ProviderSwitchDialog providerSwitch={providerSwitch} />
       <AccountDeletionDialogs deletion={deletion} />
+      <UserDataDeletionDialogs deletion={userDataDeletion} />
     </KeyboardAvoidingView>
   )
 }

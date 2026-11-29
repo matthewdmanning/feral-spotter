@@ -371,7 +371,7 @@ describe('resolvePerson', () => {
 })
 
 /** In-memory ports with real generation preconditions, as in GCS. */
-function fakePorts(stored: Map<string, number>) {
+function fakePorts(stored: Map<string, number>, deleted: string[] = []) {
   const ledgers = new Map<string, { value: PersonLedger; generation: number }>()
   const tick = () => new Promise((resolve) => setImmediate(resolve))
   const ports: AdmissionPorts = {
@@ -384,6 +384,7 @@ function fakePorts(stored: Map<string, number>) {
       }
     },
     index: fakeIndex(),
+    deletedSubmissions: async () => deleted,
     readLedger: async (person) => {
       await tick()
       return ledgers.get(person) ?? { value: emptyLedger(), generation: 0 }
@@ -413,6 +414,44 @@ describe('handleAdmitPhotoUpload', () => {
     ])
     expect(results.map((r) => r.status).sort()).toEqual([200, 429])
     expect(ledgers.size).toBe(1)
+  })
+
+  it.each([
+    ['photo', { submissionId: 'gone', slot: 0, raw: false }],
+    ['metadata', { submissionId: 'gone', metadata: true }],
+  ])(
+    'refuses a %s grant for a Submission whose data was deleted (#537), and writes nothing',
+    async (_label, body) => {
+      const { ports, ledgers } = fakePorts(new Map(), ['gone'])
+      const publishGrants = jest.spyOn(ports, 'publishGrants')
+      expect(await call(ports, body)).toEqual({
+        status: 403,
+        body: { error: 'submission_deleted' },
+      })
+      expect(ledgers.size).toBe(0)
+      expect(publishGrants).not.toHaveBeenCalled()
+      // A new Submission of the same account is admitted.
+      expect(
+        (await call(ports, { ...body, submissionId: 'fresh' })).status,
+      ).toBe(200)
+    },
+  )
+
+  it('still refuses when the fence lands while the admission is in flight', async () => {
+    const { ports } = fakePorts(new Map())
+    const deleted: string[] = []
+    ports.deletedSubmissions = async () => deleted
+    const write = ports.writeLedger
+    ports.writeLedger = async (...args) => {
+      const written = await write(...args)
+      deleted.push('racing')
+      return written
+    }
+    const publishGrants = jest.spyOn(ports, 'publishGrants')
+    expect(
+      await call(ports, { submissionId: 'racing', slot: 0, raw: false }),
+    ).toEqual({ status: 403, body: { error: 'submission_deleted' } })
+    expect(publishGrants).not.toHaveBeenCalled()
   })
 
   it('refuses a missing or bad token and a malformed request', async () => {

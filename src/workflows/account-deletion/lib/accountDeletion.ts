@@ -45,16 +45,36 @@ export class DeletionRefusedError extends Error {}
 export class AmbiguousDeletionError extends Error {}
 
 /**
- * Call the `deleteAccount` callable over its HTTPS protocol. The token is
- * refreshed so it carries the sign-in time of the re-authentication just
- * done.
+ * What a deletion callable answers. `deleteUserData` (#537) adds the
+ * account's new analytics epoch; the other callables do not.
  */
+export interface DeletionCallableResult {
+  deleted: true
+  analyticsEpoch?: unknown
+}
+
+/** Delete the account on the server (#433). */
 export async function deleteAccountOnServer(
   uid: string,
   deleteSightings: boolean,
 ): Promise<void> {
   const url = DELETE_ACCOUNT_URL
   if (!url) throw new Error('DELETE_ACCOUNT_URL is not set')
+  await callDeletionCallable(url, uid, { deleteSightings }, 'Delete account')
+}
+
+/**
+ * Call a deletion callable (`deleteAccount`, `deleteSightings`) over its
+ * HTTPS protocol, for `uid`. The token is refreshed so it carries the
+ * sign-in time of the re-authentication just done. Resolves with the
+ * callable's result once the server answers `deleted`.
+ */
+export async function callDeletionCallable(
+  url: string,
+  uid: string,
+  data: object,
+  label: string,
+): Promise<DeletionCallableResult> {
   if (authProvider.getCurrentUser()?.uid !== uid)
     throw new Error('ACCOUNT_CHANGED')
   const token = await authProvider.getToken(true)
@@ -68,26 +88,26 @@ export async function deleteAccountOnServer(
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ data: { deleteSightings } }),
+      body: JSON.stringify({ data }),
     })
   } catch (error) {
     throw new AmbiguousDeletionError(String(error))
   }
   const body = (await response.json().catch(() => null)) as {
-    result?: { deleted?: boolean }
+    result?: { deleted?: boolean; analyticsEpoch?: unknown }
     error?: { message?: string }
   } | null
-  if (response.ok && body?.result?.deleted) return
+  if (response.ok && body?.result?.deleted) {
+    return { deleted: true, analyticsEpoch: body.result.analyticsEpoch }
+  }
   if (body?.error?.message === 'requires-recent-login') {
     throw new RecentSignInRequiredError()
   }
   // A callable error body is the server's own refusal; anything else is not.
   if (body?.error) {
-    throw new DeletionRefusedError(`Delete account refused: ${response.status}`)
+    throw new DeletionRefusedError(`${label} refused: ${response.status}`)
   }
-  throw new AmbiguousDeletionError(
-    `Delete account responded ${response.status}`,
-  )
+  throw new AmbiguousDeletionError(`${label} responded ${response.status}`)
 }
 
 /** After an ambiguous answer: did the server delete the account? */

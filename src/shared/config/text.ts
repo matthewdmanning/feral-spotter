@@ -247,6 +247,9 @@ export const authCopy = {
   providerGoogle: 'Continue with Google',
   providerApple: 'Continue with Apple',
   providerFacebook: 'Continue with Facebook',
+  providerNameGoogle: 'Google',
+  providerNameApple: 'Apple',
+  providerNameFacebook: 'Facebook',
   comingSoonTemplate: '{provider} (coming soon)',
   registrationTitle: 'Create your account',
   registrationSubtitle: 'Sign up with an email and password.',
@@ -257,6 +260,14 @@ export const authCopy = {
   addEmailTitle: 'Add your email',
   sendVerificationLink: 'Send verification link',
   checkYourEmailTitle: 'Check your email',
+  resetPasswordConfirmTitle: 'Reset your password?',
+  resetPasswordConfirmBodyTemplate: 'We will send a reset link to {email}.',
+  resetPasswordSend: 'Send Reset Email',
+  resetPasswordSentMessage:
+    'Follow the link in the email to choose a new password.',
+  resetPasswordFailedTitle: 'Could not send the reset email',
+  // A forgotten password would block a deletion's identity step.
+  forgotPasswordReset: 'Forgot your password? Email me a reset link',
   verifyEmailTitle: 'Verify your email',
   verifyEmailBeforeSubmitting:
     'Verify your email address to submit a Sighting.',
@@ -269,6 +280,44 @@ export const authCopy = {
   changeEmailFailedTitle: 'Could not change email',
   recentSignInRequiredMessage: 'Updating your email requires a recent sign-in.',
   retryMessage: 'Something went wrong. Please try again.',
+
+  // #400 provider switch
+  switchNoEmailTitle: 'Email needed',
+  switchNoEmailMessage:
+    'This account has no email address, so it cannot sign in with email. Add your email in Communications first.',
+  switchUnverifiedTitle: 'Verify your email first',
+  switchUnverifiedMessage:
+    'Your email address is not verified yet. We can send you a verification email; follow its link, then switch again. An Apple private relay address needs to be verified too.',
+  switchSendVerification: 'Send Verification Email',
+  switchVerifySentMessageTemplate:
+    'We sent a verification link to {email}. Follow it, then switch again.',
+  switchVerifyFailedTitle: 'Could not send the verification email',
+  switchExplainTitle: 'Switch to email sign-in?',
+  switchExplainBodyTemplate:
+    '{provider} will be disconnected from this account. You will then sign in with your email.',
+  switchSetPassword: 'Set a Password',
+  switchPasswordTitle: 'Set a password',
+  switchPasswordConfirm: 'Switch to Email',
+  switchWorkingTitle: 'Switching to email sign-in',
+  switchFinishTitle: 'Finish switch?',
+  switchFinishBodyTemplate:
+    'Your password is ready. {provider} will be disconnected from this account.',
+  switchFinish: 'Finish Switch',
+  switchDoneTitle: 'You now sign in with email',
+  switchDoneMessageTemplate: '{provider} is disconnected from this account.',
+  switchFailedTitle: 'Could not switch',
+  switchNoFallbackMessage:
+    'No password is set up yet, so {provider} stays connected.',
+  switchRefusedMessage: 'The switch was refused. {provider} stays connected.',
+  switchUnconfirmedMessage:
+    'We could not confirm the switch. Your account will refresh to show how you sign in.',
+  switchAddedKeptMessage:
+    'Your password was added. Finish the switch from Settings.',
+
+  // Account name step: any signed-in account without a profile name
+  accountNameTitle: 'What is your name?',
+  accountNameContinue: 'Continue',
+  accountNameFailedTitle: 'Could not save your name',
 } as const
 
 // Validation copy owner.
@@ -549,6 +598,8 @@ const uploadRefusedCopy: Readonly<Record<string, string | undefined>> = {
   email_verification_required:
     'Verify your email address. This sighting is saved on this device.',
   account_erasing: 'This account is being deleted. Photos cannot upload.',
+  submission_deleted:
+    'This sighting was deleted. Its photos cannot upload. Start a new sighting.',
 }
 
 // Submission copy owner.

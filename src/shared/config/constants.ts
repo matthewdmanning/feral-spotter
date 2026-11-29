@@ -137,6 +137,22 @@ export const CONSENT_RECORDS_URL: string | undefined =
 export const DELETE_ACCOUNT_URL: string | undefined =
   process.env.EXPO_PUBLIC_DELETE_ACCOUNT_URL || undefined
 
+/**
+ * URL of the `deleteUserData` callable Cloud Function (#537). Unset hides
+ * Delete My Data in Settings. Kept in env: it embeds the Firebase
+ * project id.
+ */
+export const DELETE_USER_DATA_URL: string | undefined =
+  process.env.EXPO_PUBLIC_DELETE_USER_DATA_URL || undefined
+
+/**
+ * URL of the `unlinkSignInProvider` callable Cloud Function (#400). Unset
+ * hides "switch to email sign-in" in Settings. Kept in env: it embeds the
+ * Firebase project id.
+ */
+export const UNLINK_PROVIDER_URL: string | undefined =
+  process.env.EXPO_PUBLIC_UNLINK_PROVIDER_URL || undefined
+
 /** Autosave debounce for text inputs (ms). */
 export const AUTOSAVE_TEXT_MS = 800
 

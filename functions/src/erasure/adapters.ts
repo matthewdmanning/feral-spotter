@@ -3,13 +3,18 @@
  * deployment parameters, never from literals here.
  */
 
-import { retireUploadIdentity } from '../uploads/adapters'
+import { fenceSubmissions, retireUploadIdentity } from '../uploads/adapters'
 import { getAuth } from 'firebase-admin/auth'
 import { getStorage } from 'firebase-admin/storage'
 import { eraseOrganizationData } from '../organizations/store'
 import { redactErasedAuthor } from '../organizations/interactions/store'
-import { userPrefix } from '../submissionLayout'
-import { eraseSubmissionBackups } from '../backups/submissionBackup'
+import { submissionPrefix, userPrefix } from '../submissionLayout'
+import { validId } from '../organizations/domain'
+import {
+  eraseSubmissionBackups,
+  purgeSubmissionBackups,
+} from '../backups/submissionBackup'
+import type { UserDataDeletionPorts } from './deleteUserData'
 import { retireConsentRecords } from '../consent/consentRecords'
 import { firestoreConsentDb } from '../consent/firestoreConsentDb'
 import type { EmailListProvider } from '../email/EmailListProvider'
@@ -20,33 +25,55 @@ import type {
   SubmissionStore,
 } from './eraseAccount'
 
+/** PostHog's documented limit of distinct ids per bulk delete. */
+const POSTHOG_BULK_DELETE_LIMIT = 1000
+
 /**
  * PostHog "bulk delete persons" by distinct id, with events and
- * recordings. Answers 202 once the deletion is queued.
+ * recordings. It answers 202 once the deletion is queued, and reports
+ * per-person failures in the body's `deletion_errors` rather than in the
+ * status: a non-empty list is a failure here, so the caller retries. It
+ * deletes only events captured before the request.
  */
 export function createPostHogEraser(
   config: { host: string; projectId: string; personalApiKey: string },
   fetchImpl: typeof fetch = fetch,
 ): AnalyticsEraser {
-  return {
-    erasePerson: async (distinctId) => {
-      const response = await fetchImpl(
-        `${config.host}/api/projects/${config.projectId}/persons/bulk_delete`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${config.personalApiKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            distinct_ids: [distinctId],
-            delete_events: true,
-            delete_recordings: true,
-          }),
+  const erase = async (distinctIds: string[]) => {
+    const response = await fetchImpl(
+      `${config.host}/api/projects/${config.projectId}/persons/bulk_delete`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${config.personalApiKey}`,
+          'Content-Type': 'application/json',
         },
+        body: JSON.stringify({
+          distinct_ids: distinctIds,
+          delete_events: true,
+          delete_recordings: true,
+        }),
+      },
+    )
+    if (!response.ok) {
+      throw new Error(`PostHog responded ${response.status}`)
+    }
+    const body = (await response.json().catch(() => null)) as {
+      deletion_errors?: unknown
+    } | null
+    if (
+      Array.isArray(body?.deletion_errors) &&
+      body.deletion_errors.length > 0
+    ) {
+      throw new Error(
+        `PostHog reported ${body.deletion_errors.length} deletion errors`,
       )
-      if (!response.ok) {
-        throw new Error(`PostHog responded ${response.status}`)
+    }
+  }
+  return {
+    erasePersons: async (distinctIds) => {
+      for (let i = 0; i < distinctIds.length; i += POSTHOG_BULK_DELETE_LIMIT) {
+        await erase(distinctIds.slice(i, i + POSTHOG_BULK_DELETE_LIMIT))
       }
     },
   }
@@ -74,6 +101,39 @@ export function createStorageSubmissionStore(
       await eraseOrganizationData(uid)
       await redactErasedAuthor(uid)
     },
+  }
+}
+
+/**
+ * Ports for `deleteUserData` (#537): the Storage deletes and the analytics
+ * persons, account kept; the analytics epoch lives in the consent records
+ * doc (ADR-0009). The analytics service comes from the caller, as in
+ * `createErasurePorts`.
+ */
+export function createUserDataDeletionPorts(config: {
+  analytics: AnalyticsEraser
+  bucket: string
+  backupBucket?: string
+}): UserDataDeletionPorts {
+  const { analytics, bucket, backupBucket } = config
+  return {
+    fenceSubmissions: (uid) => fenceSubmissions(bucket, uid),
+    purgeUserSubmissionBackups: async (uid, submissionIds) => {
+      if (backupBucket)
+        await purgeSubmissionBackups(backupBucket, uid, submissionIds)
+    },
+    // Each fenced Submission folder only (its prefix ends in '/'), never the
+    // whole uid folder: a Submission admitted after the fence must survive.
+    deleteUserSubmissions: async (uid, submissionIds) => {
+      for (const id of submissionIds.filter(validId))
+        await getStorage()
+          .bucket(bucket)
+          .deleteFiles({ prefix: submissionPrefix(uid, id) })
+    },
+    analytics,
+    analyticsEpoch: (uid) => firestoreConsentDb.analyticsEpoch(uid),
+    advanceAnalyticsEpoch: (uid, from) =>
+      firestoreConsentDb.advanceAnalyticsEpoch(uid, from),
   }
 }
 
@@ -108,6 +168,7 @@ export function createErasurePorts(config: {
     ),
     consents: {
       retire: (uid) => retireConsentRecords(uid, firestoreConsentDb),
+      analyticsEpoch: (uid) => firestoreConsentDb.analyticsEpoch(uid),
     },
     accounts: authAccountStore,
   }

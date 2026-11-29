@@ -1,14 +1,14 @@
 /**
  * features/auth/hooks/useEntryGate.ts
  * The app-wide gate the tab layout runs: send a new device to the intro
- * flow, a signed-out user to sign-in, and a signed-in user with an unanswered
- * consent step to that step. Returns true once the user may see the tabs:
+ * flow, a signed-out user to sign-in, and a signed-in user with no account
+ * profile name or an unanswered consent step to that step (the name first). Returns true once the user may see the tabs:
  * disclosure accepted and signed in. The layout renders no tabs before that,
  * so NativeTabs never sends PRELOAD actions to a navigator the redirect is
  * about to unmount (#495).
  */
 
-import { nextConsentRoute } from '@/src/shared/consent/consentFlow'
+import { nextFirstRunRoute } from '@/src/features/auth/lib/firstRunRoute'
 import {
   hasAcceptedConsent,
   useConsentHydrated,
@@ -32,8 +32,8 @@ export function useEntryGate(): boolean {
   // consent store has read its saved state either: until then it reads
   // "not accepted" for everyone.
   //
-  // A signed-in user whose chain was cut short (app killed on email
-  // opt-in) resumes at the first unanswered step. Answered steps are never
+  // A signed-in user whose chain was cut short (app killed on the name or
+  // email opt-in step) resumes at the first unanswered step. Answered steps are never
   // shown again (email-opt-in.md). Those steps are optional, so they never
   // hold the tabs closed or wait on the network: the tabs open at once and
   // the step is pushed over them once the account's answers are refreshed.
@@ -49,7 +49,7 @@ export function useEntryGate(): boolean {
       let current = true
       void syncAccountConsent(uid).then(() => {
         if (!current) return
-        const next = nextConsentRoute()
+        const next = nextFirstRunRoute()
         if (next !== '/(home-tabs)') router.push(next)
       })
       return () => {

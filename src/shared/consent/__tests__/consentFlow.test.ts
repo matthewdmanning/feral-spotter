@@ -61,10 +61,16 @@ describe('routeAfterDeviceConsent', () => {
   })
 
   it('sends a signed-in user on to their next consent step or home', async () => {
-    useAuthStore.setState({ user: { uid: 'u1' } as never })
+    useAuthStore.setState({ user: { uid: 'u1', displayName: 'Pat' } as never })
     useConsentStore.setState({ emailOptIn: null, analyticsAccepted: null })
     expect(await routeAfterDeviceConsent()).toBe('/email-opt-in')
     useConsentStore.setState({ emailOptIn: false, analyticsAccepted: false })
     expect(await routeAfterDeviceConsent()).toBe('/(home-tabs)')
+  })
+
+  it('asks a signed-in account without a name for it first', async () => {
+    useConsentStore.setState({ emailOptIn: false, analyticsAccepted: false })
+    useAuthStore.setState({ user: { uid: 'u1' } as never })
+    expect(await routeAfterDeviceConsent()).toBe('/account-name')
   })
 })

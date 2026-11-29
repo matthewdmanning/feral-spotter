@@ -4,7 +4,7 @@
  * user; the step order itself stays in shared/consent/consentFlow.ts.
  */
 
-import { nextConsentRoute } from '@/src/shared/consent/consentFlow'
+import { nextFirstRunRoute } from '@/src/features/auth/lib/firstRunRoute'
 import { syncAccountConsent } from '@/src/features/auth/lib/accountConsent'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 
@@ -18,6 +18,6 @@ export async function routeAfterDeviceConsent() {
   if (!uid) return '/sign-in'
   await syncAccountConsent(uid)
   return useAuthStore.getState().user?.uid === uid
-    ? nextConsentRoute()
+    ? nextFirstRunRoute()
     : '/sign-in'
 }

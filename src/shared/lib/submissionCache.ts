@@ -253,6 +253,26 @@ export function deleteSubmissionCache(id: string): Promise<void> {
   })
 }
 
+/**
+ * Delete My Data (#537): drops every Submission row of the user from the
+ * device, in any status, and the current-draft pointer. A row without a uid
+ * predates uid stamping and shows for every account in the history list, so
+ * it goes too.
+ */
+export function deleteSubmissionCachesOf(uid: string): Promise<void> {
+  return serialized(async () => {
+    const ids = await readIndex()
+    const rows = await Promise.all(ids.map(getSubmissionCache))
+    const gone = new Set<string>()
+    rows.forEach((row, i) => {
+      if (row && (row.user_id ?? uid) === uid) gone.add(ids[i])
+    })
+    for (const id of gone) await AsyncStorage.removeItem(CACHE_PREFIX + id)
+    if (gone.size > 0) await writeIndex(ids.filter((id) => !gone.has(id)))
+    await AsyncStorage.removeItem(CURRENT_KEY)
+  })
+}
+
 // ─── Listing ──────────────────────────────────────────────────────────────────
 
 /**

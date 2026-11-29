@@ -16,6 +16,7 @@ import {
   type PostHogFetchResponse,
 } from '@posthog/core'
 import { analyticsAllowed } from '@/src/shared/analytics/analytics'
+import { currentAnalyticsId } from '@/src/shared/analytics/analyticsId'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import * as Device from 'expo-device'
 import { PostHog, type PostHogOptions } from 'posthog-react-native'
@@ -152,15 +153,36 @@ export function forgetSignedOutIdentity(): void {
   })
 }
 
-/** Resume collection after an unsuccessful deletion attempt. */
+/**
+ * Resume collection after a deletion attempt, or after Delete My Data (#537)
+ * reset the device identity. AnalyticsBridge identifies once per analytics id,
+ * so a reset under a live session would leave the identity anonymous and the
+ * send gate (distinct id equals the account's analytics id) shut. Identify
+ * again here, under the account's current analytics id (the new one after a
+ * Delete My Data); a no-op when the identity is intact.
+ */
 export function resumePostHogClient(uid: string): void {
+  const posthog = client
   if (
-    client &&
-    useConsentStore.getState().activeUid === uid &&
-    analyticsAllowed()
+    !posthog ||
+    useConsentStore.getState().activeUid !== uid ||
+    !analyticsAllowed()
   ) {
-    void client.optIn()
+    return
   }
+  void (async () => {
+    await posthog.optIn()
+    await posthog.ready()
+    if (
+      posthog.optedOut ||
+      useConsentStore.getState().activeUid !== uid ||
+      !analyticsAllowed()
+    ) {
+      return
+    }
+    registerDeviceProperties(posthog)
+    syncPostHogIdentity(posthog, currentAnalyticsId(uid))
+  })()
 }
 
 /** Test seam: opt the client out and forget it. */
@@ -195,24 +217,29 @@ function isIdentified(posthog: PostHog): boolean {
 }
 
 /**
- * Point the client's identity at the signed-in user (Firebase UID), or back
- * to anonymous when signed out. Reads identity from the SDK's persisted
- * state, not from memory: a launch that restores user A's identity and then
- * signs in user B must reset first, or `identify(B)` links B to A's person.
- * An anonymous identity is merged on sign-in, so pre-sign-in events count.
- * UID only: no email or other directly identifying data.
+ * Point the client's identity at the signed-in user's analytics id
+ * (analyticsDistinctId: the Firebase UID, or the UID with an epoch after
+ * Delete My Data), or back to anonymous when signed out. Reads identity from
+ * the SDK's persisted state, not from memory: a launch that restores user A's
+ * identity and then signs in user B must reset first, or `identify(B)` links
+ * B to A's person. The same holds for a new analytics id of one account: the
+ * SDK's `identify(new)` sends the current distinct id as `$anon_distinct_id`,
+ * and PostHog merges that into the new person, so it would link the erased
+ * person's id to the new one. Reset first, so the merged id is a fresh
+ * anonymous one. An anonymous identity is merged on sign-in, so pre-sign-in
+ * events count. UID only: no email or other directly identifying data.
  */
 export function syncPostHogIdentity(
   posthog: PostHog,
-  uid: string | null,
+  distinctId: string | null,
 ): void {
-  if (uid !== null && posthog.getDistinctId() === uid) return
+  if (distinctId !== null && posthog.getDistinctId() === distinctId) return
   if (isIdentified(posthog)) {
     clearEventQueues(posthog)
     resetIdentity(posthog)
     registerDeviceProperties(posthog)
   }
-  if (uid !== null) posthog.identify(uid)
+  if (distinctId !== null) posthog.identify(distinctId)
 }
 
 /**

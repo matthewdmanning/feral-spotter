@@ -59,3 +59,35 @@ See [organization permissions and erasure](2026-11-07-feat-organizations.md#perm
 **Purpose:** A code check found duplicated wiring, helpers and constants in the new test.
 **Change:** `createErasurePorts` in `erasure/adapters.ts` wires the Firebase adapters; `deleteAccount` and the emulator test both use it. `functions/src/test-utils/` holds `requireLoopback` (was copied in three emulator tests) and `fakeEmailProvider` (used by both erasure tests); the build and type-aware lint skip it. The test uses `METADATA_FILE_NAME`, `photoFileName` and `getUsers`, and removes its Auth users, Firestore markers and backup files afterwards.
 **Verification:** emulator lane 54/54, functions jest 126/126, functions tsc and build, ESLint 0 errors.
+
+## 2026-11-29 — extension (Delete My Data, #537)
+
+**Purpose:** A user could delete their data only by deleting the account. #537 deletes it and keeps the account. Owner rules: delete means delete; data headed to the server is deleted when it lands; analytics is data. Consent stays unchanged: erasure covers data held at the request, not future data (ICO right-to-erasure guidance).
+**Change:**
+
+### Server
+
+- `erasure/deleteUserData.ts`, `deleteUserData` `onCall`: signed-in, recent sign-in (`requires-recent-login`), uid from the token, body ignored. Order: fence → backup purge → Submission delete → PostHog erase → epoch advance. Answers `{ deleted: true, analyticsEpoch }`. Retry-safe. Ports reach no account, consent choice, email or organization data.
+- Fence (`uploads/adapters.ts` `fenceSubmissions`): union of the uid's open-grant, lifetime-ledger and stored Submission IDs into the uid pointer's `deletedSubmissions`. Admission refuses a fenced ID (403 `submission_deleted`), checked before and after its ledger write. `deleteLateErasedUpload` deletes a fenced ID's object on finalize. Erasure keeps the fence.
+- Backups (`backups/submissionBackup.ts`): `purgeSubmissionBackups(bucket, uid, ids)` arrayUnions the IDs into `submissionBackupAccounts/{uidKey}` first, then deletes backup data. `backupStopped` drops a fenced ID before work and in the transaction. Erasure's `erasing` marker still wins.
+- Ledger unchanged: lifetime count, live bytes; `onSubmissionDeleted` clears `submissionCapReached`.
+- Analytics ids (`erasure/analyticsDistinctId.ts`): PostHog must not reuse a deleted distinct id. Epoch 0 → `uid`; n → `uid~n`. The epoch lives in `consentRecords/{uid}` (not a revision); the consent GET returns `analyticsEpoch`. `deleteUserData` erases ids 0..E, then advances to E+1. `eraseAccount` erases every epoch's id before retiring the records.
+- PostHog eraser: `erasePersons(ids)`, 1000 per call; a non-ok answer or non-empty `deletion_errors` throws.
+
+### App
+
+- Settings → Your Data → "Delete My Data", shown with `EXPO_PUBLIC_DELETE_USER_DATA_URL` and a signed-in user. Warning → identity (password, or provider sheet; provider failure never opens the password step) → `deleteUserDataOnServer` (`callDeletionCallable`, shared with #433). A running send blocks it at open and before the request.
+- Analytics: `closePostHogClient()` before the request. Success: `forgetPostHogDevice()`, store the new epoch (`noteAnalyticsEpoch`, never lowers), `resumePostHogClient` identifies as `uid~n`. Refusal or cancel: resume under the same id. Lost answer: `unverifyChoices(uid)` keeps analytics shut, then `refreshConsentChoices` reads the epoch and reopens it.
+- Identity (`shared/analytics/analyticsId.ts`): the send gate and `syncPostHogIdentity` use `currentAnalyticsId(uid)`. A different id is always reset before identify: `identify` would send the old person's anonymous id as `$anon_distinct_id` (`@posthog/core` source).
+- Device: `discardDraft()` (drops its queued uploads) and `deleteSubmissionCachesOf(uid)` (every row of the uid, unstamped rows, current pointer). A failed clear shows the cleanup-pending message.
+- Extracted from #433, behavior unchanged: `DeletionIdentityStep.tsx`, `features/auth/lib/reauthErrors.ts`.
+- Decision record: `docs/agents/ui-ux/decision-records/user-data-deletion.md`.
+
+**Tests:** functions unit (`deleteUserData`, `analyticsDistinctId`, `adapters`, `admission`, `adaptersConcurrency`, `eraseAccount`, `consentRecords`); emulator (`deleteUserData`, `submissionBackup`, `firestoreConsentDb`, `eraseAccount`): prefix uid survives, late fenced object deleted and not backed up, new Submission kept and backed up, epoch 0→1→2, consent unchanged. App: `flow.userDataDeletion`, `userDataDeletion`, `analyticsId`, `useConsentStore.analyticsEpoch`, `AppProviders.analyticsId`, `posthogClient`, `accountConsent`, `submissionCache.serial`.
+**Verification:** root typecheck, jest, ESLint 0 errors; functions tsc, jest; emulator lane. Not run: deployed functions, real PostHog, device.
+**Known gaps:** without `CONSENT_RECORDS_URL` (dev), sign-out drops the epoch, so an erased id can be reused. A claim already published for a fenced ID stays valid until it expires; finalize deletes what it uploads.
+
+## 2026-11-29 — fix (PostHog API host, #538)
+
+**Purpose:** The erasers called PostHog's ingestion host (`us.i.posthog.com`). Private, personal-API-key endpoints such as `persons/bulk_delete` are served only on `us.posthog.com` (https://posthog.com/docs/api), so every erase would fail.
+**Change:** Functions param renamed `POSTHOG_HOST` → `POSTHOG_API_HOST`, set to `https://us.posthog.com` in `functions/.env`; used by `deleteAccount` and `deleteUserData`. `functions/src/__tests__/params.test.ts` refuses an ingestion host.

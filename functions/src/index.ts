@@ -34,8 +34,15 @@ import {
 } from './uploads/adapters'
 import { defineSecret, defineString } from 'firebase-functions/params'
 import { onCall, onRequest } from 'firebase-functions/v2/https'
-import { createErasurePorts, createPostHogEraser } from './erasure/adapters'
+import {
+  createErasurePorts,
+  createPostHogEraser,
+  createUserDataDeletionPorts,
+} from './erasure/adapters'
 import { handleDeleteAccount } from './erasure/deleteAccount'
+import { handleDeleteUserData } from './erasure/deleteUserData'
+import { createUnlinkPorts } from './auth/adapters'
+import { handleUnlinkSignInProvider } from './auth/unlinkSignInProvider'
 import { handleConsentRecords } from './consent/consentRecords'
 import { firestoreConsentDb } from './consent/firestoreConsentDb'
 import { backupSubmission } from './backups/submissionBackup'
@@ -329,7 +336,9 @@ export const syncEmailSubscription = onRequest(
 // #433: account deletion behind the app's deletion guard. PostHog's host
 // and project come from deployment parameters; its personal API key is a
 // secret. Called by Settings → Delete Account (src/workflows/account-deletion/).
-const POSTHOG_HOST = defineString('POSTHOG_HOST')
+// PostHog's private API host (us.posthog.com), not the app's ingestion
+// host (us.i.posthog.com): the erasers call a personal-API-key endpoint.
+const POSTHOG_API_HOST = defineString('POSTHOG_API_HOST')
 const POSTHOG_PROJECT_ID = defineString('POSTHOG_PROJECT_ID')
 const POSTHOG_PERSONAL_API_KEY = defineSecret('POSTHOG_PERSONAL_API_KEY')
 
@@ -344,7 +353,7 @@ export const deleteAccount = onCall(
           listId: EMAIL_LIST_ID.value(),
         }),
         analytics: createPostHogEraser({
-          host: POSTHOG_HOST.value(),
+          host: POSTHOG_API_HOST.value(),
           projectId: POSTHOG_PROJECT_ID.value(),
           personalApiKey: POSTHOG_PERSONAL_API_KEY.value(),
         }),
@@ -352,6 +361,34 @@ export const deleteAccount = onCall(
         backupBucket: BACKUP_BUCKET.value(),
       }),
     ),
+)
+
+// #537: delete the caller's Submissions, their backups and their PostHog
+// person, and keep the account. Shares deleteAccount's PostHog parameters
+// and secret. Called by Settings → Delete My Data
+// (src/workflows/user-data-deletion/).
+export const deleteUserData = onCall(
+  { secrets: [POSTHOG_PERSONAL_API_KEY] },
+  (request) =>
+    handleDeleteUserData(
+      request,
+      createUserDataDeletionPorts({
+        analytics: createPostHogEraser({
+          host: POSTHOG_API_HOST.value(),
+          projectId: POSTHOG_PROJECT_ID.value(),
+          personalApiKey: POSTHOG_PERSONAL_API_KEY.value(),
+        }),
+        bucket: BUCKET_NAME,
+        backupBucket: BACKUP_BUCKET.value(),
+      }),
+    ),
+)
+
+// #400: switch a provider account to email sign-in. The app adds the email
+// fallback first; this unlinks the provider only when the account still has
+// it, so the last sign-in method is never severed.
+export const unlinkSignInProvider = onCall((request) =>
+  handleUnlinkSignInProvider(request, createUnlinkPorts()),
 )
 
 // ADR-0009: proof of each consent choice, and the account's current choices

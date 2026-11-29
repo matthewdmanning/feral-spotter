@@ -3,7 +3,11 @@ import { getFirestore } from 'firebase-admin/firestore'
 import { getStorage } from 'firebase-admin/storage'
 import sharp from 'sharp'
 import { uidKey } from '../../submissionLayout'
-import { backupSubmission, eraseSubmissionBackups } from '../submissionBackup'
+import {
+  backupSubmission,
+  eraseSubmissionBackups,
+  purgeSubmissionBackups,
+} from '../submissionBackup'
 import { requireLoopback } from '../../test-utils/emulator'
 
 const uid = `backup-${process.pid}-${Date.now()}`
@@ -117,4 +121,75 @@ it('backs up one crop and the full payload, replaces a prior generation, and fen
   expect(await latestImage.exists()).toEqual([false])
   expect((await owner.get()).data()).toEqual({ erasing: true })
   expect((await primary.file(metadataPath).exists())[0]).toBe(true)
+})
+
+it('purges fenced backups on data deletion and keeps backing up other Submissions', async () => {
+  // #537: the account stays, so backups of Submissions outside the fence go on.
+  const keptUid = `${uid}-kept`
+  const keptPrefix = `submissions/${keptUid}/`
+  const keptBackups = `submission-backups/${uidKey(keptUid)}/`
+  const primary = getStorage().bucket(primaryBucket)
+  const owner = getFirestore()
+    .collection('submissionBackupAccounts')
+    .doc(uidKey(keptUid))
+  const json = JSON.stringify({
+    submission: { latitude: 35, longitude: -80 },
+    cats: [{ color: 'red' }],
+    photo_paths: [],
+  })
+  const put = async (submissionId: string) => {
+    const name = `${keptPrefix}${submissionId}/metadata.json`
+    const file = primary.file(name)
+    await file.save(json, { resumable: false, contentType: 'application/json' })
+    const [info] = await file.getMetadata()
+    return {
+      name,
+      generation: Number(info.generation),
+      size: Buffer.byteLength(json),
+    }
+  }
+  const record = (submissionId: string) =>
+    owner.collection('submissionBackups').doc(submissionId)
+
+  try {
+    const earlier = await put('earlier')
+    await backupSubmission(primaryBucket, backupBucket, earlier)
+    expect((await record('earlier').get()).exists).toBe(true)
+
+    await purgeSubmissionBackups(backupBucket, keptUid, ['earlier', 'inflight'])
+    expect((await record('earlier').get()).exists).toBe(false)
+    // A late event for the fenced Submission does not bring it back, even
+    // for an ID that had no backup yet.
+    await backupSubmission(primaryBucket, backupBucket, earlier)
+    expect((await record('earlier').get()).exists).toBe(false)
+    const inflight = await put('inflight')
+    await backupSubmission(primaryBucket, backupBucket, inflight)
+    expect((await record('inflight').get()).exists).toBe(false)
+
+    // A Submission outside the fence is still backed up.
+    const later = await put('later')
+    await backupSubmission(primaryBucket, backupBucket, later)
+    expect((await record('later').get()).data()).toMatchObject({
+      metadataJson: json,
+    })
+
+    // A second deletion adds to the fence and keeps the first's IDs.
+    await purgeSubmissionBackups(backupBucket, keptUid, ['later'])
+    expect((await record('later').get()).exists).toBe(false)
+    expect((await owner.get()).get('deletedSubmissions').sort()).toEqual([
+      'earlier',
+      'inflight',
+      'later',
+    ])
+    await backupSubmission(primaryBucket, backupBucket, earlier)
+    expect((await record('earlier').get()).exists).toBe(false)
+
+    // Account erasure still wins over a purge.
+    await eraseSubmissionBackups(backupBucket, keptUid)
+    expect((await owner.get()).data()).toEqual({ erasing: true })
+  } finally {
+    await primary.deleteFiles({ prefix: keptPrefix })
+    await getStorage().bucket(backupBucket).deleteFiles({ prefix: keptBackups })
+    await getFirestore().recursiveDelete(owner)
+  }
 })

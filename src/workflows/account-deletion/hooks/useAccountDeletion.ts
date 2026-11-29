@@ -8,6 +8,10 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useRef, useState } from 'react'
 import { authProvider } from '@/src/features/auth/lib'
+import {
+  isSignInCancelled,
+  isWrongPasswordError,
+} from '@/src/features/auth/lib/reauthErrors'
 import { accountDeletionCopy } from '@/src/features/settings/copy/settingsCopy'
 import { reportError } from '@/src/shared/analytics/analytics'
 import {
@@ -28,11 +32,6 @@ import {
 
 export type AccountDeletionStep =
   'closed' | 'warning' | 'sightingsWarning' | 'password' | 'deleting'
-
-const WRONG_PASSWORD_CODES = ['auth/wrong-password', 'auth/invalid-credential']
-
-const isCancellation = (error: unknown) =>
-  error instanceof Error && error.message === 'SIGN_IN_CANCELLED'
 
 export function useAccountDeletion() {
   const queryClient = useQueryClient()
@@ -85,13 +84,12 @@ export function useAccountDeletion() {
             return
           }
           resumePostHogClient(uid)
-          if (isCancellation(error)) {
+          if (isSignInCancelled(error)) {
             close()
             return
           }
-          const code = (error as { code?: string }).code ?? ''
           // A provider's own failure stays in the provider flow.
-          if (usesPassword && WRONG_PASSWORD_CODES.includes(code)) {
+          if (usesPassword && isWrongPasswordError(error)) {
             setPassword('')
             setStep('password')
             showError(

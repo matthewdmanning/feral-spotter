@@ -91,6 +91,10 @@ export default function RootLayout() {
           options={{ title: navigationCopy.createAccount }}
         />
         <Stack.Screen
+          name="account-name"
+          options={{ headerShown: false, gestureEnabled: false }}
+        />
+        <Stack.Screen
           name="email-opt-in"
           options={{ headerShown: false, gestureEnabled: false }}
         />

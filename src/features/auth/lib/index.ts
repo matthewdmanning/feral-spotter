@@ -8,6 +8,7 @@ import { USE_FIREBASE_EMULATOR } from '@/src/shared/config/constants'
 const DEV_STUB_USER: AuthUser = {
   uid: 'dev-stub-uid',
   email: 'dev@feralspotter.local',
+  displayName: 'Dev Stub',
 }
 
 function createDevAuthProvider(): IAuthProvider {
@@ -29,6 +30,23 @@ function createDevAuthProvider(): IAuthProvider {
     },
     getCurrentUser: () => currentUser,
     signInMethod: () => (currentUser ? 'password' : null),
+    signInMethods: () => (currentUser ? ['password'] : []),
+    emailVerified: () => currentUser !== null,
+    // The stub is already a password account and sends no mail: each step
+    // only checks that someone is signed in, as the real provider does first.
+    linkPassword: async () => {
+      if (!currentUser) throw new Error('NOT_SIGNED_IN')
+    },
+    // The stub account counts as verified (see emailVerified): nothing to send.
+    sendEmailVerification: async () => {
+      if (!currentUser) throw new Error('NOT_SIGNED_IN')
+    },
+    refreshUser: async () => notify(),
+    setDisplayName: async (displayName) => {
+      if (!currentUser) throw new Error('NOT_SIGNED_IN')
+      currentUser = { ...currentUser, displayName }
+      notify()
+    },
     // The stub has no credentials to check: any password proves identity.
     reauthenticate: async () => {
       if (!currentUser) throw new Error('NOT_SIGNED_IN')
@@ -48,6 +66,10 @@ function createDevAuthProvider(): IAuthProvider {
       if (!currentUser) throw new Error('NOT_SIGNED_IN')
       currentUser = { ...currentUser, email: newEmail }
       notify()
+    },
+    // The stub sends no mail; it is a password account, so signed-in resolves.
+    sendPasswordReset: async () => {
+      if (!currentUser) throw new Error('NOT_SIGNED_IN')
     },
     signOut: async () => {
       currentUser = null

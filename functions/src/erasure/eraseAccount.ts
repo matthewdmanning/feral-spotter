@@ -11,10 +11,14 @@
  */
 
 import type { EmailListProvider } from '../email/EmailListProvider'
+import { analyticsDistinctIds } from './analyticsDistinctId'
 
 export interface AnalyticsEraser {
-  /** Delete the analytics person identified by `distinctId`, with its events. */
-  erasePerson(distinctId: string): Promise<void>
+  /**
+   * Delete the analytics persons identified by `distinctIds`, with their
+   * events. Rejects unless the service reports every one queued.
+   */
+  erasePersons(distinctIds: string[]): Promise<void>
 }
 
 export interface SubmissionStore {
@@ -39,6 +43,11 @@ export interface AccountStore {
 export interface ConsentRecordStore {
   /** Shrink the account's consent records to their tombstone (ADR-0009). */
   retire(uid: string): Promise<void>
+  /**
+   * The account's analytics epoch (#537), read before `retire` deletes it:
+   * every epoch's distinct id has to be erased.
+   */
+  analyticsEpoch(uid: string): Promise<number>
 }
 
 export interface ErasurePorts {
@@ -63,7 +72,9 @@ export async function eraseAccount(
 ): Promise<void> {
   await ports.submissions.retireUploadIdentity(uid, deleteSightings)
   if (email) await ports.email.remove(email)
-  await ports.analytics.erasePerson(uid)
+  // Every epoch's person goes; the epoch lives in the records `retire` deletes.
+  const epoch = await ports.consents.analyticsEpoch(uid)
+  await ports.analytics.erasePersons(analyticsDistinctIds(uid, epoch))
   await ports.submissions.deleteUserOrganizationPermissions(uid)
   await ports.submissions.deleteUserSubmissionBackups(uid)
   if (deleteSightings) await ports.submissions.deleteUserSubmissions(uid)

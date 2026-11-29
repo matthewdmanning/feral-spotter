@@ -50,10 +50,13 @@ export type CurrentChoice = Pick<
 
 /**
  * Current choices, one field per kind, plus the account's revision: a
- * server counter raised by every recorded choice.
+ * server counter raised by every recorded choice. `analyticsEpoch` (#537) is
+ * not a choice and never raises the revision: it counts the account's
+ * deletions of its analytics data (0 when none).
  */
 export type ConsentSnapshot = Partial<Record<ConsentKind, CurrentChoice>> & {
   revision?: number
+  analyticsEpoch?: number
 }
 
 /**
@@ -90,6 +93,14 @@ export interface ConsentRecordDb {
    */
   append(uid: string, event: ConsentEvent): Promise<number | null>
   snapshot(uid: string): Promise<ConsentSnapshot>
+  /** The account's analytics epoch (#537); 0 when it never advanced. */
+  analyticsEpoch(uid: string): Promise<number>
+  /**
+   * Atomically set the epoch to max(current, from + 1) and resolve it.
+   * Not a consent revision. After erasure has begun nothing is written and
+   * `from + 1` resolves: the account's records are gone.
+   */
+  advanceAnalyticsEpoch(uid: string, from: number): Promise<number>
   events(uid: string): Promise<ConsentEvent[]>
   tombstone(key: string): Promise<Omit<ConsentTombstone, 'events'> | null>
   /** Block new writes before reading events to retire. */

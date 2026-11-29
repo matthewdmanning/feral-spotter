@@ -75,10 +75,32 @@ interface PersonPointer {
   personId?: string
   erasing?: true
   deleteSightings?: boolean
+  /**
+   * Submission IDs whose data the account deleted (#537). Admission refuses
+   * them and the finalize trigger deletes their late objects. Only grows.
+   */
+  deletedSubmissions?: string[]
 }
 
 function decodePointer(bytes: Buffer): PersonPointer {
   return JSON.parse(bytes.toString()) as PersonPointer
+}
+
+/** The uid's pointer, or undefined when it has none. */
+async function readPointer(
+  bucketName: string,
+  uid: string,
+): Promise<PersonPointer | undefined> {
+  try {
+    const [bytes] = await getStorage()
+      .bucket(bucketName)
+      .file(uidIndexPath(uid))
+      .download()
+    return decodePointer(bytes)
+  } catch (error) {
+    if (code(error) === 404) return undefined
+    throw error
+  }
 }
 
 /** Use this function to copy one uid's live grants into its custom claims. */
@@ -196,6 +218,8 @@ export function createUploadAdmissionPorts(
       return { uid, email, emailVerified }
     },
     index: createPersonIndex(bucketName, identityKey),
+    deletedSubmissions: async (uid) =>
+      (await readPointer(bucketName, uid))?.deletedSubmissions ?? [],
     readLedger: ledgers.read,
     writeLedger: ledgers.write,
     listStored: async (uids) => {
@@ -269,6 +293,8 @@ async function updateErasurePointer(
       erasing: true,
       personId: retirementComplete ? undefined : current.personId,
       deleteSightings: current.deleteSightings === true || deleteSightings,
+      // Erasure does not unfence what the user deleted earlier.
+      deletedSubmissions: current.deletedSubmissions,
     }
     try {
       await file.save(JSON.stringify(next), {
@@ -284,7 +310,81 @@ async function updateErasurePointer(
   throw new Error('Concurrent erasure pointer update; retry')
 }
 
-/** Remove an object finalized under a grant that predates account erasure. */
+/**
+ * Data deletion (#537), first step: record every Submission ID the uid has
+ * admitted or stored, in the uid's pointer, and return them. From then on
+ * admission refuses these IDs and `deleteLateErasedUpload` deletes their
+ * late objects. A Submission admitted after this read is not in the fence:
+ * it was admitted after the request, so it is kept.
+ *
+ * An ID counts when it is a key of the person ledger's open grants for the
+ * uid, one of the uid's lifetime Submissions in the ledger, or stored under
+ * the uid's folder now. The write is a union under a generation
+ * precondition, so a retry or a concurrent write loses nothing, and every
+ * other pointer field is kept. A uid with no pointer was never admitted:
+ * nothing can be in flight, so no pointer is created (a pointer without a
+ * person would break its first admission).
+ */
+export async function fenceSubmissions(
+  bucketName: string,
+  uid: string,
+): Promise<string[]> {
+  const bucket = getStorage().bucket(bucketName)
+  const path = uidIndexPath(uid)
+  const file = bucket.file(path)
+  const ledgers = ledgerStore(bucketName)
+  for (let attempt = 0; attempt < LEDGER_WRITE_ATTEMPTS; attempt++) {
+    let generation = 0
+    let current: PersonPointer | undefined
+    try {
+      const [metadata] = await file.getMetadata()
+      generation = Number(metadata.generation)
+      const [bytes] = await bucket.file(path, { generation }).download()
+      current = decodePointer(bytes)
+    } catch (error) {
+      if (code(error) !== 404) throw error
+      if (generation !== 0) continue
+    }
+
+    const ids = new Set(current?.deletedSubmissions)
+    if (current?.personId) {
+      const { value } = await ledgers.read(current.personId)
+      for (const id of Object.keys(value.grants[uid] ?? {})) ids.add(id)
+      const owned = `${uid}/`
+      for (const key of value.submissions)
+        if (key.startsWith(owned)) ids.add(key.slice(owned.length))
+    }
+    const [files] = await bucket.getFiles({ prefix: userPrefix(uid) })
+    for (const { name } of files) {
+      const object = parseSubmissionObject(name)
+      if (object) ids.add(object.submissionId)
+    }
+
+    const fenced = [...ids]
+    if (!current || fenced.length === (current.deletedSubmissions?.length ?? 0))
+      return fenced
+    try {
+      await file.save(
+        JSON.stringify({ ...current, deletedSubmissions: fenced }),
+        {
+          resumable: false,
+          contentType: 'application/json',
+          preconditionOpts: { ifGenerationMatch: generation },
+        },
+      )
+      return fenced
+    } catch (error) {
+      if (code(error) !== 412) throw error
+    }
+  }
+  throw new Error('Concurrent pointer update; retry')
+}
+
+/**
+ * Remove an object finalized under a grant that predates account erasure
+ * with its Sightings deleted, or for a Submission whose data the account
+ * deleted (#537), live or erasing.
+ */
 export async function deleteLateErasedUpload(
   bucketName: string,
   name: string,
@@ -292,16 +392,14 @@ export async function deleteLateErasedUpload(
 ): Promise<boolean> {
   const object = parseSubmissionObject(name)
   if (!object) return false
-  const bucket = getStorage().bucket(bucketName)
-  let marker: PersonPointer
-  try {
-    const [bytes] = await bucket.file(uidIndexPath(object.uid)).download()
-    marker = decodePointer(bytes)
-  } catch (error) {
-    if (code(error) === 404) return false
-    throw error
-  }
-  if (!marker.erasing || !marker.deleteSightings) return false
-  await bucket.file(name, { generation }).delete({ ignoreNotFound: true })
+  const marker = await readPointer(bucketName, object.uid)
+  if (!marker) return false
+  const erasedWithSightings = marker.erasing && marker.deleteSightings
+  const deletedByUser = marker.deletedSubmissions?.includes(object.submissionId)
+  if (!erasedWithSightings && !deletedByUser) return false
+  await getStorage()
+    .bucket(bucketName)
+    .file(name, { generation })
+    .delete({ ignoreNotFound: true })
   return true
 }

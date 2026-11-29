@@ -13,6 +13,7 @@ import {
 import {
   createUploadAdmissionPorts,
   deleteLateErasedUpload,
+  fenceSubmissions,
   retireUploadIdentity,
 } from '../adapters'
 import { handleAdmitPhotoUpload, type PersonLedger } from '../admission'
@@ -259,3 +260,102 @@ test.each([true, false])(
     expect((await admitAs('uid-new', slot('s2'))).status).toBe(429)
   },
 )
+
+describe('fenceSubmissions (#537)', () => {
+  const pointer = (uid: string) =>
+    JSON.parse(mockObjects.get(uidIndexPath(uid))!.text) as Record<
+      string,
+      unknown
+    >
+
+  it('unions open grants, lifetime Submissions and stored objects, keeps the other pointer fields, and spares a uid that shares its prefix', async () => {
+    // s1: a grant only. s2: a Submission with metadata. Both in the ledger.
+    await admitAs('uid-1', slot('s1'))
+    await admitAs('uid-1', { submissionId: 's2', metadata: true })
+    // A second account of another person, whose id starts like uid-1.
+    await admitAs(
+      'uid-1x',
+      { submissionId: 'other', metadata: true },
+      'b@x.com',
+    )
+    // s3: stored, never admitted through this ledger (written before #486).
+    mockSizes.set('submissions/uid-1/s3/photo-0.jpg', 10)
+    mockSizes.set('submissions/uid-1x/other/photo-0.jpg', 10)
+    const before = pointer('uid-1')
+
+    const ids = await fenceSubmissions('bucket', 'uid-1')
+
+    expect([...ids].sort()).toEqual(['s1', 's2', 's3'])
+    expect(pointer('uid-1')).toEqual({
+      ...before,
+      deletedSubmissions: ids,
+    })
+    expect(pointer('uid-1x')).not.toHaveProperty('deletedSubmissions')
+  })
+
+  it('only grows: a second fence keeps the first one’s IDs', async () => {
+    await admitAs('uid-1', slot('s1'))
+    await fenceSubmissions('bucket', 'uid-1')
+    mockClaims.clear()
+    // s1's grant ends and its ledger entry goes; the fence must not.
+    mockObjects.delete(
+      [...mockObjects.keys()].find((path) => path.includes('/persons/'))!,
+    )
+    expect(await fenceSubmissions('bucket', 'uid-1')).toEqual(['s1'])
+    await admitAs('uid-1', slot('s9'))
+    expect((await fenceSubmissions('bucket', 'uid-1')).sort()).toEqual([
+      's1',
+      's9',
+    ])
+  })
+
+  it('makes admission refuse a fenced Submission and accept a new one', async () => {
+    await admitAs('uid-1', slot('s1'))
+    await fenceSubmissions('bucket', 'uid-1')
+
+    expect(await admitAs('uid-1', slot('s1'))).toEqual({
+      status: 403,
+      body: { error: 'submission_deleted' },
+    })
+    expect((await admitAs('uid-1', slot('s2'))).status).toBe(200)
+    // The first admission of an account with no fence is unaffected.
+    expect((await admitAs('uid-2', slot('s1'), 'c@x.com')).status).toBe(200)
+  })
+
+  it('does not create a pointer for a uid that was never admitted', async () => {
+    mockSizes.set('submissions/uid-1/s3/photo-0.jpg', 10)
+    expect(await fenceSubmissions('bucket', 'uid-1')).toEqual(['s3'])
+    expect(mockObjects.has(uidIndexPath('uid-1'))).toBe(false)
+    // So the account's first admission still binds a person.
+    expect((await admitAs('uid-1', slot('s4'))).status).toBe(200)
+  })
+
+  it('loses nothing when an erasure writes the pointer at the same time', async () => {
+    await admitAs('uid-1', slot('s1'))
+
+    await Promise.all([
+      fenceSubmissions('bucket', 'uid-1'),
+      retireUploadIdentity('bucket', 'uid-1', false),
+    ])
+
+    expect(pointer('uid-1')).toMatchObject({
+      erasing: true,
+      deleteSightings: false,
+      deletedSubmissions: ['s1'],
+    })
+  })
+
+  it('has the finalize trigger delete a late object of a fenced Submission only', async () => {
+    await admitAs('uid-1', slot('s1'))
+    await fenceSubmissions('bucket', 'uid-1')
+    const fenced = 'submissions/uid-1/s1/metadata.json'
+    const fresh = 'submissions/uid-1/s2/metadata.json'
+    mockSizes.set(fenced, 10)
+    mockSizes.set(fresh, 10)
+
+    expect(await deleteLateErasedUpload('bucket', fenced, 1)).toBe(true)
+    expect(await deleteLateErasedUpload('bucket', fresh, 1)).toBe(false)
+    expect(mockSizes.has(fenced)).toBe(false)
+    expect(mockSizes.has(fresh)).toBe(true)
+  })
+})

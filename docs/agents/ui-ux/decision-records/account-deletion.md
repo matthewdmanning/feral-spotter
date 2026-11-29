@@ -5,6 +5,7 @@ last_reviewed: 2026-11-25
 governs:
   - src/features/settings/screens/settings/index.tsx
   - src/features/settings/screens/settings/AccountDeletionDialogs.tsx
+  - src/features/settings/screens/settings/DeletionIdentityStep.tsx
   - src/workflows/account-deletion/hooks/useAccountDeletion.ts
 derives_from: ['#433', '#401']
 ---
@@ -27,6 +28,7 @@ derives_from: ['#433', '#401']
 - Sightings are deleted if and only if the box was checked and the second warning confirmed.
 - Cancel on any step closes the guard and deletes nothing.
 - The user proves their identity before deletion: a password account enters its password; a provider account signs in again through the provider's own sheet. A provider failure never opens the password step.
+- The password step offers "Forgot your password? Email me a reset link", which sends the account's own reset email.
 - The password step's action names what it deletes: "Delete Account", or "Delete Sightings and Account" when the box was checked.
 - While deletion runs, the guard shows a busy state and cannot be dismissed.
 - After deletion the app returns to the first-run flow and shows "Account deleted". The success message appears only once nothing of the account is left on the device; otherwise the message states that some data is still on the device and will be removed.

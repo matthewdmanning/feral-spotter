@@ -1,8 +1,9 @@
 ---
 topic: first-run-flow-order
 status: active
-last_reviewed: 2026-08-10
+last_reviewed: 2026-11-29
 governs:
+  - src/features/auth/screens/account-name/index.tsx
   - src/features/permissions/screens/intro-flow/index.tsx
   - src/features/permissions/screens/consent/index.tsx
   - src/features/auth/screens/sign-in/index.tsx
@@ -21,6 +22,15 @@ Screen sequence a new user walks through before reaching Home, and where each ga
 ## Order
 
 `intro-flow -> consent (disclosure + camera/location request()) -> sign-in -> analytics-consent -> home`
+
+## Account name step (2026-11-29)
+
+A signed-in account whose profile name (`displayName`) is missing or blank is asked for it first, before any consent step: `sign-in -> account-name -> email-opt-in -> analytics-consent -> home`. Registration already asks for the name, so those accounts skip the step. It applies to Apple sign-in, which returns the name only on first authorization, and to any account that lost its name.
+
+- Why: a nameless account cannot join an organization.
+- It is resumable like the consent steps: on cold start or resume, the entry gate pushes `/account-name` over Home once the account's answers are refreshed. Home never waits for it. The step has no header and no back gesture, Android Back does nothing, and it leaves with `router.replace` to the next step, or pops back to Home after the last.
+- Saving uses `authProvider.setDisplayName`. The name is trimmed, must not be empty and is capped like Registration's field. The auth store re-publishes the user, so the step does not show again.
+- Sign-in and Registration route through `nextFirstRunRoute` (`features/auth/lib/firstRunRoute.ts`), which puts the name before `nextConsentRoute`.
 
 ## Why consent moved ahead of sign-in
 

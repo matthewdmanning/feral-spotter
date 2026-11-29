@@ -21,6 +21,40 @@ export const settingsCopy = {
 
   account: 'Account',
   deleteAccount: 'Delete Account',
+
+  signIn: 'Sign-In',
+  signedInWithEmail: 'Signed in with email',
+  signedInWithTemplate: 'Signed in with {provider}',
+  resetPassword: 'Reset Password',
+  disconnectHintTemplate: 'To disconnect {provider}, delete your account.',
+  switchToEmail: 'Switch to Email Sign-In',
+  finishSwitch: 'Finish Switch',
+
+  yourData: 'Your Data',
+  deleteMyData: 'Delete My Data',
+} as const
+
+/** The Delete My Data guard (#537). */
+export const userDataDeletionCopy = {
+  warningTitle: 'Delete your data?',
+  warningBody:
+    'All your Sightings and their photos will be deleted: those sent, those being sent, and your current draft. The analytics data collected about you will be deleted too. Your account, email updates choice and organization memberships stay, and so do photos saved on this device. If analytics is on, new analytics data is collected after the deletion.',
+  pastUseBody:
+    'Deletion stops further use of the data it erases. It does not recall data already exported, analyzed or used to train models.',
+  confirm: 'Delete My Data',
+  passwordTitle: 'Confirm your password',
+  deletingTitle: 'Deleting your data',
+  deletedTitle: 'Data deleted',
+  deletedMessage: 'Your Sightings and analytics data have been deleted.',
+  cleanupPendingMessage:
+    'Your data was deleted from our servers. Some of it is still on this device. Try Delete My Data again after any sending has finished.',
+  failedTitle: 'Could not delete data',
+  wrongPasswordMessage: 'That password is not correct.',
+  recentSignInMessage: 'Sign in again, then delete your data.',
+  sendRunningMessage:
+    'A Sighting is being sent. Try again after it has finished.',
+  unconfirmedMessage:
+    'We could not confirm the deletion. Try Delete My Data again.',
 } as const
 
 /** The account deletion guard (#433). */

@@ -28,11 +28,12 @@ const CONSENT_STEPS = [
 export type ConsentRoute = (typeof CONSENT_STEPS)[number]['route']
 
 /**
- * Leaves a consent step for the next one, or for Home after the last. Home
+ * Leaves a consent step for the next one, or for Home after the last. With no
+ * `after` it starts from the first step (the account name step uses this). Home
  * pops back to the tabs when a resumed step was pushed over them, so no
  * second tab navigator mounts; otherwise it takes the step's place.
  */
-export function continueConsentChain(after: ConsentRoute): void {
+export function continueConsentChain(after?: ConsentRoute): void {
   const next = nextConsentRoute(after)
   if (next === '/(home-tabs)') goHome()
   else router.replace(next)

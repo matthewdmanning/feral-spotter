@@ -7,12 +7,15 @@ import {
   EmailAuthProvider,
   reauthenticateWithCredential,
   reload,
+  linkWithCredential,
   GoogleAuthProvider,
   OAuthProvider,
   FacebookAuthProvider,
   onAuthStateChanged,
+  sendEmailVerification,
   updateProfile,
   verifyBeforeUpdateEmail,
+  sendPasswordResetEmail,
   signOut as firebaseSignOut,
   type User,
 } from '@react-native-firebase/auth'
@@ -47,6 +50,23 @@ const GONE_ACCOUNT_CODES = [
 function toAuthUser(user: User | null): AuthUser | null {
   if (!user) return null
   return { uid: user.uid, email: user.email, displayName: user.displayName }
+}
+
+function signInMethodOf(user: User | null): SignInMethod | null {
+  for (const { providerId } of user?.providerData ?? []) {
+    const method = SIGN_IN_METHODS[providerId]
+    if (method) return method
+  }
+  return null
+}
+
+function signInMethodsOf(user: User | null): SignInMethod[] {
+  const methods = new Set<SignInMethod>()
+  for (const { providerId } of user?.providerData ?? []) {
+    const method = SIGN_IN_METHODS[providerId]
+    if (method) methods.add(method)
+  }
+  return [...methods]
 }
 
 async function credentialForProvider(providerId: FederatedProviderId) {
@@ -98,6 +118,20 @@ export function createFirebaseAuthProvider(): IAuthProvider {
   // profile update fires no auth event, so Registration re-notifies listeners.
   const listeners = new Set<(user: AuthUser | null) => void>()
 
+  // Linking or unlinking a provider fires no auth event, so the account is
+  // reloaded and re-published for screens that read its sign-in methods.
+  const refreshUser = async () => {
+    const user = auth.currentUser
+    if (!user) return
+    try {
+      await reload(user)
+    } catch {
+      // Offline: re-publish the account as the device holds it.
+    }
+    const current = toAuthUser(auth.currentUser)
+    listeners.forEach((cb) => cb(current))
+  }
+
   return {
     getToken: async (forceRefresh = false) => {
       const user = auth.currentUser
@@ -133,13 +167,44 @@ export function createFirebaseAuthProvider(): IAuthProvider {
       if (!user) throw new Error('NOT_SIGNED_IN')
       await verifyBeforeUpdateEmail(user, newEmail)
     },
-    signInMethod: () => {
-      const providers = auth.currentUser?.providerData ?? []
-      for (const { providerId } of providers) {
-        const method = SIGN_IN_METHODS[providerId]
-        if (method) return method
+    sendPasswordReset: async () => {
+      const user = auth.currentUser
+      if (!user) throw new Error('NOT_SIGNED_IN')
+      if (signInMethodOf(user) !== 'password') {
+        throw new Error('NOT_PASSWORD_ACCOUNT')
       }
-      return null
+      if (!user.email) throw new Error('NO_EMAIL')
+      await sendPasswordResetEmail(auth, user.email)
+    },
+    signInMethod: () => signInMethodOf(auth.currentUser),
+    signInMethods: () => signInMethodsOf(auth.currentUser),
+    emailVerified: () => auth.currentUser?.emailVerified ?? false,
+    linkPassword: async (password) => {
+      const user = auth.currentUser
+      if (!user) throw new Error('NOT_SIGNED_IN')
+      if (!user.email) throw new Error('NO_EMAIL')
+      if (!user.emailVerified) throw new Error('EMAIL_NOT_VERIFIED')
+      await linkWithCredential(
+        user,
+        EmailAuthProvider.credential(user.email, password),
+      )
+      await refreshUser()
+    },
+    sendEmailVerification: async () => {
+      const user = auth.currentUser
+      if (!user) throw new Error('NOT_SIGNED_IN')
+      if (!user.email) throw new Error('NO_EMAIL')
+      if (user.emailVerified) return
+      await sendEmailVerification(user)
+    },
+    refreshUser,
+    setDisplayName: async (displayName) => {
+      const user = auth.currentUser
+      if (!user) throw new Error('NOT_SIGNED_IN')
+      // A profile update fires no auth event: re-publish the named account.
+      await updateProfile(user, { displayName })
+      const named = { ...(toAuthUser(user) as AuthUser), displayName }
+      listeners.forEach((cb) => cb(named))
     },
     reauthenticate: async (password) => {
       const user = auth.currentUser

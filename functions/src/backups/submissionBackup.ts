@@ -1,4 +1,8 @@
-import { getFirestore } from 'firebase-admin/firestore'
+import {
+  FieldValue,
+  getFirestore,
+  type DocumentSnapshot,
+} from 'firebase-admin/firestore'
 import { getStorage } from 'firebase-admin/storage'
 import type { StorageObjectData } from 'firebase-functions/v2/storage'
 import { validId } from '../organizations/domain'
@@ -15,6 +19,17 @@ const code = (error: unknown) => (error as { code?: unknown } | null)?.code
 const backupPrefix = (uid: string) => `submission-backups/${uidKey(uid)}/`
 const account = (uid: string) =>
   getFirestore().collection('submissionBackupAccounts').doc(uidKey(uid))
+
+/**
+ * No backup once the account is erasing, or for a Submission whose owner
+ * deleted their data (#537): its ID is in `deletedSubmissions`. Any other
+ * Submission, including a new one, is still backed up.
+ */
+function backupStopped(owner: DocumentSnapshot, submissionId: string): boolean {
+  if (owner.get('erasing') === true) return true
+  const deleted = owner.get('deletedSubmissions') as string[] | undefined
+  return deleted?.includes(submissionId) === true
+}
 
 export async function backupSubmission(
   sourceBucket: string,
@@ -41,7 +56,7 @@ export async function backupSubmission(
   const generation = String(data.generation)
   const imagePath = `${prefix}${generation}.jpg`
   const image = destination.file(imagePath)
-  if ((await owner.get()).get('erasing') === true) {
+  if (backupStopped(await owner.get(), object.submissionId)) {
     await image.delete({ ignoreNotFound: true })
     return
   }
@@ -99,7 +114,8 @@ export async function backupSubmission(
   const hasImage = jpeg != null || (await image.exists())[0]
 
   const keep = await db.runTransaction(async (transaction) => {
-    if ((await transaction.get(owner)).get('erasing') === true) return false
+    if (backupStopped(await transaction.get(owner), object.submissionId))
+      return false
     const saved = await transaction.get(document)
     const previous = saved.get('sourceGeneration') as string | undefined
     if (previous && BigInt(previous) > BigInt(generation)) return false
@@ -135,11 +151,46 @@ export async function eraseSubmissionBackups(
   bucketName: string,
   uid: string,
 ): Promise<void> {
-  const owner = account(uid)
   // Keep this data-free marker so late events cannot recreate backups.
-  await owner.set({ erasing: true })
+  await account(uid).set({ erasing: true })
+  await deleteBackupData(bucketName, uid)
+}
+
+/**
+ * Data deletion (#537): delete the backups of every Submission the account
+ * has. The account stays, so a Submission with any other ID is still backed
+ * up. The IDs are written first: a late event for one of them is then
+ * dropped (`backupStopped`), and one that raced past the check is deleted
+ * with the rest.
+ */
+export async function purgeSubmissionBackups(
+  bucketName: string,
+  uid: string,
+  submissionIds: string[],
+): Promise<void> {
+  // Merge: an account erasure's marker must survive. arrayUnion: a retry or
+  // a second deletion adds to the fence.
+  const ids = submissionIds.filter(validId)
+  if (ids.length === 0) return
+  await account(uid).set(
+    { deletedSubmissions: FieldValue.arrayUnion(...ids) },
+    { merge: true },
+  )
+  // Only these Submissions' backups: one admitted after the fence (another
+  // device) is outside the request and keeps its backup.
+  const destination = getStorage().bucket(bucketName)
+  const records = account(uid).collection('submissionBackups')
+  for (const id of ids) {
+    await destination.deleteFiles({ prefix: `${backupPrefix(uid)}${id}/` })
+    await records.doc(id).delete()
+  }
+}
+
+async function deleteBackupData(bucketName: string, uid: string) {
   await getStorage()
     .bucket(bucketName)
     .deleteFiles({ prefix: backupPrefix(uid) })
-  await getFirestore().recursiveDelete(owner.collection('submissionBackups'))
+  await getFirestore().recursiveDelete(
+    account(uid).collection('submissionBackups'),
+  )
 }

@@ -57,6 +57,7 @@ test('a revocation stays current over a grant from a fast device clock', async (
 
   expect(await db.snapshot(uid)).toEqual({
     revision: 4,
+    analyticsEpoch: 0,
     analytics: {
       granted: false,
       version: 2,
@@ -71,6 +72,52 @@ test('a revocation stays current over a grant from a fast device clock', async (
     },
   })
   expect(await db.events(uid)).toHaveLength(4)
+})
+
+test('the analytics epoch advances atomically, is not a revision, and survives choices', async () => {
+  const epochUid = `${uid}-epoch`
+  expect(await db.analyticsEpoch(epochUid)).toBe(0)
+  expect(await db.snapshot(epochUid)).toEqual({
+    revision: 0,
+    analyticsEpoch: 0,
+  })
+
+  expect(await db.advanceAnalyticsEpoch(epochUid, 0)).toBe(1)
+  // A retry that read the same epoch, or a stale one, never moves it back.
+  expect(await db.advanceAnalyticsEpoch(epochUid, 0)).toBe(1)
+  // Two concurrent requests from the same epoch land on the same value.
+  expect(
+    await Promise.all([
+      db.advanceAnalyticsEpoch(epochUid, 1),
+      db.advanceAnalyticsEpoch(epochUid, 1),
+    ]),
+  ).toEqual([2, 2])
+  expect(await db.analyticsEpoch(epochUid)).toBe(2)
+
+  // Neither side clobbers the other: choices keep the epoch, the epoch keeps
+  // the revision and choices.
+  expect(
+    await db.append(
+      epochUid,
+      event('analytics', '2026-11-25T11:00:00.000Z', true, 0),
+    ),
+  ).toBe(1)
+  expect(await db.advanceAnalyticsEpoch(epochUid, 2)).toBe(3)
+  expect(await db.snapshot(epochUid)).toMatchObject({
+    revision: 1,
+    analyticsEpoch: 3,
+    analytics: { granted: true },
+  })
+  expect(await db.events(epochUid)).toHaveLength(1)
+
+  // After erasure begins nothing is written.
+  await retireConsentRecords(epochUid, db)
+  expect(await db.advanceAnalyticsEpoch(epochUid, 3)).toBe(4)
+  expect(await db.analyticsEpoch(epochUid)).toBe(0)
+  expect(await db.snapshot(epochUid)).toEqual({
+    revision: 0,
+    analyticsEpoch: 0,
+  })
 })
 
 test('erasure leaves only the tombstone, with a TTL timestamp', async () => {
@@ -99,6 +146,6 @@ test('erasure leaves only the tombstone, with a TTL timestamp', async () => {
     ),
   ).toBeNull()
   expect(await db.events(uid)).toEqual([])
-  expect(await db.snapshot(uid)).toEqual({ revision: 0 })
+  expect(await db.snapshot(uid)).toEqual({ revision: 0, analyticsEpoch: 0 })
   expect((await db.tombstone(tombstoneKey(uid)))?.expireAt).toBeInstanceOf(Date)
 })

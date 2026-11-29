@@ -7,7 +7,7 @@
 import { reportError } from '@/src/shared/analytics/analytics'
 import { authProvider } from '@/src/features/auth/lib'
 import { syncAccountConsent } from '@/src/features/auth/lib/accountConsent'
-import { nextConsentRoute } from '@/src/shared/consent/consentFlow'
+import { nextFirstRunRoute } from '@/src/features/auth/lib/firstRunRoute'
 import { showAlert } from '@/src/shared/hooks/useUIStore'
 import { startOver } from '@/src/shared/lib/navigation'
 import { useCallback, useRef, useState } from 'react'
@@ -47,7 +47,7 @@ export function useAuthAttempt(): {
         await syncAccountConsent(uid ?? null)
         if (authProvider.getCurrentUser()?.uid !== uid) return
         // Sign-in stays under Registration; neither may stay under Home.
-        startOver(nextConsentRoute())
+        startOver(nextFirstRunRoute(authProvider.getCurrentUser()))
       } catch (err) {
         if (isCancellation(err)) return
         reportError(`${failure.tag} failed:`, err)
