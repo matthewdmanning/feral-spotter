@@ -28,6 +28,14 @@ if (!releaseVersion) {
   throw new Error(`APP_VERSION is not SemVer: ${process.env.APP_VERSION}`)
 }
 
+// Email sign-in links (#400) open the app from this Firebase Hosting domain
+// (an Android App Link, an iOS universal link). Read from the variable
+// src/shared/config/constants.ts embeds as EMAIL_LINK_DOMAIN. Unset: no filter
+// and no associated domain, and the build opens no link.
+const emailLinkDomain = () =>
+  process.env.EXPO_PUBLIC_EMAIL_LINK_DOMAIN || undefined
+const EMAIL_LINK_PATH_PREFIX = '/__/auth/links'
+
 module.exports = ({ config }) => ({
   ...config,
   // Launcher label tells a release candidate install apart from a stable one.
@@ -40,8 +48,34 @@ module.exports = ({ config }) => ({
     posthogProjectToken: process.env.POSTHOG_PROJECT_TOKEN,
     posthogHost: process.env.POSTHOG_HOST,
   },
+  ios: {
+    ...config.ios,
+    ...(emailLinkDomain() && {
+      associatedDomains: [
+        ...(config.ios?.associatedDomains ?? []),
+        `applinks:${emailLinkDomain()}`,
+      ],
+    }),
+  },
   android: {
     ...config.android,
+    ...(emailLinkDomain() && {
+      intentFilters: [
+        ...(config.android?.intentFilters ?? []),
+        {
+          action: 'VIEW',
+          autoVerify: true,
+          data: [
+            {
+              scheme: 'https',
+              host: emailLinkDomain(),
+              pathPrefix: EMAIL_LINK_PATH_PREFIX,
+            },
+          ],
+          category: ['BROWSABLE', 'DEFAULT'],
+        },
+      ],
+    }),
     // Full SemVer, e.g. 0.2.1-rc.1, becomes the Gradle versionName.
     version: releaseVersion,
     versionCode: Number(process.env.ANDROID_VERSION_CODE ?? 1),

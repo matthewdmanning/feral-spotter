@@ -9,7 +9,9 @@ import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { TextButton } from '@/src/shared/ui/atoms/TextButton'
 import { TextField } from '@/src/shared/ui/atoms/TextField'
 import { useAuthAttempt } from '@/src/features/auth/hooks/useAuthAttempt'
+import { useSendSignInLink } from '@/src/features/auth/hooks/useSendSignInLink'
 import { useAuth } from '@/src/features/auth/lib/useAuth'
+import { EMAIL_LINK_URL } from '@/src/shared/config/constants'
 import {
   FEDERATED_PROVIDERS,
   isFederatedProviderReleased,
@@ -22,6 +24,7 @@ export default function SignInScreen() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const { busy, attempt } = useAuthAttempt()
+  const { busy: sendingLink, send: sendLink } = useSendSignInLink()
 
   const handleEmailSignIn = () => {
     if (!email.trim() || !password) {
@@ -84,6 +87,20 @@ export default function SignInScreen() {
             {authCopy.signIn}
           </AppButton>
         </View>
+
+        {EMAIL_LINK_URL ? (
+          <View style={styles.linkButton}>
+            <AppButton
+              variant="secondary"
+              onPress={() => void sendLink(email)}
+              loading={sendingLink}
+              disabled={busy}
+              accessibilityLabel={authCopy.emailLinkSend}
+            >
+              {authCopy.emailLinkSend}
+            </AppButton>
+          </View>
+        ) : null}
 
         <View style={styles.registerRow}>
           <Text style={styles.registerText}>{authCopy.noAccount} </Text>

@@ -278,6 +278,65 @@ export const authCopy = {
   changeEmailFailedTitle: 'Could not change email',
   recentSignInRequiredMessage: 'Updating your email requires a recent sign-in.',
   retryMessage: 'Something went wrong. Please try again.',
+
+  // #400 provider switch
+  switchNoEmailTitle: 'Email needed',
+  switchNoEmailMessage:
+    'This account has no email address, so it cannot sign in with email. Add your email in Communications first.',
+  switchUnverifiedTitle: 'Verify your email first',
+  switchUnverifiedMessage:
+    'Your email address is not verified yet. Follow the link in the verification email, then try again. An Apple private relay address needs to be verified too.',
+  switchExplainTitle: 'Switch to email sign-in?',
+  switchExplainBodyTemplate:
+    '{provider} will be disconnected from this account. You will then sign in with your email.',
+  switchSendLink: 'Email Me a Sign-In Link',
+  switchSetPassword: 'Set a Password',
+  switchPasswordTitle: 'Set a password',
+  switchPasswordConfirm: 'Switch to Email',
+  switchWorkingTitle: 'Switching to email sign-in',
+  switchLinkSentMessageTemplate:
+    'We sent a sign-in link to {email}. Follow it on this device, then finish the switch in Settings.',
+  switchLinkNotConfiguredMessage:
+    'Sign-in links are not available right now. Set a password instead.',
+  switchFinishTitle: 'Finish switch?',
+  switchFinishBodyTemplate:
+    'Your email sign-in is ready. {provider} will be disconnected from this account.',
+  switchFinish: 'Finish Switch',
+  switchDoneTitle: 'You now sign in with email',
+  switchDoneMessageTemplate: '{provider} is disconnected from this account.',
+  switchFailedTitle: 'Could not switch',
+  switchNoFallbackMessage:
+    'Email sign-in is not set up yet, so {provider} stays connected.',
+  switchRefusedMessage: 'The switch was refused. {provider} stays connected.',
+  switchUnconfirmedMessage:
+    'We could not confirm the switch. Your account will refresh to show how you sign in.',
+  switchAddedKeptMessage:
+    'Your email sign-in was added. Finish the switch from Settings.',
+
+  // #400 email link sign-in
+  emailLinkSend: 'Email Me a Sign-In Link',
+  emailLinkSentMessageTemplate: 'We sent a sign-in link to {email}.',
+  emailLinkSendFailedTitle: 'Could not send the sign-in link',
+  emailLinkCompletingTitle: 'Signing you in',
+  emailLinkNeedsEmailTitle: 'Confirm your email',
+  emailLinkNeedsEmailBody: 'Enter the address this link was sent to.',
+  emailLinkContinue: 'Continue',
+  emailLinkMismatchTitle: 'Different email address',
+  emailLinkMismatchBody: 'That address does not match this link.',
+  emailLinkTryAnotherAddress: 'Try Another Address',
+  emailLinkInvalidTitle: 'This link no longer works',
+  emailLinkInvalidBody:
+    'It may have expired or been used already. Request a new link from the sign-in screen.',
+  emailLinkGoToSignIn: 'Go to Sign In',
+  emailLinkBackToSettings: 'Back to Settings',
+  emailLinkFailedTitle: 'Could not sign you in',
+  emailLinkFailedBody: 'Check your connection, then try again.',
+  emailLinkTryAgain: 'Try Again',
+  emailLinkNameTitle: 'What is your name?',
+  emailLinkNameFailedTitle: 'Could not save your name',
+  emailLinkFinishSetupTitle: 'Finish setup first',
+  emailLinkFinishSetupMessage:
+    'Open the link in your email again once setup is done.',
 } as const
 
 // Validation copy owner.

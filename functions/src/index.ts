@@ -41,6 +41,8 @@ import {
 } from './erasure/adapters'
 import { handleDeleteAccount } from './erasure/deleteAccount'
 import { handleDeleteUserData } from './erasure/deleteUserData'
+import { createUnlinkPorts } from './auth/adapters'
+import { handleUnlinkSignInProvider } from './auth/unlinkSignInProvider'
 import { handleConsentRecords } from './consent/consentRecords'
 import { firestoreConsentDb } from './consent/firestoreConsentDb'
 import { backupSubmission } from './backups/submissionBackup'
@@ -380,6 +382,13 @@ export const deleteUserData = onCall(
         backupBucket: BACKUP_BUCKET.value(),
       }),
     ),
+)
+
+// #400: switch a provider account to email sign-in. The app adds the email
+// fallback first; this unlinks the provider only when the account still has
+// it, so the last sign-in method is never severed.
+export const unlinkSignInProvider = onCall((request) =>
+  handleUnlinkSignInProvider(request, createUnlinkPorts()),
 )
 
 // ADR-0009: proof of each consent choice, and the account's current choices

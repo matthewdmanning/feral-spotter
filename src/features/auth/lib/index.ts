@@ -29,6 +29,26 @@ function createDevAuthProvider(): IAuthProvider {
     },
     getCurrentUser: () => currentUser,
     signInMethod: () => (currentUser ? 'password' : null),
+    signInMethods: () => (currentUser ? ['password'] : []),
+    emailVerified: () => currentUser !== null,
+    // The stub is already a password account and sends no mail: each step
+    // only checks that someone is signed in, as the real provider does first.
+    linkPassword: async () => {
+      if (!currentUser) throw new Error('NOT_SIGNED_IN')
+    },
+    sendSignInLink: async () => {},
+    isSignInLink: (url) => url.includes('mode=signIn'),
+    completeSignInLink: async () => {
+      if (currentUser) return { linked: true, isNewUser: false }
+      await grantStub()
+      return { linked: false, isNewUser: false }
+    },
+    refreshUser: async () => notify(),
+    setDisplayName: async (displayName) => {
+      if (!currentUser) throw new Error('NOT_SIGNED_IN')
+      currentUser = { ...currentUser, displayName }
+      notify()
+    },
     // The stub has no credentials to check: any password proves identity.
     reauthenticate: async () => {
       if (!currentUser) throw new Error('NOT_SIGNED_IN')

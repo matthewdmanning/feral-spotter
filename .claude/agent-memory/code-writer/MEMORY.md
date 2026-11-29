@@ -1,3 +1,5 @@
 - [emulator-lane.md](emulator-lane.md) — run functions emulator tests here; Python/heredoc edits are blocked, use Edit
 - [functions-lint-scope.md](functions-lint-scope.md) — eslint --fix only on changed files; functions tests are type-checked by ts-jest only
 - [jest-mock-posthog-sdk.md](jest-mock-posthog-sdk.md) — mocking posthog-react-native needs requireActual; identify/reset finding; pass explicit file lists to eslint
+- [jest-mock-constants-override.md](jest-mock-constants-override.md) — override one constants export per test with replaceProperty on requireMock; Context7 may be missing
+- [lint-set-state-in-effect.md](lint-set-state-in-effect.md) — set-state-in-effect lint, app.config env at call time, jest.mock getter, Context7 may be down

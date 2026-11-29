@@ -51,3 +51,18 @@
 ## Verification
 
 Root typecheck, full jest, ESLint 0 errors. Not run: a device, real reset email delivery.
+
+## 2026-11-29 — extension (switch to email sign-in)
+
+**Purpose:** Owner guidance: a provider account may unlink once a fallback exists. Never sever the last method; enforce it in the backend; step-up re-auth; verified email first. Firebase has no native passkeys or email codes.
+**Change:**
+
+- Server: `functions/src/auth/unlinkSignInProvider.ts` callable. Order: auth, provider id, sign-in ≤ 5 min (`requires-recent-login`), a `password` provider read from Admin `getUser` (`no-fallback`), already-unlinked → success, verified email (`email-not-verified`), then `providersToUnlink`.
+- Auth lib: `signInMethods`, `emailVerified`, `linkPassword`, `sendSignInLink` (`ActionCodeSettings` with `handleCodeInApp`, Android package, `linkDomain`), `isSignInLink`, `completeSignInLink` (links when signed in, email must match; signs in otherwise), `refreshUser`, `setDisplayName`; `unlinkProviderOnServer`.
+- Settings: "Switch to Email Sign-In" (with `EXPO_PUBLIC_UNLINK_PROVIDER_URL`). Gates: email present and verified. Choice: password, or sign-in link (with `EXPO_PUBLIC_EMAIL_LINK_URL`). Re-auth, add the fallback, then the server unlinks. A pending switch persists per uid and resumes at "Finish Switch". `useProviderSwitch`, `ProviderSwitchDialog`.
+- Email-link sign-in: sign-in screen "Email Me a Sign-In Link" (same message for every address). `+native-intent.ts` routes only https `EXPO_PUBLIC_EMAIL_LINK_DOMAIN` + `/__/auth/links` to `/email-link`; the app scheme is refused. The screen completes only after device consent; a new account gets a name step; signed-in users return to Settings. `app.config.js` adds the Android intent filter and iOS associated domain only when the domain is set.
+- Records: `sign-in-method.md`, `email-link-sign-in.md`.
+
+**Tests:** functions unit and Auth emulator (`unlinkSignInProvider`); `firebaseAuthProvider.emailLink`, `unlinkProvider`, `nativeIntent`, `appConfig`, `flow.providerSwitch`, `flow.emailLink`, `SignInEmailLink`, `flow.signInMethod`.
+**Verification:** root typecheck, jest 863/863, ESLint 0 errors; functions jest 178/178; emulator lane 60/60. Not run: device, real email delivery, App Link verification.
+**Known gaps:** a modified client can still call the SDK `unlink` itself. A user who quits at the new-account name step stays nameless. iOS needs `ios.bundleIdentifier` in `app.json`. Out-of-repo setup: enable Email link sign-in, authorized domain, Hosting link domain, Android SHA-256 fingerprints, Apple Team ID.

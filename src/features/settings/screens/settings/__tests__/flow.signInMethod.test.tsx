@@ -13,7 +13,8 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  * Flow: Settings shows the sign-in method (#400)
  * A signed-in user sees how they sign in and the one matching action. A
  * password account can reset its password; a provider account has no app
- * password and no unlink, only a hint to delete the account.
+ * password and no unlink here; its switch to email is in flow.providerSwitch,
+ * and without that switch it gets only a hint to delete the account.
  * Why it matters: the wrong action locks a user out or mails a reset to
  * an account with no password.
  *
@@ -113,7 +114,7 @@ it.each([
   ['apple', 'Apple'],
   ['facebook', 'Facebook'],
 ] as const)(
-  'a %s account sees its provider, no reset, no unlink',
+  'a %s account sees its provider, no reset, no unlink, and the hint while the switch is off',
   async (id, name) => {
     jest.spyOn(authProvider, 'signInMethod').mockReturnValue(id)
     await renderSettings()

@@ -7,6 +7,12 @@ import {
   EmailAuthProvider,
   reauthenticateWithCredential,
   reload,
+  linkWithCredential,
+  sendSignInLinkToEmail,
+  signInWithEmailLink,
+  parseActionCodeURL,
+  getAdditionalUserInfo,
+  ActionCodeOperation,
   GoogleAuthProvider,
   OAuthProvider,
   FacebookAuthProvider,
@@ -26,10 +32,22 @@ import { getGoogleTokens, googleSignOut } from './GoogleSignIn'
 import { getAppleCredentialInput } from './AppleSignIn'
 import { getFacebookAccessToken, facebookSignOut } from './FacebookSignIn'
 import {
+  ANDROID_PACKAGE_NAME,
   AUTH_EMULATOR_PORT,
+  EMAIL_LINK_DOMAIN,
+  EMAIL_LINK_URL,
+  IOS_BUNDLE_ID,
   USE_FIREBASE_EMULATOR,
   FIREBASE_EMULATOR_HOST,
 } from '@/src/shared/config/constants'
+import { asyncStorage } from '@/src/shared/lib/storage'
+
+/**
+ * Where the address an email sign-in link was sent to waits for the link to
+ * come back. Cleared once the link is used; an account deletion wipes the
+ * device's AsyncStorage.
+ */
+export const EMAIL_LINK_STORAGE_KEY = 'auth.emailLinkAddress'
 
 const SIGN_IN_METHODS: Record<string, SignInMethod> = {
   password: 'password',
@@ -56,6 +74,15 @@ function signInMethodOf(user: User | null): SignInMethod | null {
     if (method) return method
   }
   return null
+}
+
+function signInMethodsOf(user: User | null): SignInMethod[] {
+  const methods = new Set<SignInMethod>()
+  for (const { providerId } of user?.providerData ?? []) {
+    const method = SIGN_IN_METHODS[providerId]
+    if (method) methods.add(method)
+  }
+  return [...methods]
 }
 
 async function credentialForProvider(providerId: FederatedProviderId) {
@@ -107,6 +134,20 @@ export function createFirebaseAuthProvider(): IAuthProvider {
   // profile update fires no auth event, so Registration re-notifies listeners.
   const listeners = new Set<(user: AuthUser | null) => void>()
 
+  // Linking or unlinking a provider fires no auth event, so the account is
+  // reloaded and re-published for screens that read its sign-in methods.
+  const refreshUser = async () => {
+    const user = auth.currentUser
+    if (!user) return
+    try {
+      await reload(user)
+    } catch {
+      // Offline: re-publish the account as the device holds it.
+    }
+    const current = toAuthUser(auth.currentUser)
+    listeners.forEach((cb) => cb(current))
+  }
+
   return {
     getToken: async (forceRefresh = false) => {
       const user = auth.currentUser
@@ -152,6 +193,71 @@ export function createFirebaseAuthProvider(): IAuthProvider {
       await sendPasswordResetEmail(auth, user.email)
     },
     signInMethod: () => signInMethodOf(auth.currentUser),
+    signInMethods: () => signInMethodsOf(auth.currentUser),
+    emailVerified: () => auth.currentUser?.emailVerified ?? false,
+    linkPassword: async (password) => {
+      const user = auth.currentUser
+      if (!user) throw new Error('NOT_SIGNED_IN')
+      if (!user.email) throw new Error('NO_EMAIL')
+      if (!user.emailVerified) throw new Error('EMAIL_NOT_VERIFIED')
+      await linkWithCredential(
+        user,
+        EmailAuthProvider.credential(user.email, password),
+      )
+      await refreshUser()
+    },
+    sendSignInLink: async (email) => {
+      if (!EMAIL_LINK_URL) throw new Error('EMAIL_LINK_NOT_CONFIGURED')
+      const address = email.trim()
+      await sendSignInLinkToEmail(auth, address, {
+        url: EMAIL_LINK_URL,
+        handleCodeInApp: true,
+        ...(ANDROID_PACKAGE_NAME && {
+          android: { packageName: ANDROID_PACKAGE_NAME, installApp: true },
+        }),
+        ...(IOS_BUNDLE_ID && { iOS: { bundleId: IOS_BUNDLE_ID } }),
+        ...(EMAIL_LINK_DOMAIN && { linkDomain: EMAIL_LINK_DOMAIN }),
+      })
+      await asyncStorage.setItem(EMAIL_LINK_STORAGE_KEY, address)
+    },
+    // The same check the native SDK makes, without its asynchronous bridge:
+    // an action link in "sign in" mode, bare or wrapped in a deep link.
+    isSignInLink: (url) =>
+      parseActionCodeURL(url)?.operation === ActionCodeOperation.EMAIL_SIGNIN,
+    completeSignInLink: async (url, email) => {
+      const address = (
+        email ?? (await asyncStorage.getItem(EMAIL_LINK_STORAGE_KEY))
+      )?.trim()
+      if (!address) throw new Error('LINK_EMAIL_UNKNOWN')
+      const user = auth.currentUser
+      if (user) {
+        if (user.email?.toLowerCase() !== address.toLowerCase()) {
+          throw new Error('LINK_EMAIL_MISMATCH')
+        }
+        await linkWithCredential(
+          user,
+          EmailAuthProvider.credentialWithLink(address, url),
+        )
+        await asyncStorage.removeItem(EMAIL_LINK_STORAGE_KEY)
+        await refreshUser()
+        return { linked: true, isNewUser: false }
+      }
+      const credential = await signInWithEmailLink(auth, address, url)
+      await asyncStorage.removeItem(EMAIL_LINK_STORAGE_KEY)
+      return {
+        linked: false,
+        isNewUser: getAdditionalUserInfo(credential)?.isNewUser ?? false,
+      }
+    },
+    refreshUser,
+    setDisplayName: async (displayName) => {
+      const user = auth.currentUser
+      if (!user) throw new Error('NOT_SIGNED_IN')
+      // A profile update fires no auth event: re-publish the named account.
+      await updateProfile(user, { displayName })
+      const named = { ...(toAuthUser(user) as AuthUser), displayName }
+      listeners.forEach((cb) => cb(named))
+    },
     reauthenticate: async (password) => {
       const user = auth.currentUser
       if (!user) throw new Error('NOT_SIGNED_IN')

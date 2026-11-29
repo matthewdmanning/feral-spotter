@@ -40,6 +40,18 @@ Organization data and consent records use server-only Firestore (ADR-0008, ADR-0
   [ADR-0005](../adr/0005-firebase-storage-for-uploads.md). Not a database
   write. The client writes it to Storage, but only with an upload grant from
   `admitPhotoUpload`, like a photo.
+- **Switch to email sign-in (#400)**: a Google, Apple or Facebook account
+  first adds an email fallback (an email sign-in link or a password), then the
+  `unlinkSignInProvider` callable unlinks the provider. The callable enforces
+  the rule that an account never loses its last sign-in method: it refuses
+  `no-fallback` unless the server shows a `password` provider (an email link
+  also counts as `password`), `email-not-verified` unless the email is
+  verified, and `requires-recent-login` after five minutes. Firebase Auth has
+  no native passkeys or email one-time codes, so neither is offered. Email
+  links need Firebase Hosting's domain as `linkDomain` (Dynamic Links are shut
+  down), the domain in the console's Authorized domains, and the app's Android
+  SHA-256 and iOS Team ID registered for its app links. See
+  [ADR-0001](../adr/0001-firebase-auth-over-google-signin.md).
 - **Tester allowlist**: `gateTesterAllowlist` (`beforeUserSignedIn`) sets a
   tester claim at sign-in. `storage.rules` does not check it yet (#267).
 
@@ -91,14 +103,17 @@ Functions params follow the Firebase standard:
 Export these values in the shell that starts Expo. Shell values take
 precedence over the GitHub values pulled into `.env.development.local`.
 
-| Env var                              | Value                                                       | Notes                                                                                   |
-| ------------------------------------ | ----------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_USE_FIREBASE_EMULATOR`  | `true`                                                      | Off by default, never inferred from `__DEV__`                                           |
-| `EXPO_PUBLIC_FIREBASE_EMULATOR_HOST` | `localhost` (default)                                       | Use `10.0.2.2` on an Android emulator; `localhost` + `adb reverse` on a physical device |
-| `EXPO_PUBLIC_UPLOAD_ADMISSION_URL`   | `http://<host>:5001/<project>/us-central1/admitPhotoUpload` | Photo and metadata uploads need a grant (#486)                                          |
-| `EXPO_PUBLIC_DELETE_ACCOUNT_URL`     | `http://<host>:5001/<project>/us-central1/deleteAccount`    | Optional. Unset hides account deletion in Settings (#433)                               |
-| `EXPO_PUBLIC_DELETE_USER_DATA_URL`   | `http://<host>:5001/<project>/us-central1/deleteUserData`   | Optional. Unset hides Delete My Data in Settings (#537)                                 |
-| `EXPO_PUBLIC_CONSENT_RECORDS_URL`    | `http://<host>:5001/<project>/us-central1/consentRecords`   | Optional. Unset keeps consent choices on the device (ADR-0009)                          |
+| Env var                              | Value                                                           | Notes                                                                                           |
+| ------------------------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_USE_FIREBASE_EMULATOR`  | `true`                                                          | Off by default, never inferred from `__DEV__`                                                   |
+| `EXPO_PUBLIC_FIREBASE_EMULATOR_HOST` | `localhost` (default)                                           | Use `10.0.2.2` on an Android emulator; `localhost` + `adb reverse` on a physical device         |
+| `EXPO_PUBLIC_UPLOAD_ADMISSION_URL`   | `http://<host>:5001/<project>/us-central1/admitPhotoUpload`     | Photo and metadata uploads need a grant (#486)                                                  |
+| `EXPO_PUBLIC_DELETE_ACCOUNT_URL`     | `http://<host>:5001/<project>/us-central1/deleteAccount`        | Optional. Unset hides account deletion in Settings (#433)                                       |
+| `EXPO_PUBLIC_DELETE_USER_DATA_URL`   | `http://<host>:5001/<project>/us-central1/deleteUserData`       | Optional. Unset hides Delete My Data in Settings (#537)                                         |
+| `EXPO_PUBLIC_CONSENT_RECORDS_URL`    | `http://<host>:5001/<project>/us-central1/consentRecords`       | Optional. Unset keeps consent choices on the device (ADR-0009)                                  |
+| `EXPO_PUBLIC_UNLINK_PROVIDER_URL`    | `http://<host>:5001/<project>/us-central1/unlinkSignInProvider` | Optional. Unset hides switching to email sign-in in Settings (#400)                             |
+| `EXPO_PUBLIC_EMAIL_LINK_URL`         | `https://<project>.firebaseapp.com/emailSignIn`                 | Optional. Unset turns email sign-in links off (#400). Domain must be authorized in the console  |
+| `EXPO_PUBLIC_EMAIL_LINK_DOMAIN`      | `<project>.firebaseapp.com`                                     | Optional. Firebase Hosting domain that opens the link in the app. Unset uses the default (#400) |
 
 On a physical Android device, tunnel the ports before you open the app:
 `adb reverse tcp:9099 tcp:9099`, `adb reverse tcp:9199 tcp:9199` and

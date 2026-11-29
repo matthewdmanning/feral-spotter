@@ -145,6 +145,39 @@ export const DELETE_ACCOUNT_URL: string | undefined =
 export const DELETE_USER_DATA_URL: string | undefined =
   process.env.EXPO_PUBLIC_DELETE_USER_DATA_URL || undefined
 
+/**
+ * URL of the `unlinkSignInProvider` callable Cloud Function (#400). Unset
+ * hides "switch to email sign-in" in Settings. Kept in env: it embeds the
+ * Firebase project id.
+ */
+export const UNLINK_PROVIDER_URL: string | undefined =
+  process.env.EXPO_PUBLIC_UNLINK_PROVIDER_URL || undefined
+
+/**
+ * The page an email sign-in link continues to (#400), e.g.
+ * `https://<project>.firebaseapp.com/emailSignIn`. It must be on a domain in
+ * Firebase Console > Authentication > Settings > Authorized domains. Unset
+ * means email sign-in links are off. Kept in env: it embeds the Firebase
+ * project id.
+ */
+export const EMAIL_LINK_URL: string | undefined =
+  process.env.EXPO_PUBLIC_EMAIL_LINK_URL || undefined
+
+/**
+ * The Firebase Hosting domain that opens an email sign-in link in the app
+ * (#400): the replacement for the retired Firebase Dynamic Links. Unset uses
+ * the project's default Hosting domain. Kept in env: it embeds the Firebase
+ * project id or a custom domain.
+ */
+export const EMAIL_LINK_DOMAIN: string | undefined =
+  process.env.EXPO_PUBLIC_EMAIL_LINK_DOMAIN || undefined
+
+/** Android application id and iOS bundle id from the Expo config (app.json): an email sign-in link opens the app by them. iOS has none yet. */
+export const ANDROID_PACKAGE_NAME: string | undefined =
+  Constants.expoConfig?.android?.package
+export const IOS_BUNDLE_ID: string | undefined =
+  Constants.expoConfig?.ios?.bundleIdentifier
+
 /** Autosave debounce for text inputs (ms). */
 export const AUTOSAVE_TEXT_MS = 800
 
