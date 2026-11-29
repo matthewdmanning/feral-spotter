@@ -16,7 +16,7 @@ Proposed 2026-11-29. Design: [data use tags spec](../planning/grilling/2026-11-2
 
 ## Decision
 
-- **Scope**: a record only. No sharing, delivery, partner verification or enforcement of agreement terms.
+- **Scope**: a record only. No sharing, delivery, partner verification or enforcement of agreement terms. Community sharing (organization sharing, shared pins) keeps its own consent; these agreements do not apply to it.
 - **Catalog**: tags and their agreements are versioned Firestore config, published by script, immutable per version. Parties are the creator or non-commercial; the validator rejects others.
 - **Consent**: each tag is an ADR-0009 choice of kind `tag:<id>`. Checkboxes start unticked. A new or materially changed tag prompts for itself only.
 - **States**: a Storage trigger stamps each Submission from server-time grants. Copies hold `uidKey` and `submissionId`, so one record serves all copies.
