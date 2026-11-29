@@ -80,11 +80,14 @@ interface DataUseTag {
 type DataClass =
   | 'photos'
   | 'cats'
-  | 'time'
-  | 'location.general'
+  | 'time.exact'
+  | 'time.approximate' // date only (proposed)
+  | 'location.general' // ~1 km grid cell (proposed)
   | 'location.precise'
   | 'contact'
 ```
+
+Coarse classes are derived from the Submission at copy time. The exact values never enter the copy.
 
 Validator, run at publish and at function start:
 
@@ -102,18 +105,19 @@ Adding a signatory under the same agreement is not material. GDPR Art. 13(1)(e) 
 
 Decided by the owner, 2026-11-29. Only these tags for now.
 
-| Tag                             | Party                                  | Use                                                                                                     | Data classes     |
-| ------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------- |
-| `app.service`                   | creator                                | Run the app (existing disclosure)                                                                       | all              |
-| `creator.vision_models`         | creator                                | Train computer vision models, used in the app and to identify cats in app data                          | photos, cats     |
-| `partner.population_prediction` | creator and vetted local rescue groups | Improve prediction of feral cat populations. Shared with vetted local rescue groups under the agreement | location.precise |
+| Tag                             | Party                                  | Use                                                                                                     | Data classes                                     |
+| ------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `app.service`                   | creator                                | Run the app (existing disclosure)                                                                       | all                                              |
+| `creator.vision_models`         | creator                                | Train computer vision models, used in the app and to identify cats in app data                          | photos, cats, location.general, time.approximate |
+| `partner.population_prediction` | creator and vetted local rescue groups | Improve prediction of feral cat populations. Shared with vetted local rescue groups under the agreement | location.precise                                 |
 
 - `app.service` is today's `data_collection` disclosure (`CONSENT_VERSION` 2). It is not a checkbox. Withdrawing it is Delete My Data.
-- `creator.vision_models`: `cats` covers cat details and Box Annotations. Training copies strip Photo EXIF; time and location are not needed.
-  - Every training run reads Tag states, so revoked Sightings drop out of the next run.
-  - Each model in use is retrained at least every 12 months (proposed). Older models are retired.
-  - So revocation reaches every model within one cycle. Copy states this limit.
-  - Weights cannot drop one Sighting without retraining, so no faster bound exists.
+- `creator.vision_models`: `cats` covers cat details and Box Annotations. Training copies strip Photo EXIF.
+  - Inputs vary by model. Most models take photos only.
+  - Re-identification models also take general location and approximate time, to weigh match probability. Never exact values.
+  - Each training run copies only the classes that model needs.
+  - Revocation: the downgrade job deletes the Sighting's training copies. No later run uses it.
+  - Models already trained are not retrained. They stay in use. Copy states this limit.
 - `partner.population_prediction`: one agreement, signed by each vetted group (`signatories`). Vetting happens outside the app and is described in the agreement. The tag records consent only. Adding Submission time later is a material change.
 - Per-Sighting organization sharing is a separate, existing feature. This tag does not change it.
 
@@ -250,7 +254,10 @@ The helper reports what the user permitted. It does not verify or control any us
 3. A Firestore trigger runs the job. Idempotent; safe to re-run; retries with backoff:
    - set the tag to `revoked` on each of the account's records, in batches of 400;
    - rewrite `dataUseTags` metadata on the account's Storage copies;
+   - delete copies made only for that tag, such as `creator.vision_models` training copies;
    - set `processedEpochs[tag] = epoch`.
+
+Copies made only for a tag record it as `copyFor` in their Storage metadata. The job finds them by `uidKey` and `copyFor`. Trained models are not copies of a Sighting and are left as they are.
 
 Rules:
 
@@ -289,6 +296,8 @@ Emulator:
 - Revocation commits event, epoch and job together. `tagState` reads `revoked` before the job runs.
 - A job re-run after partial failure ends in the same records.
 - Re-grant without earlier Sightings leaves old records `revoked`.
+- Revoking `creator.vision_models` deletes its training copies and no other copy.
+- A re-identification training copy holds a grid cell and a date, never exact values.
 - A grant recorded after upload does not mark that Submission, unless earlier Sightings are included.
 
 Flow (Jest, app): every checkbox starts unticked; declining all still reaches Home; a Settings revoke sends one choice.
@@ -308,8 +317,10 @@ What project docs already say, checked 2026-11-29:
 
    | Tag                             | Data                                      | Proposed period                                                                                  |
    | ------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
-   | `creator.vision_models`         | Photos, no EXIF                           | Until revoked or erased; reviewed every 2 years                                                  |
+   | `creator.vision_models`         | Photos, no EXIF                           | Training copy kept until revoked or erased, then deleted; reviewed every 2 years                 |
    | `creator.vision_models`         | Cat details, description, Box Annotations | Same as its photo                                                                                |
+   | `creator.vision_models`         | General location, approximate time        | Same as its photo                                                                                |
+   | `creator.vision_models`         | Trained models                            | Not retrained; no period                                                                         |
    | `partner.population_prediction` | Exact location (and time, if added)       | Groups keep points 2 years, then aggregate; delete within 30 days on revocation or agreement end |
    | Agreement term                  | —                                         | 2 years, renewable after review                                                                  |
 
