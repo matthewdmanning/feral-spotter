@@ -16,7 +16,7 @@ Proposed 2026-11-29. Design: [data use tags spec](../planning/grilling/2026-11-2
 
 ## Decision
 
-- **Scope**: a record only. No sharing, delivery, partner verification or enforcement of agreement terms. Community sharing (organization sharing, shared pins) keeps its own consent; these agreements do not apply to it.
+- **Scope**: a record only. No sharing, delivery, partner verification or enforcement of agreement terms.
 - **Catalog**: tags and their agreements are versioned Firestore config, published by script, immutable per version. Parties are the creator or non-commercial; the validator rejects others.
 - **Consent**: each tag is an ADR-0009 choice of kind `tag:<id>`. Checkboxes start unticked. A new or materially changed tag prompts for itself only.
 - **States**: a Storage trigger stamps each Submission from server-time grants. Copies hold `uidKey` and `submissionId`, so one record serves all copies.
@@ -27,7 +27,7 @@ Proposed 2026-11-29. Design: [data use tags spec](../planning/grilling/2026-11-2
 
 - Reopens ADR-0009's fixed three kinds: kinds become catalog-driven. `data_collection` maps to `app.service`.
 - Extends ADR-0008 with server-only collections `tagCatalog`, `tagAccounts`, `tagStates`, `tagJobs`.
-- First tags (owner, 2026-11-29): `creator.vision_models` and `partner.population_prediction`. No release with them until the rescue-group agreement is in place. Basis: consent, GDPR Art. 6(1)(a); counsel to confirm. Revocation deletes training copies. Trained models are not retrained.
+- First tags (owner, 2026-11-29): `creator.vision_models` and `partner.population_prediction`. Their agreements do not apply to community sharing (organization sharing, shared pins). No release with them until the rescue-group agreement is in place. Basis: consent, GDPR Art. 6(1)(a); counsel to confirm. Revocation deletes training copies. Trained models are not retrained.
 - New copies in the pipeline must keep the Submission reference.
 - Copy stays in the bundled copy file, so a new tag needs an app release.
 - Not legal advice: counsel should confirm legal basis and agreement periods before Beta.

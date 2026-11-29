@@ -22,7 +22,7 @@ The feature does not:
 
 Agreement parties are the app creator and non-commercial third parties. The catalog validator rejects commercial parties.
 
-Not covered: analytics and email consent (ADR-0009 kinds, unchanged). Community sharing: organization sharing, shared pins and their interactions. It keeps its own per-Sighting consent, and no Data sharing agreement here applies to it.
+Not covered: analytics and email consent (ADR-0009 kinds, unchanged).
 
 ## Goals
 
@@ -119,7 +119,7 @@ Decided by the owner, 2026-11-29. Only these tags for now.
   - Revocation: the downgrade job deletes the Sighting's training copies. No later run uses it.
   - Models already trained are not retrained. They stay in use. Copy states this limit.
 - `partner.population_prediction`: one agreement, signed by each vetted group (`signatories`). Vetting happens outside the app and is described in the agreement. The tag records consent only. Adding Submission time later is a material change.
-- Community sharing (per-Sighting organization sharing, shared pins) is separate. These tags and agreements do not apply to it.
+- The agreements for `creator.vision_models` (re-identification included) and `partner.population_prediction` do not apply to community sharing: organization sharing, shared pins and their interactions. Community sharing keeps its own per-Sighting consent. Owner decision, 2026-11-29.
 
 ### Release gate
 
