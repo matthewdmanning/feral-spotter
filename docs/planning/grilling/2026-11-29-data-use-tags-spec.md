@@ -82,7 +82,7 @@ type DataClass =
   | 'cats'
   | 'time.exact'
   | 'time.approximate' // date only (proposed)
-  | 'location.general' // ~1 km grid cell (proposed)
+  | 'location.grid' // cell of at most 10 m x 10 m (100 m²); precise under store and US rules
   | 'location.precise'
   | 'contact'
 ```
@@ -105,16 +105,18 @@ Adding a signatory under the same agreement is not material. GDPR Art. 13(1)(e) 
 
 Decided by the owner, 2026-11-29. Only these tags for now.
 
-| Tag                             | Party                                  | Use                                                                                                     | Data classes                                     |
-| ------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| `app.service`                   | creator                                | Run the app (existing disclosure)                                                                       | all                                              |
-| `creator.vision_models`         | creator                                | Train computer vision models, used in the app and to identify cats in app data                          | photos, cats, location.general, time.approximate |
-| `partner.population_prediction` | creator and vetted local rescue groups | Improve prediction of feral cat populations. Shared with vetted local rescue groups under the agreement | location.precise                                 |
+| Tag                             | Party                                  | Use                                                                                                     | Data classes                                  |
+| ------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `app.service`                   | creator                                | Run the app (existing disclosure)                                                                       | all                                           |
+| `creator.vision_models`         | creator                                | Train computer vision models, used in the app and to identify cats in app data                          | photos, cats, location.grid, time.approximate |
+| `partner.population_prediction` | creator and vetted local rescue groups | Improve prediction of feral cat populations. Shared with vetted local rescue groups under the agreement | location.precise                              |
 
 - `app.service` is today's `data_collection` disclosure (`CONSENT_VERSION` 2). It is not a checkbox. Withdrawing it is Delete My Data.
 - `creator.vision_models`: `cats` covers cat details and Box Annotations. Training copies strip Photo EXIF.
   - Inputs vary by model. Most models take photos only.
-  - Re-identification models also take general location and approximate time, to weigh match probability. Never exact values.
+  - Re-identification models also take a location grid cell and approximate time, to weigh match probability. Never exact values.
+  - Grid cell: at most 10 m × 10 m (100 m²), the spacing used for feral cats in residential areas (Bennett et al., 2021, cited by the owner).
+  - This counts as precise location: finer than Google Play's 3 km² and the US 1,750 ft radius. Copy and store labels say "precise location".
   - Each training run copies only the classes that model needs.
   - Revocation: the downgrade job deletes the Sighting's training copies. No later run uses it.
   - Models already trained are not retrained. They stay in use. Copy states this limit.
@@ -297,7 +299,7 @@ Emulator:
 - A job re-run after partial failure ends in the same records.
 - Re-grant without earlier Sightings leaves old records `revoked`.
 - Revoking `creator.vision_models` deletes its training copies and no other copy.
-- A re-identification training copy holds a grid cell and a date, never exact values.
+- A re-identification training copy holds a grid cell of at most 100 m² and a date, never exact values.
 - A grant recorded after upload does not mark that Submission, unless earlier Sightings are included.
 
 Flow (Jest, app): every checkbox starts unticked; declining all still reaches Home; a Settings revoke sends one choice.
@@ -319,7 +321,7 @@ What project docs already say, checked 2026-11-29:
    | ------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
    | `creator.vision_models`         | Photos, no EXIF                           | Training copy kept until revoked or erased, then deleted; reviewed every 2 years                 |
    | `creator.vision_models`         | Cat details, description, Box Annotations | Same as its photo                                                                                |
-   | `creator.vision_models`         | General location, approximate time        | Same as its photo                                                                                |
+   | `creator.vision_models`         | Location grid cell, approximate time      | Same as its photo                                                                                |
    | `creator.vision_models`         | Trained models                            | Not retrained; no period                                                                         |
    | `partner.population_prediction` | Exact location (and time, if added)       | Groups keep points 2 years, then aggregate; delete within 30 days on revocation or agreement end |
    | Agreement term                  | —                                         | 2 years, renewable after review                                                                  |
@@ -335,5 +337,7 @@ What project docs already say, checked 2026-11-29:
 - CJEU C-673/17 (Planet49): pre-ticked boxes are not consent.
 - EDPB Guidelines 05/2020 on consent: granularity, no bundling, no consent walls.
 - Apple App Review Guideline 5.1.1: features must not depend on optional data.
+- Bennett et al., 2021: 100 m² spacing for feral cats in residential areas. Cited by the owner; full reference to add.
+- Google Play Data safety: approximate location is an area of 3 km² or more.
 - Sticky policies: Pearson & Casassa-Mont, "Sticky Policies", IEEE Computer 44(9), 2011.
 - Project: [ADR-0008](../../adr/0008-firestore-for-organizations.md), [ADR-0009](../../adr/0009-firestore-consent-records.md), [consent timing](../../references/consent-timing-best-practices.md).
