@@ -63,7 +63,7 @@ _Avoid_: photo metadata (as a synonym for Submission location)
 ### Sighting & time
 
 **Submission time**:
-The single date/time for a Submission, shared by all its photos — time counterpart of Submission location. Default `'device'` (submission moment trusted, no capture timestamp recorded). Falls back to Manual time when that trust fails (Library pick without EXIF timestamp).
+Each photo's own time, recorded in `metadata.json` `photo_times` (ADR-0003, 2026-11-24 amendment). Source order: camera shutter (`capture`) → the photo's EXIF `DateTime` (`exif`) → Manual time (`manual`) → `unknown`. Never another photo's time; never the submit moment. Draft-level `time_type` remains for the warning icon and history.
 _Avoid_: timestamp, date taken (for the app-level value)
 
 **Manual time**:
