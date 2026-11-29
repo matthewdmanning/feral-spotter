@@ -87,7 +87,7 @@ type DataClass =
   | 'contact'
 ```
 
-Approximate time classes are derived at copy time. The exact time never enters the copy.
+Approximate time classes are derived at copy time from photo time, never the submit moment. Each photo's time is in `metadata.json` `photo_times` (ADR-0003, 2026-11-24 amendment). Source order: camera shutter, then EXIF, then the user's manual time. A photo with `time_source: 'unknown'` copies no time. The exact time never enters the copy.
 
 Validator, run at publish and at function start:
 
@@ -119,7 +119,7 @@ Decided by the owner, 2026-11-29. Only these tags for now.
   - Each training run copies only the classes that model needs.
   - Revocation: the downgrade job deletes the Sighting's training copies. No later run uses it.
   - Models already trained are not retrained. They stay in use. Copy states this limit.
-- `partner.population_prediction`: one agreement, signed by each vetted group (`signatories`). Vetting happens outside the app and is described in the agreement. The tag records consent only. Population models take approximate time of day (`time.hour`). Owner decision, 2026-11-29. The hour comes from Submission time. With `time_type` `'device'` it is the submit moment, not a capture time.
+- `partner.population_prediction`: one agreement, signed by each vetted group (`signatories`). Vetting happens outside the app and is described in the agreement. The tag records consent only. Population models take approximate time of day (`time.hour`). Owner decision, 2026-11-29. The hour comes from photo time (above).
 - The agreements for `creator.vision_models` (re-identification included) and `partner.population_prediction` do not apply to community sharing: organization sharing, shared pins and their interactions. Community sharing keeps its own per-Sighting consent. Owner decision, 2026-11-29.
 
 ### Release gate
@@ -300,6 +300,7 @@ Emulator:
 - Revoking `creator.vision_models` deletes its training copies and no other copy.
 - A re-identification training copy holds the exact location and a date, never the exact time.
 - A population copy holds the date and hour, never minutes.
+- Copied time comes from `photo_times`, never the submit moment. An `unknown` photo copies no time.
 - A grant recorded after upload does not mark that Submission, unless earlier Sightings are included.
 
 Flow (Jest, app): every checkbox starts unticked; declining all still reaches Home; a Settings revoke sends one choice.
