@@ -37,10 +37,10 @@ import { onCall, onRequest } from 'firebase-functions/v2/https'
 import {
   createErasurePorts,
   createPostHogEraser,
-  createSightingDeletionPorts,
+  createUserDataDeletionPorts,
 } from './erasure/adapters'
 import { handleDeleteAccount } from './erasure/deleteAccount'
-import { handleDeleteSightings } from './erasure/deleteSightings'
+import { handleDeleteUserData } from './erasure/deleteUserData'
 import { handleConsentRecords } from './consent/consentRecords'
 import { firestoreConsentDb } from './consent/firestoreConsentDb'
 import { backupSubmission } from './backups/submissionBackup'
@@ -359,14 +359,25 @@ export const deleteAccount = onCall(
     ),
 )
 
-// #537: delete the caller's Submissions and their backups, and keep the
-// account. Needs no secrets: only the Storage buckets. Called by Settings →
-// Delete My Sightings (src/workflows/sighting-deletion/).
-export const deleteSightings = onCall((request) =>
-  handleDeleteSightings(
-    request,
-    createSightingDeletionPorts(BUCKET_NAME, BACKUP_BUCKET.value()),
-  ),
+// #537: delete the caller's Submissions, their backups and their PostHog
+// person, and keep the account. Shares deleteAccount's PostHog parameters
+// and secret. Called by Settings → Delete My Data
+// (src/workflows/user-data-deletion/).
+export const deleteUserData = onCall(
+  { secrets: [POSTHOG_PERSONAL_API_KEY] },
+  (request) =>
+    handleDeleteUserData(
+      request,
+      createUserDataDeletionPorts({
+        analytics: createPostHogEraser({
+          host: POSTHOG_HOST.value(),
+          projectId: POSTHOG_PROJECT_ID.value(),
+          personalApiKey: POSTHOG_PERSONAL_API_KEY.value(),
+        }),
+        bucket: BUCKET_NAME,
+        backupBucket: BACKUP_BUCKET.value(),
+      }),
+    ),
 )
 
 // ADR-0009: proof of each consent choice, and the account's current choices

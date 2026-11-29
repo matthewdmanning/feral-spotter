@@ -1,6 +1,6 @@
 import {
+  FieldValue,
   getFirestore,
-  Timestamp,
   type DocumentSnapshot,
 } from 'firebase-admin/firestore'
 import { getStorage } from 'firebase-admin/storage'
@@ -21,26 +21,20 @@ const account = (uid: string) =>
   getFirestore().collection('submissionBackupAccounts').doc(uidKey(uid))
 
 /**
- * No backup once the account is erasing, or for a Submission object created
- * before its owner's Sighting deletion. An object without a creation time
- * counts as created before.
+ * No backup once the account is erasing, or for a Submission whose owner
+ * deleted their data (#537): its ID is in `deletedSubmissions`. Any other
+ * Submission, including a new one, is still backed up.
  */
-function backupStopped(
-  owner: DocumentSnapshot,
-  timeCreated: string | Date | undefined,
-): boolean {
+function backupStopped(owner: DocumentSnapshot, submissionId: string): boolean {
   if (owner.get('erasing') === true) return true
-  const purgedBefore = owner.get('purgedBefore') as Timestamp | undefined
-  if (!purgedBefore) return false
-  const created = timeCreated ? new Date(timeCreated).getTime() : NaN
-  return !(created >= purgedBefore.toMillis())
+  const deleted = owner.get('deletedSubmissions') as string[] | undefined
+  return deleted?.includes(submissionId) === true
 }
 
 export async function backupSubmission(
   sourceBucket: string,
   backupBucket: string,
-  data: Pick<StorageObjectData, 'name' | 'generation' | 'size'> &
-    Partial<Pick<StorageObjectData, 'timeCreated'>>,
+  data: Pick<StorageObjectData, 'name' | 'generation' | 'size'>,
 ): Promise<void> {
   const object = parseSubmissionObject(data.name)
   if (
@@ -62,7 +56,7 @@ export async function backupSubmission(
   const generation = String(data.generation)
   const imagePath = `${prefix}${generation}.jpg`
   const image = destination.file(imagePath)
-  if (backupStopped(await owner.get(), data.timeCreated)) {
+  if (backupStopped(await owner.get(), object.submissionId)) {
     await image.delete({ ignoreNotFound: true })
     return
   }
@@ -120,7 +114,7 @@ export async function backupSubmission(
   const hasImage = jpeg != null || (await image.exists())[0]
 
   const keep = await db.runTransaction(async (transaction) => {
-    if (backupStopped(await transaction.get(owner), data.timeCreated))
+    if (backupStopped(await transaction.get(owner), object.submissionId))
       return false
     const saved = await transaction.get(document)
     const previous = saved.get('sourceGeneration') as string | undefined
@@ -163,20 +157,24 @@ export async function eraseSubmissionBackups(
 }
 
 /**
- * Sighting deletion (#537): delete the backups of every Submission created
- * before `before`. The account stays, so later Submissions are still backed
- * up; a late event for an earlier one is dropped (`backupStopped`).
+ * Data deletion (#537): delete the backups of every Submission the account
+ * has. The account stays, so a Submission with any other ID is still backed
+ * up. The IDs are written first: a late event for one of them is then
+ * dropped (`backupStopped`), and one that raced past the check is deleted
+ * with the rest.
  */
 export async function purgeSubmissionBackups(
   bucketName: string,
   uid: string,
-  before: Date,
+  submissionIds: string[],
 ): Promise<void> {
-  // Merge: an account erasure's marker must survive.
-  await account(uid).set(
-    { purgedBefore: Timestamp.fromDate(before) },
-    { merge: true },
-  )
+  // Merge: an account erasure's marker must survive. arrayUnion: a retry or
+  // a second deletion adds to the fence.
+  if (submissionIds.length > 0)
+    await account(uid).set(
+      { deletedSubmissions: FieldValue.arrayUnion(...submissionIds) },
+      { merge: true },
+    )
   await deleteBackupData(bucketName, uid)
 }
 

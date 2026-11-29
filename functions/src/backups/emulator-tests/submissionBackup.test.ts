@@ -123,8 +123,8 @@ it('backs up one crop and the full payload, replaces a prior generation, and fen
   expect((await primary.file(metadataPath).exists())[0]).toBe(true)
 })
 
-it('purges earlier backups on Sighting deletion and keeps backing up later Submissions', async () => {
-  // #537: the account stays, so backups of later Submissions must go on.
+it('purges fenced backups on data deletion and keeps backing up other Submissions', async () => {
+  // #537: the account stays, so backups of Submissions outside the fence go on.
   const keptUid = `${uid}-kept`
   const keptPrefix = `submissions/${keptUid}/`
   const keptBackups = `submission-backups/${uidKey(keptUid)}/`
@@ -146,7 +146,6 @@ it('purges earlier backups on Sighting deletion and keeps backing up later Submi
       name,
       generation: Number(info.generation),
       size: Buffer.byteLength(json),
-      timeCreated: String(info.timeCreated),
     }
   }
   const record = (submissionId: string) =>
@@ -157,27 +156,35 @@ it('purges earlier backups on Sighting deletion and keeps backing up later Submi
     await backupSubmission(primaryBucket, backupBucket, earlier)
     expect((await record('earlier').get()).exists).toBe(true)
 
-    await purgeSubmissionBackups(
-      backupBucket,
-      keptUid,
-      new Date(Date.parse(earlier.timeCreated) + 1),
-    )
+    await purgeSubmissionBackups(backupBucket, keptUid, ['earlier', 'inflight'])
     expect((await record('earlier').get()).exists).toBe(false)
-    // A late event for the earlier Submission does not bring it back.
+    // A late event for the fenced Submission does not bring it back, even
+    // for an ID that had no backup yet.
     await backupSubmission(primaryBucket, backupBucket, earlier)
     expect((await record('earlier').get()).exists).toBe(false)
-    // Without a creation time, an event counts as earlier.
-    const { timeCreated: _unused, ...untimed } = earlier
-    await backupSubmission(primaryBucket, backupBucket, untimed)
-    expect((await record('earlier').get()).exists).toBe(false)
+    const inflight = await put('inflight')
+    await backupSubmission(primaryBucket, backupBucket, inflight)
+    expect((await record('inflight').get()).exists).toBe(false)
 
+    // A Submission outside the fence is still backed up.
     const later = await put('later')
     await backupSubmission(primaryBucket, backupBucket, later)
     expect((await record('later').get()).data()).toMatchObject({
       metadataJson: json,
     })
 
-    // Account erasure still wins over an earlier purge.
+    // A second deletion adds to the fence and keeps the first's IDs.
+    await purgeSubmissionBackups(backupBucket, keptUid, ['later'])
+    expect((await record('later').get()).exists).toBe(false)
+    expect((await owner.get()).get('deletedSubmissions').sort()).toEqual([
+      'earlier',
+      'inflight',
+      'later',
+    ])
+    await backupSubmission(primaryBucket, backupBucket, earlier)
+    expect((await record('earlier').get()).exists).toBe(false)
+
+    // Account erasure still wins over a purge.
     await eraseSubmissionBackups(backupBucket, keptUid)
     expect((await owner.get()).data()).toEqual({ erasing: true })
   } finally {

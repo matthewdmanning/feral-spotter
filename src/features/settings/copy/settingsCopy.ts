@@ -23,24 +23,26 @@ export const settingsCopy = {
   deleteAccount: 'Delete Account',
 
   yourData: 'Your Data',
-  deleteSightings: 'Delete My Sightings',
+  deleteMyData: 'Delete My Data',
 } as const
 
-/** The Sighting deletion guard (#537). */
-export const sightingDeletionCopy = {
-  warningTitle: 'Delete your Sightings?',
+/** The Delete My Data guard (#537). */
+export const userDataDeletionCopy = {
+  warningTitle: 'Delete your data?',
   warningBody:
-    'All your Sightings and their photos will be deleted from the research database. Your account stays. Photos saved on this device stay, and so does a draft that is not sent.',
+    'All your Sightings and their photos will be deleted: those sent, those being sent, and your current draft. The analytics data collected about you will be deleted too. Your account, email updates choice and organization memberships stay, and so do photos saved on this device. If analytics is on, new analytics data is collected after the deletion.',
   pastUseBody:
     'Deletion stops further use of the data it erases. It does not recall data already exported, analyzed or used to train models.',
-  confirm: 'Delete My Sightings',
+  confirm: 'Delete My Data',
   passwordTitle: 'Confirm your password',
-  deletingTitle: 'Deleting your Sightings',
-  deletedTitle: 'Sightings deleted',
-  deletedMessage: 'Your Sightings have been deleted.',
-  failedTitle: 'Could not delete Sightings',
+  deletingTitle: 'Deleting your data',
+  deletedTitle: 'Data deleted',
+  deletedMessage: 'Your Sightings and analytics data have been deleted.',
+  cleanupPendingMessage:
+    'Your data was deleted from our servers. Some of it is still on this device. Try Delete My Data again after any sending has finished.',
+  failedTitle: 'Could not delete data',
   wrongPasswordMessage: 'That password is not correct.',
-  recentSignInMessage: 'Sign in again, then delete your Sightings.',
+  recentSignInMessage: 'Sign in again, then delete your data.',
   sendRunningMessage:
     'A Sighting is being sent. Try again after it has finished.',
   unconfirmedMessage:

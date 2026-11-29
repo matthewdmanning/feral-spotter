@@ -3,7 +3,7 @@
  * deployment parameters, never from literals here.
  */
 
-import { retireUploadIdentity } from '../uploads/adapters'
+import { fenceSubmissions, retireUploadIdentity } from '../uploads/adapters'
 import { getAuth } from 'firebase-admin/auth'
 import { getStorage } from 'firebase-admin/storage'
 import { eraseOrganizationData } from '../organizations/store'
@@ -13,7 +13,7 @@ import {
   eraseSubmissionBackups,
   purgeSubmissionBackups,
 } from '../backups/submissionBackup'
-import type { SightingDeletionPorts } from './deleteSightings'
+import type { UserDataDeletionPorts } from './deleteUserData'
 import { retireConsentRecords } from '../consent/consentRecords'
 import { firestoreConsentDb } from '../consent/firestoreConsentDb'
 import type { EmailListProvider } from '../email/EmailListProvider'
@@ -81,17 +81,26 @@ export function createStorageSubmissionStore(
   }
 }
 
-/** Ports for `deleteSightings` (#537): the Storage deletes, account kept. */
-export function createSightingDeletionPorts(
-  bucket: string,
-  backupBucket?: string,
-): SightingDeletionPorts {
+/**
+ * Ports for `deleteUserData` (#537): the Storage deletes and the analytics
+ * person, account kept. The analytics service comes from the caller, as in
+ * `createErasurePorts`.
+ */
+export function createUserDataDeletionPorts(config: {
+  analytics: AnalyticsEraser
+  bucket: string
+  backupBucket?: string
+}): UserDataDeletionPorts {
+  const { analytics, bucket, backupBucket } = config
   return {
+    fenceSubmissions: (uid) => fenceSubmissions(bucket, uid),
+    purgeUserSubmissionBackups: async (uid, submissionIds) => {
+      if (backupBucket)
+        await purgeSubmissionBackups(backupBucket, uid, submissionIds)
+    },
     deleteUserSubmissions:
       createStorageSubmissionStore(bucket).deleteUserSubmissions,
-    purgeUserSubmissionBackups: async (uid, before) => {
-      if (backupBucket) await purgeSubmissionBackups(backupBucket, uid, before)
-    },
+    analytics,
   }
 }
 

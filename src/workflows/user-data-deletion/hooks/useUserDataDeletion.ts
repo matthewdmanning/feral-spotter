@@ -1,8 +1,8 @@
 /**
- * workflows/sighting-deletion/hooks/useSightingDeletion.ts
- * The Sighting deletion guard's steps (#537): a warning, re-authentication,
- * the server erasure of the Sightings, then the device forgetting them. The
- * account stays.
+ * workflows/user-data-deletion/hooks/useUserDataDeletion.ts
+ * The Delete My Data guard's steps (#537): a warning, re-authentication,
+ * the server erasure of the Sightings and analytics data, then the device
+ * forgetting them. The account stays.
  */
 
 import { useQueryClient } from '@tanstack/react-query'
@@ -12,24 +12,32 @@ import {
   isSignInCancelled,
   isWrongPasswordError,
 } from '@/src/features/auth/lib/reauthErrors'
-import { isDraftBusy } from '@/src/features/draft-submission/lib/draft'
-import { sightingDeletionCopy } from '@/src/features/settings/copy/settingsCopy'
+import {
+  discardDraft,
+  isDraftBusy,
+} from '@/src/features/draft-submission/lib/draft'
+import { userDataDeletionCopy } from '@/src/features/settings/copy/settingsCopy'
 import { reportError } from '@/src/shared/analytics/analytics'
+import {
+  closePostHogClient,
+  forgetPostHogDevice,
+  resumePostHogClient,
+} from '@/src/shared/analytics/posthogClient'
 import { authCopy } from '@/src/shared/config/text'
 import { showError, showSuccess } from '@/src/shared/hooks/useUIStore'
-import { deleteSentSubmissionCaches } from '@/src/shared/lib/submissionCache'
+import { deleteSubmissionCachesOf } from '@/src/shared/lib/submissionCache'
 import {
   AmbiguousDeletionError,
   RecentSignInRequiredError,
-  deleteSightingsOnServer,
-} from '@/src/workflows/sighting-deletion/lib/sightingDeletion'
+  deleteUserDataOnServer,
+} from '@/src/workflows/user-data-deletion/lib/userDataDeletion'
 
-export type SightingDeletionStep =
+export type UserDataDeletionStep =
   'closed' | 'warning' | 'password' | 'deleting'
 
-export function useSightingDeletion() {
+export function useUserDataDeletion() {
   const queryClient = useQueryClient()
-  const [step, setStep] = useState<SightingDeletionStep>('closed')
+  const [step, setStep] = useState<UserDataDeletionStep>('closed')
   const [password, setPassword] = useState('')
   const running = useRef(false)
   const usesPassword = authProvider.signInMethod() === 'password'
@@ -54,8 +62,8 @@ export function useSightingDeletion() {
       if (isDraftBusy()) {
         close()
         showError(
-          sightingDeletionCopy.failedTitle,
-          sightingDeletionCopy.sendRunningMessage,
+          userDataDeletionCopy.failedTitle,
+          userDataDeletionCopy.sendRunningMessage,
         )
         return
       }
@@ -68,12 +76,15 @@ export function useSightingDeletion() {
             close()
             return
           }
-          await deleteSightingsOnServer(uid)
+          // Sending stops and unsent events are dropped before the request.
+          closePostHogClient()
+          await deleteUserDataOnServer(uid)
         } catch (error) {
           if (authProvider.getCurrentUser()?.uid !== uid) {
             close()
             return
           }
+          resumePostHogClient(uid)
           if (isSignInCancelled(error)) {
             close()
             return
@@ -83,8 +94,8 @@ export function useSightingDeletion() {
             setPassword('')
             setStep('password')
             showError(
-              sightingDeletionCopy.failedTitle,
-              sightingDeletionCopy.wrongPasswordMessage,
+              userDataDeletionCopy.failedTitle,
+              userDataDeletionCopy.wrongPasswordMessage,
             )
             return
           }
@@ -93,33 +104,57 @@ export function useSightingDeletion() {
             // The Sightings may be gone; the list is kept and re-read.
             await queryClient.invalidateQueries()
             showError(
-              sightingDeletionCopy.failedTitle,
-              sightingDeletionCopy.unconfirmedMessage,
+              userDataDeletionCopy.failedTitle,
+              userDataDeletionCopy.unconfirmedMessage,
             )
             return
           }
-          reportError('[sightingDeletion] delete', error)
+          reportError('[userDataDeletion] delete', error)
           showError(
-            sightingDeletionCopy.failedTitle,
+            userDataDeletionCopy.failedTitle,
             error instanceof RecentSignInRequiredError
-              ? sightingDeletionCopy.recentSignInMessage
+              ? userDataDeletionCopy.recentSignInMessage
               : authCopy.retryMessage,
           )
           return
         }
-        // The server erased them; a failed device clear must not read as a
-        // failed deletion, and the list re-reads from storage on focus.
+        // The server erased the data. A failed device clear must not read
+        // as a failed deletion, but the message must say what is left.
+        let cleared = true
+        // A new person starts for a user who has analytics on.
+        forgetPostHogDevice()
+        resumePostHogClient(uid)
         try {
-          await deleteSentSubmissionCaches(uid)
+          if (!(await discardDraft())) {
+            cleared = false
+            reportError(
+              '[userDataDeletion] discard draft',
+              new Error('A send was running; the draft was not discarded'),
+            )
+          }
         } catch (error) {
-          reportError('[sightingDeletion] clear device list', error)
+          cleared = false
+          reportError('[userDataDeletion] discard draft', error)
+        }
+        try {
+          await deleteSubmissionCachesOf(uid)
+        } catch (error) {
+          cleared = false
+          reportError('[userDataDeletion] clear device list', error)
         }
         await queryClient.invalidateQueries()
         close()
-        showSuccess(
-          sightingDeletionCopy.deletedTitle,
-          sightingDeletionCopy.deletedMessage,
-        )
+        if (cleared) {
+          showSuccess(
+            userDataDeletionCopy.deletedTitle,
+            userDataDeletionCopy.deletedMessage,
+          )
+        } else {
+          showError(
+            userDataDeletionCopy.deletedTitle,
+            userDataDeletionCopy.cleanupPendingMessage,
+          )
+        }
       } finally {
         running.current = false
       }
@@ -142,8 +177,8 @@ export function useSightingDeletion() {
       if (!uid) return
       if (isDraftBusy()) {
         showError(
-          sightingDeletionCopy.failedTitle,
-          sightingDeletionCopy.sendRunningMessage,
+          userDataDeletionCopy.failedTitle,
+          userDataDeletionCopy.sendRunningMessage,
         )
         return
       }

@@ -1,18 +1,18 @@
-import { sightingDeletionCopy } from '@/src/features/settings/copy/settingsCopy'
+import { userDataDeletionCopy } from '@/src/features/settings/copy/settingsCopy'
 import { commonCopy } from '@/src/shared/config/text'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
 import { DialogShell } from '@/src/shared/ui/organisms/DialogShell'
-import type { useSightingDeletion } from '@/src/workflows/sighting-deletion/hooks/useSightingDeletion'
+import type { useUserDataDeletion } from '@/src/workflows/user-data-deletion/hooks/useUserDataDeletion'
 import { DeletionIdentityStep } from './DeletionIdentityStep'
 import { styles } from './index.styles'
 
-/** The Sighting deletion guard (#537): one dialog per step of useSightingDeletion. */
-export function SightingDeletionDialogs({
+/** The Delete My Data guard (#537): one dialog per step of useUserDataDeletion. */
+export function UserDataDeletionDialogs({
   deletion,
 }: {
-  deletion: ReturnType<typeof useSightingDeletion>
+  deletion: ReturnType<typeof useUserDataDeletion>
 }) {
   const { step, close } = deletion
   if (step === 'closed') return null
@@ -20,21 +20,21 @@ export function SightingDeletionDialogs({
   if (step === 'warning') {
     return (
       <DialogShell
-        title={sightingDeletionCopy.warningTitle}
+        title={userDataDeletionCopy.warningTitle}
         onRequestClose={close}
       >
         <Text style={styles.dialogBody}>
-          {sightingDeletionCopy.warningBody}
+          {userDataDeletionCopy.warningBody}
         </Text>
         <Text style={styles.dialogBody}>
-          {sightingDeletionCopy.pastUseBody}
+          {userDataDeletionCopy.pastUseBody}
         </Text>
         <ButtonRow>
           <AppButton variant="secondary" onPress={close}>
             {commonCopy.cancel}
           </AppButton>
           <AppButton variant="danger" onPress={deletion.confirmWarning}>
-            {sightingDeletionCopy.confirm}
+            {userDataDeletionCopy.confirm}
           </AppButton>
         </ButtonRow>
       </DialogShell>
@@ -43,9 +43,9 @@ export function SightingDeletionDialogs({
 
   return (
     <DeletionIdentityStep
-      title={sightingDeletionCopy.passwordTitle}
-      busyTitle={sightingDeletionCopy.deletingTitle}
-      actionLabel={sightingDeletionCopy.confirm}
+      title={userDataDeletionCopy.passwordTitle}
+      busyTitle={userDataDeletionCopy.deletingTitle}
+      actionLabel={userDataDeletionCopy.confirm}
       usesPassword={deletion.usesPassword}
       deleting={step === 'deleting'}
       password={deletion.password}

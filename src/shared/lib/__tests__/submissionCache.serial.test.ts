@@ -1,6 +1,8 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import {
   createSubmissionCache,
   deleteSubmissionCache,
+  deleteSubmissionCachesOf,
   getAllSubmissionCaches,
   getSubmissionCache,
   transitionSubmission,
@@ -60,4 +62,24 @@ it.each([
   const written = await transitionSubmission('row-t', to)
   expect(written?.status ?? null).toBe(allowed ? to : null)
   expect((await getSubmissionCache('row-t'))?.status).toBe(allowed ? to : from)
+})
+
+it('Delete My Data clears every row of the uid in any status, its unstamped rows and the current pointer, not another uid', async () => {
+  await createSubmissionCache('mine-sent', meta)
+  await updateSubmissionCache('mine-sent', {
+    status: 'Submitted',
+    user_id: 'me',
+  })
+  await createSubmissionCache('unstamped', meta)
+  await createSubmissionCache('theirs', meta)
+  await updateSubmissionCache('theirs', { status: 'Submitted', user_id: 'you' })
+  await createSubmissionCache('mine-draft', meta)
+  await updateSubmissionCache('mine-draft', { user_id: 'me' })
+
+  await deleteSubmissionCachesOf('me')
+
+  expect((await getAllSubmissionCaches()).map((row) => row.id)).toEqual([
+    'theirs',
+  ])
+  expect(await AsyncStorage.getItem('submission_cache_current')).toBeNull()
 })

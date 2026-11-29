@@ -94,7 +94,8 @@ export class AdmissionError extends Error {
       | 'submission_cap_reached'
       | 'too_many_open_submissions'
       | 'email_verification_required'
-      | 'account_erasing',
+      | 'account_erasing'
+      | 'submission_deleted',
   ) {
     super(reason)
   }
@@ -311,6 +312,11 @@ export interface AdmissionPorts {
     emailVerified?: boolean
   }>
   index: PersonIndex
+  /**
+   * Submission IDs the uid deleted the data of (#537): the fence set by
+   * `deleteUserData`. Admission never grants one again.
+   */
+  deletedSubmissions(uid: string): Promise<readonly string[]>
   readLedger(
     personId: string,
   ): Promise<{ value: PersonLedger; generation: number }>
@@ -352,6 +358,14 @@ export async function handleAdmitPhotoUpload(
     if (email && emailVerified !== true)
       throw new AdmissionError(403, 'email_verification_required')
     const person = await resolvePerson(ports.index, uid, email)
+    // A Submission whose data the user deleted gets no grant, ever (#537).
+    // Checked again after the ledger write, like erasure: a fence that lands
+    // while this admission is in flight still stops its claim.
+    const refuseDeletedSubmission = async () => {
+      if ((await ports.deletedSubmissions(uid)).includes(request.submissionId))
+        throw new AdmissionError(403, 'submission_deleted')
+    }
+    await refuseDeletedSubmission()
     for (let attempt = 0; attempt < LEDGER_WRITE_ATTEMPTS; attempt++) {
       const { value, generation } = await ports.readLedger(person)
       // The reservation cutoff must precede the listing, so an object
@@ -366,6 +380,7 @@ export async function handleAdmitPhotoUpload(
       if (!(await ports.writeLedger(person, next, generation))) continue
       if ((await ports.index.read(uidIndexPath(uid))) === ERASED_ACCOUNT)
         throw new AdmissionError(403, 'account_erasing')
+      await refuseDeletedSubmission()
       await ports.publishGrants(uid, liveGrants(next.grants[uid], now))
       return {
         status: 200,

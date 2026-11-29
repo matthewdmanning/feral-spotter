@@ -152,15 +152,35 @@ export function forgetSignedOutIdentity(): void {
   })
 }
 
-/** Resume collection after an unsuccessful deletion attempt. */
+/**
+ * Resume collection after a deletion attempt, or after Delete My Data (#537)
+ * reset the device identity. AnalyticsBridge identifies once per uid, so a
+ * reset under a live session would leave the identity anonymous and the send
+ * gate (distinct id equals uid) shut. Identify again here; a no-op when the
+ * identity is intact.
+ */
 export function resumePostHogClient(uid: string): void {
+  const posthog = client
   if (
-    client &&
-    useConsentStore.getState().activeUid === uid &&
-    analyticsAllowed()
+    !posthog ||
+    useConsentStore.getState().activeUid !== uid ||
+    !analyticsAllowed()
   ) {
-    void client.optIn()
+    return
   }
+  void (async () => {
+    await posthog.optIn()
+    await posthog.ready()
+    if (
+      posthog.optedOut ||
+      useConsentStore.getState().activeUid !== uid ||
+      !analyticsAllowed()
+    ) {
+      return
+    }
+    registerDeviceProperties(posthog)
+    syncPostHogIdentity(posthog, uid)
+  })()
 }
 
 /** Test seam: opt the client out and forget it. */

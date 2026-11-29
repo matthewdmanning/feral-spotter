@@ -5,22 +5,22 @@ import {
   AmbiguousDeletionError,
   DeletionRefusedError,
   RecentSignInRequiredError,
-  deleteSightingsOnServer,
-} from '@/src/workflows/sighting-deletion/lib/sightingDeletion'
+  deleteUserDataOnServer,
+} from '@/src/workflows/user-data-deletion/lib/userDataDeletion'
 
 /**
- * The app's call to `deleteSightings` (#537). Catches: a request that names
+ * The app's call to `deleteUserData` (#537). Catches: a request that names
  * an account or path (the server reads the uid from the token); a stale
  * sign-in shown as a plain failure instead of asking to confirm again; a
  * lost answer treated as "nothing deleted"; a request sent for another
  * account after a sign-out or switch mid-call.
  */
 
-const URL = 'https://functions.example.com/deleteSightings'
+const URL = 'https://functions.example.com/deleteUserData'
 
 jest.mock('@/src/shared/config/constants', () => ({
   ...jest.requireActual('@/src/shared/config/constants'),
-  DELETE_SIGHTINGS_URL: 'https://functions.example.com/deleteSightings',
+  DELETE_USER_DATA_URL: 'https://functions.example.com/deleteUserData',
 }))
 
 let requests: { authorization: string | null; body: unknown }[]
@@ -51,7 +51,7 @@ it('sends an empty request with the refreshed token and resolves on success', as
   const token = jest.spyOn(authProvider, 'getToken')
   answer(() => HttpResponse.json({ result: { deleted: true } }))
 
-  await expect(deleteSightingsOnServer(uid)).resolves.toBeUndefined()
+  await expect(deleteUserDataOnServer(uid)).resolves.toBeUndefined()
 
   expect(token).toHaveBeenCalledWith(true)
   expect(requests).toEqual([
@@ -86,12 +86,12 @@ it.each([
   ['a lost connection', () => HttpResponse.error(), AmbiguousDeletionError],
 ])('maps %s to its error', async (_label, respond, expected) => {
   answer(respond)
-  await expect(deleteSightingsOnServer(uid)).rejects.toBeInstanceOf(expected)
+  await expect(deleteUserDataOnServer(uid)).rejects.toBeInstanceOf(expected)
 })
 
 it('sends nothing when the signed-in account is not the one asked about', async () => {
   answer(() => HttpResponse.json({ result: { deleted: true } }))
-  await expect(deleteSightingsOnServer('another-uid')).rejects.toThrow(
+  await expect(deleteUserDataOnServer('another-uid')).rejects.toThrow(
     'ACCOUNT_CHANGED',
   )
   expect(requests).toEqual([])
@@ -103,6 +103,6 @@ it('sends nothing when the session ends during the token refresh', async () => {
     await authProvider.signOut()
     return 'different-session-token'
   })
-  await expect(deleteSightingsOnServer(uid)).rejects.toThrow('ACCOUNT_CHANGED')
+  await expect(deleteUserDataOnServer(uid)).rejects.toThrow('ACCOUNT_CHANGED')
   expect(requests).toEqual([])
 })

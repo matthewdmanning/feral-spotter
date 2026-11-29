@@ -138,12 +138,12 @@ export const DELETE_ACCOUNT_URL: string | undefined =
   process.env.EXPO_PUBLIC_DELETE_ACCOUNT_URL || undefined
 
 /**
- * URL of the `deleteSightings` callable Cloud Function (#537). Unset hides
- * Delete My Sightings in Settings. Kept in env: it embeds the Firebase
+ * URL of the `deleteUserData` callable Cloud Function (#537). Unset hides
+ * Delete My Data in Settings. Kept in env: it embeds the Firebase
  * project id.
  */
-export const DELETE_SIGHTINGS_URL: string | undefined =
-  process.env.EXPO_PUBLIC_DELETE_SIGHTINGS_URL || undefined
+export const DELETE_USER_DATA_URL: string | undefined =
+  process.env.EXPO_PUBLIC_DELETE_USER_DATA_URL || undefined
 
 /** Autosave debounce for text inputs (ms). */
 export const AUTOSAVE_TEXT_MS = 800

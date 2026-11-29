@@ -12,7 +12,7 @@ src/
 ├── workflows/     # app-level coordination across features
 │   ├── photo-entry/        # camera/library entrypoints and source selection
 │   ├── account-deletion/   # deletion guard, server erasure call, device wipe
-│   └── sighting-deletion/  # Delete My Sightings: guard steps, server call (#537)
+│   └── user-data-deletion/  # Delete My Data: guard steps, server call (#537)
 ├── features/
 │   ├── auth/              # sign-in, Registration, auth providers, entry gate, Consent records
 │   ├── permissions/       # onboarding, consent, photo, location, email opt-in

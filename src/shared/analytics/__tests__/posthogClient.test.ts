@@ -1,13 +1,17 @@
 import { waitFor } from '@testing-library/react-native'
 import { http, HttpResponse } from 'msw'
 import type { PostHog } from 'posthog-react-native'
+import * as analytics from '@/src/shared/analytics/analytics'
+import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { server } from '@/src/test-utils/mswServer'
 import {
   POSTHOG_OPTIONS,
   closePostHogClient,
+  forgetPostHogDevice,
   forgetSignedOutIdentity,
   openPostHogClient,
   resetPostHogClient,
+  resumePostHogClient,
   screenNameFromSegments,
   syncPostHogIdentity,
 } from '@/src/shared/analytics/posthogClient'
@@ -165,6 +169,23 @@ it('sign-out leaves no account identity in SDK storage and stays off', async () 
 
   expect(posthog.getDistinctId()).not.toBe('user-a')
   expect(posthog.optedOut).toBe(true)
+})
+
+it('Delete My Data: forget then resume leaves the user identified and opted in', async () => {
+  jest.spyOn(analytics, 'analyticsAllowed').mockReturnValue(true)
+  useConsentStore.setState({ activeUid: 'user-a' })
+  const posthog = open()
+  await posthog.ready()
+  syncPostHogIdentity(posthog, 'user-a')
+
+  forgetPostHogDevice()
+  expect(posthog.optedOut).toBe(true)
+  expect(posthog.getDistinctId()).not.toBe('user-a')
+  resumePostHogClient('user-a')
+
+  await waitFor(() => expect(posthog.getDistinctId()).toBe('user-a'))
+  expect(posthog.optedOut).toBe(false)
+  useConsentStore.setState({ activeUid: null })
 })
 
 describe('syncPostHogIdentity', () => {

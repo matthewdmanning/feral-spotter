@@ -8,6 +8,7 @@ import {
 import SettingsScreen from '@/src/features/settings/screens/settings'
 import { authProvider } from '@/src/features/auth/lib'
 import * as draft from '@/src/features/draft-submission/lib/draft'
+import * as posthogClient from '@/src/shared/analytics/posthogClient'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import {
   createSubmissionCache,
@@ -19,31 +20,33 @@ import {
   AmbiguousDeletionError,
   DeletionRefusedError,
   RecentSignInRequiredError,
-  deleteSightingsOnServer,
-} from '@/src/workflows/sighting-deletion/lib/sightingDeletion'
+  deleteUserDataOnServer,
+} from '@/src/workflows/user-data-deletion/lib/userDataDeletion'
 
 /**
- * Flow: delete my Sightings from Settings (#537)
- * A signed-in user opens Settings and deletes all their Sightings but keeps
- * the account. They confirm their identity (a password, or the provider's
- * own sheet), the server erases the Sightings, and the device forgets the
- * sent ones. Why it matters: a cancelled, refused or unconfirmed deletion
- * must leave the list as it was, an unsent draft must always survive, and
- * the account must never be touched.
+ * Flow: Delete My Data from Settings (#537)
+ * A signed-in user opens Settings and deletes their data but keeps the
+ * account. They confirm their identity (a password, or the provider's own
+ * sheet), the server erases the Sightings and analytics data, and the device
+ * forgets its draft and Submission rows. Why it matters: a cancelled,
+ * refused or unconfirmed deletion must leave the list as it was and restart
+ * analytics, another account's rows must survive, and the account must never
+ * be touched.
  *
  * States:
- * - Settings: the "Your Data" card shows Delete My Sightings; hidden when
+ * - Settings: the "Your Data" card shows Delete My Data; hidden when
  *   the feature has no URL or nobody is signed in.
- * - Warning: "Delete your Sightings?"; account, device photos and unsent
- *   draft stay; deletion does not recall data already used.
+ * - Warning: "Delete your data?"; account and device photos stay;
+ *   deletion does not recall data already used.
  * - Password: "Confirm your password"; provider accounts skip it.
  * - Deleting: busy; cannot be dismissed.
- * - Deleted: "Sightings deleted"; the sent Sightings are gone from the
- *   device list; still signed in; the draft stays.
- * - Blocked: a send is running; "Could not delete Sightings", retry later.
- * - Failed / unconfirmed / sign in again: "Could not delete Sightings";
- *   the list is unchanged.
- * Events: tap Delete My Sightings, Cancel, confirm, type the password,
+ * - Deleted: "Data deleted"; the draft and the user's rows are gone from
+ *   the device; still signed in; analytics starts fresh. If the draft could
+ *   not be discarded, the message says data is still on the device.
+ * - Blocked: a send is running; "Could not delete data", retry later.
+ * - Failed / unconfirmed / sign in again: "Could not delete data";
+ *   the list is unchanged; analytics resumes.
+ * Events: tap Delete My Data, Cancel, confirm, type the password,
  * provider sheet failure, server success, refusal, lost answer, stale
  * sign-in.
  */
@@ -51,24 +54,30 @@ import {
 let mockUrl: string | undefined
 jest.mock('@/src/shared/config/constants', () => {
   const actual = jest.requireActual('@/src/shared/config/constants')
-  return Object.defineProperty({ ...actual }, 'DELETE_SIGHTINGS_URL', {
+  return Object.defineProperty({ ...actual }, 'DELETE_USER_DATA_URL', {
     get: () => mockUrl,
     enumerable: true,
   })
 })
 
-jest.mock('@/src/workflows/sighting-deletion/lib/sightingDeletion', () => ({
-  deleteSightingsOnServer: jest.fn(),
+jest.mock('@/src/workflows/user-data-deletion/lib/userDataDeletion', () => ({
+  deleteUserDataOnServer: jest.fn(),
   RecentSignInRequiredError: class extends Error {},
   DeletionRefusedError: class extends Error {},
   AmbiguousDeletionError: class extends Error {},
+}))
+
+jest.mock('@/src/shared/analytics/posthogClient', () => ({
+  closePostHogClient: jest.fn(),
+  forgetPostHogDevice: jest.fn(),
+  resumePostHogClient: jest.fn(),
 }))
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn(), replace: jest.fn() },
 }))
 
-const deleteOnServer = jest.mocked(deleteSightingsOnServer)
+const deleteOnServer = jest.mocked(deleteUserDataOnServer)
 
 async function seedRows() {
   const uid = authProvider.getCurrentUser()!.uid
@@ -77,24 +86,31 @@ async function seedRows() {
     time_method: 'device',
   })
   await updateSubmissionCache('sent', { status: 'Submitted', user_id: uid })
+  await createSubmissionCache('other', {
+    location_method: 'device',
+    time_method: 'device',
+  })
+  await updateSubmissionCache('other', {
+    status: 'Submitted',
+    user_id: 'someone-else',
+  })
   await createSubmissionCache('draft', {
     location_method: 'device',
     time_method: 'device',
   })
+  await updateSubmissionCache('draft', { user_id: uid })
 }
 
 const rowIds = async () => (await getAllSubmissionCaches()).map((r) => r.id)
 
 async function openWarning() {
   await render(<SettingsScreen />, { wrapper: queryWrapper().wrapper })
-  await userEvent.press(
-    screen.getByRole('button', { name: 'Delete My Sightings' }),
-  )
+  await userEvent.press(screen.getByRole('button', { name: 'Delete My Data' }))
 }
 
 const pressConfirm = () =>
   userEvent.press(
-    screen.getAllByRole('button', { name: 'Delete My Sightings' }).at(-1)!,
+    screen.getAllByRole('button', { name: 'Delete My Data' }).at(-1)!,
   )
 
 async function confirmWithPassword() {
@@ -106,7 +122,7 @@ async function confirmWithPassword() {
 const dialog = () => useUIStore.getState().dialog
 
 beforeEach(async () => {
-  mockUrl = 'https://functions.example.com/deleteSightings'
+  mockUrl = 'https://functions.example.com/deleteUserData'
   deleteOnServer.mockReset().mockResolvedValue(undefined)
   await AsyncStorage.clear()
   await authProvider.signInWithEmail('me@example.com', 'secret')
@@ -132,32 +148,72 @@ it('hides the card when nobody is signed in', async () => {
 
 it('Cancel on either step deletes nothing', async () => {
   await openWarning()
-  expect(screen.getByText('Delete your Sightings?')).toBeOnTheScreen()
+  expect(screen.getByText('Delete your data?')).toBeOnTheScreen()
   await userEvent.press(screen.getByRole('button', { name: 'Cancel' }))
-  expect(screen.queryByText('Delete your Sightings?')).toBeNull()
+  expect(screen.queryByText('Delete your data?')).toBeNull()
 
-  await userEvent.press(
-    screen.getByRole('button', { name: 'Delete My Sightings' }),
-  )
+  await userEvent.press(screen.getByRole('button', { name: 'Delete My Data' }))
   await pressConfirm()
   await userEvent.press(screen.getByRole('button', { name: 'Cancel' }))
 
   expect(screen.queryByLabelText('Password')).toBeNull()
   expect(deleteOnServer).not.toHaveBeenCalled()
-  expect(await rowIds()).toEqual(expect.arrayContaining(['sent', 'draft']))
+  expect(await rowIds()).toEqual(
+    expect.arrayContaining(['sent', 'other', 'draft']),
+  )
 })
 
-it('a password account deletes its Sightings, keeps the draft and the account', async () => {
+it('a password account deletes its data from the device, keeps other accounts and the account', async () => {
   await openWarning()
   await confirmWithPassword()
 
-  await waitFor(() => expect(dialog()?.title).toBe('Sightings deleted'))
+  await waitFor(() => expect(dialog()?.title).toBe('Data deleted'))
   expect(deleteOnServer).toHaveBeenCalledWith(
     authProvider.getCurrentUser()!.uid,
   )
-  expect(await rowIds()).toEqual(['draft'])
+  expect(await rowIds()).toEqual(['other'])
+  expect(await AsyncStorage.getItem('submission_cache_current')).toBeNull()
   expect(authProvider.getCurrentUser()).not.toBeNull()
   expect(screen.queryByLabelText('Password')).toBeNull()
+})
+
+it('analytics stops before the request and starts fresh after success', async () => {
+  await openWarning()
+  await confirmWithPassword()
+
+  await waitFor(() => expect(dialog()?.title).toBe('Data deleted'))
+  const uid = authProvider.getCurrentUser()!.uid
+  expect(
+    jest.mocked(posthogClient.closePostHogClient).mock.invocationCallOrder[0],
+  ).toBeLessThan(deleteOnServer.mock.invocationCallOrder[0])
+  expect(posthogClient.forgetPostHogDevice).toHaveBeenCalledTimes(1)
+  expect(posthogClient.resumePostHogClient).toHaveBeenCalledTimes(1)
+  expect(posthogClient.resumePostHogClient).toHaveBeenCalledWith(uid)
+})
+
+it('analytics resumes when the deletion fails', async () => {
+  deleteOnServer.mockRejectedValue(new DeletionRefusedError('no'))
+  await openWarning()
+  await confirmWithPassword()
+
+  await waitFor(() => expect(dialog()?.title).toBe('Could not delete data'))
+  expect(posthogClient.closePostHogClient).toHaveBeenCalled()
+  expect(posthogClient.resumePostHogClient).toHaveBeenCalledWith(
+    authProvider.getCurrentUser()!.uid,
+  )
+  expect(posthogClient.forgetPostHogDevice).not.toHaveBeenCalled()
+})
+
+it('a draft that cannot be discarded says some data is still on the device', async () => {
+  jest.spyOn(draft, 'discardDraft').mockResolvedValue(false)
+  await openWarning()
+  await confirmWithPassword()
+
+  await waitFor(() => expect(dialog()?.title).toBe('Data deleted'))
+  expect(dialog()?.message).toBe(
+    'Your data was deleted from our servers. Some of it is still on this device. Try Delete My Data again after any sending has finished.',
+  )
+  expect(await rowIds()).toEqual(['other'])
 })
 
 it('a provider account re-signs through the provider and never sees the password step', async () => {
@@ -166,10 +222,10 @@ it('a provider account re-signs through the provider and never sees the password
   await openWarning()
   await pressConfirm()
 
-  await waitFor(() => expect(dialog()?.title).toBe('Sightings deleted'))
+  await waitFor(() => expect(dialog()?.title).toBe('Data deleted'))
   expect(reauth).toHaveBeenCalled()
   expect(screen.queryByLabelText('Password')).toBeNull()
-  expect(await rowIds()).toEqual(['draft'])
+  expect(await rowIds()).toEqual(['other'])
 })
 
 it('a provider failure never opens the password step and deletes nothing', async () => {
@@ -182,12 +238,12 @@ it('a provider failure never opens the password step and deletes nothing', async
   await openWarning()
   await pressConfirm()
 
-  await waitFor(() =>
-    expect(dialog()?.title).toBe('Could not delete Sightings'),
-  )
+  await waitFor(() => expect(dialog()?.title).toBe('Could not delete data'))
   expect(screen.queryByLabelText('Password')).toBeNull()
   expect(deleteOnServer).not.toHaveBeenCalled()
-  expect(await rowIds()).toEqual(expect.arrayContaining(['sent', 'draft']))
+  expect(await rowIds()).toEqual(
+    expect.arrayContaining(['sent', 'other', 'draft']),
+  )
 })
 
 it('while deleting, the dialog cannot be dismissed', async () => {
@@ -203,7 +259,7 @@ it('while deleting, the dialog cannot be dismissed', async () => {
   expect(await rowIds()).toEqual(expect.arrayContaining(['sent']))
 
   finish()
-  await waitFor(() => expect(dialog()?.title).toBe('Sightings deleted'))
+  await waitFor(() => expect(dialog()?.title).toBe('Data deleted'))
 })
 
 it.each([
@@ -215,7 +271,7 @@ it.each([
   [
     'recent sign-in required',
     () => new RecentSignInRequiredError(),
-    'Sign in again, then delete your Sightings.',
+    'Sign in again, then delete your data.',
   ],
   [
     'lost answer',
@@ -227,11 +283,11 @@ it.each([
   await openWarning()
   await confirmWithPassword()
 
-  await waitFor(() =>
-    expect(dialog()?.title).toBe('Could not delete Sightings'),
-  )
+  await waitFor(() => expect(dialog()?.title).toBe('Could not delete data'))
   expect(dialog()?.message).toBe(message)
-  expect(await rowIds()).toEqual(expect.arrayContaining(['sent', 'draft']))
+  expect(await rowIds()).toEqual(
+    expect.arrayContaining(['sent', 'other', 'draft']),
+  )
   expect(authProvider.getCurrentUser()).not.toBeNull()
 })
 
@@ -239,8 +295,8 @@ it('is blocked while a send is running', async () => {
   jest.spyOn(draft, 'isDraftBusy').mockReturnValue(true)
   await openWarning()
 
-  expect(screen.queryByText('Delete your Sightings?')).toBeNull()
-  expect(dialog()?.title).toBe('Could not delete Sightings')
+  expect(screen.queryByText('Delete your data?')).toBeNull()
+  expect(dialog()?.title).toBe('Could not delete data')
   expect(dialog()?.message).toBe(
     'A Sighting is being sent. Try again after it has finished.',
   )

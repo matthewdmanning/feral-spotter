@@ -549,6 +549,8 @@ const uploadRefusedCopy: Readonly<Record<string, string | undefined>> = {
   email_verification_required:
     'Verify your email address. This sighting is saved on this device.',
   account_erasing: 'This account is being deleted. Photos cannot upload.',
+  submission_deleted:
+    'This sighting was deleted. Its photos cannot upload. Start a new sighting.',
 }
 
 // Submission copy owner.

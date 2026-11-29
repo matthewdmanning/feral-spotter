@@ -1,0 +1,90 @@
+/**
+ * The callable behind Settings → Delete My Data (#537): delete every
+ * Submission the caller has stored or has in flight, their backups and
+ * their analytics person, and keep the account. The caller is the account
+ * whose data goes: the uid comes from the verified token, never from the
+ * request. The request carries no fields, so there is nothing in it to
+ * trust.
+ */
+
+import { HttpsError } from 'firebase-functions/v2/https'
+import {
+  RECENT_SIGN_IN_SECONDS,
+  type DeleteAccountRequest,
+} from './deleteAccount'
+import type { AnalyticsEraser } from './eraseAccount'
+
+/**
+ * The account, its consent records, email subscription and organization
+ * records stay, so those ports are not reachable from here.
+ */
+export interface UserDataDeletionPorts {
+  /**
+   * Record every Submission ID the account has admitted or stored, so a
+   * grant, a late object or a late backup for it is refused or deleted
+   * from now on. Returns the IDs. Idempotent: a retry adds to the record.
+   */
+  fenceSubmissions(uid: string): Promise<string[]>
+  /**
+   * Fence the backups of these Submissions, then delete the backups. A
+   * Submission with any other ID is still backed up: the account carries on.
+   */
+  purgeUserSubmissionBackups(
+    uid: string,
+    submissionIds: string[],
+  ): Promise<void>
+  /** Delete every object under the uid's Submission folder. */
+  deleteUserSubmissions(uid: string): Promise<void>
+  /** Delete the analytics person, with its events. */
+  analytics: AnalyticsEraser
+}
+
+/**
+ * Same request shape as `deleteAccount`: the verified token, plus data this
+ * callable ignores.
+ */
+export type DeleteUserDataRequest = DeleteAccountRequest
+
+/**
+ * Delete means delete: data is removed as soon as it reaches the server.
+ * The order makes that hold and makes a retry safe:
+ *
+ * 1. Fence first. Every Submission ID admitted before this request is
+ *    recorded, so anything that lands after a later step (a late photo or
+ *    metadata.json from a grant still open, a late backup event) is
+ *    deleted or dropped instead of surviving. A Submission admitted after
+ *    the request is not in the fence and is kept.
+ * 2. Backups next, passing the fenced IDs: the backup fence is written
+ *    before the backups go. If the Submission delete then fails, the retry
+ *    still finds the Submissions it must delete, and no backup outlives
+ *    them.
+ * 3. Submissions.
+ * 4. Analytics last. It is a call to an outside service, the step most
+ *    likely to fail for reasons of its own; the Storage data is already
+ *    gone by then. A retry repeats every step, and each treats "already
+ *    gone" as done.
+ *
+ * The upload ledger needs no step here. It counts Submissions for life
+ * (deleting refunds nothing), measures bytes from live Storage objects, and
+ * the Submission-cap recount trigger clears `submissionCapReached` as the
+ * metadata.json objects go. So the account can submit again afterwards.
+ */
+export async function handleDeleteUserData(
+  request: DeleteUserDataRequest,
+  ports: UserDataDeletionPorts,
+  nowSeconds: number = Math.floor(Date.now() / 1000),
+): Promise<{ deleted: true }> {
+  if (!request.auth) {
+    throw new HttpsError('unauthenticated', 'Sign in to delete your data.')
+  }
+  const authTime = request.auth.token.auth_time ?? 0
+  if (nowSeconds - authTime > RECENT_SIGN_IN_SECONDS) {
+    throw new HttpsError('failed-precondition', 'requires-recent-login')
+  }
+  const { uid } = request.auth
+  const submissionIds = await ports.fenceSubmissions(uid)
+  await ports.purgeUserSubmissionBackups(uid, submissionIds)
+  await ports.deleteUserSubmissions(uid)
+  await ports.analytics.erasePerson(uid)
+  return { deleted: true }
+}
