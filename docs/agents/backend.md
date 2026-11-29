@@ -66,10 +66,8 @@ Organization data and consent records use server-only Firestore (ADR-0008, ADR-0
     deadline; a failed or slow write never denies a sign-in) and after
     `unlinkSignInProvider` succeeds. A provider linked
     after the last sign-in is not in it until the next one.
-  - Account erasure replaces the record with a data-free `{ erasing: true }`
-    tombstone before the Auth user goes. Writes are transactions that never
-    overwrite the tombstone, so a racing sign-in cannot recreate the record.
-    Delete My Data keeps the record: it is account data, not user data.
+  - Account erasure deletes the record before the Auth user. Delete My Data
+    keeps it: it is account data, not user data.
   - `restoreSignInMethods` (`onSchedule`, every 10 minutes) pages through Admin
     `listUsers`. For an enabled user with no provider it re-reads the user,
     then sets a random 32-byte password (never stored or logged) if the user

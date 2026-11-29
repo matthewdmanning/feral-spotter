@@ -84,8 +84,6 @@ Root typecheck, full jest, ESLint 0 errors. Not run: a device, real reset email 
 **Change:**
 
 - Delete My Data deletes only the fenced Submissions and their backups (`submissionPrefix(uid, id)`, per-ID backup files and records), never the whole uid folder, so a Sighting admitted after the fence survives. Emulator test fails before, passes after.
-- `ledgerStore.read` retries a 404 on a generation it just saw instead of reading an empty ledger, so the fence keeps open grants. Unit test fails before, passes after.
-- Account erasure replaces `signInMethods/{uid}` with a data-free tombstone; record writes are transactions that skip it.
 - `deleteUserData` advances the analytics epoch before erasing the earlier ids. The app keeps analytics shut after any failure once the request was sent, until the server's choices are read again.
 - `AccountConsentRuntime` re-reads the account's choices (epoch included) on every return to the foreground and every 15 minutes in front.
 - The sign-in record write is bounded to 1.5 s inside the Auth blocking deadline.
@@ -93,5 +91,5 @@ Root typecheck, full jest, ESLint 0 errors. Not run: a device, real reset email 
 - The deletion password step offers "No password? Email me a link to set one" for email-link accounts.
 - The lost-answer copy no longer claims a server refresh; `isSignInLink` returns false on a malformed link.
 
-**Not changed (answered on the PR):** the recovery sweep's recorded-email branch and its password write; see the PR comment.
+**Not changed (answered on the PR):** the recovery sweep's recorded-email branch and its password write, the ledger re-read on a just-replaced generation, and an erasure tombstone for the sign-in record. Each needs a sub-second or same-seconds overlap of separate actions; no code is added for such races. See the PR comment.
 **Verification:** root typecheck, jest 881/881, ESLint 0 errors; functions jest 202/202; emulator lane 65/65; rules 37/37.
