@@ -1,11 +1,5 @@
 import type { AuthBlockingEvent } from 'firebase-functions/v2/identity'
 
-import {
-  handleSignIn,
-  resolveTesterClaim,
-  sweepPhotosWithoutMetadata,
-} from '../index'
-
 jest.mock('firebase-admin/app', () => ({
   initializeApp: jest.fn(),
 }))
@@ -29,12 +23,7 @@ jest.mock('firebase-admin/storage', () => ({
   getStorage: () => ({ bucket: mockBucket }),
 }))
 
-const mockRecordSignInMethods = jest.fn()
-jest.mock('../auth/firestoreSignInMethods', () => ({
-  firestoreSignInMethods: {
-    record: (...args: unknown[]) => mockRecordSignInMethods(...args),
-  },
-}))
+import { resolveTesterClaim, sweepPhotosWithoutMetadata } from '../index'
 
 function authEvent(
   data: Partial<AuthBlockingEvent['data']>,
@@ -128,101 +117,6 @@ describe('resolveTesterClaim', () => {
     )
 
     expect(mockSetCustomUserClaims).not.toHaveBeenCalled()
-  })
-})
-
-// #400: the sign-in gate sets the tester claim and refreshes the sign-in
-// method record. A broken record write must never deny a sign-in; a broken
-// tester claim still does, as before.
-describe('handleSignIn', () => {
-  const ORIGINAL_ENV = process.env.TESTER_ALLOWLIST_EMAILS
-
-  beforeEach(() => {
-    process.env.TESTER_ALLOWLIST_EMAILS = 'tester@example.com'
-    mockSetCustomUserClaims.mockResolvedValue(undefined)
-    mockRecordSignInMethods.mockResolvedValue(undefined)
-  })
-
-  afterAll(() => {
-    if (ORIGINAL_ENV === undefined) delete process.env.TESTER_ALLOWLIST_EMAILS
-    else process.env.TESTER_ALLOWLIST_EMAILS = ORIGINAL_ENV
-  })
-
-  const providerData = [
-    {
-      providerId: 'google.com',
-      uid: 'g-1',
-      email: 'tester@example.com',
-      displayName: 'Tess',
-      photoURL: 'https://example.test/p.png',
-      phoneNumber: '',
-    },
-    {
-      providerId: 'password',
-      uid: 'tester@example.com',
-      email: 'tester@example.com',
-      displayName: '',
-      photoURL: '',
-      phoneNumber: '',
-    },
-  ]
-
-  it('sets the tester claim and records only the federated providers', async () => {
-    mockGetUser.mockResolvedValueOnce({ customClaims: {} })
-    await handleSignIn(
-      authEvent({
-        uid: 'uid-1',
-        email: 'tester@example.com',
-        customClaims: {},
-        providerData,
-      }),
-    )
-
-    expect(mockSetCustomUserClaims).toHaveBeenCalledWith('uid-1', {
-      allowedTester: true,
-    })
-    expect(mockRecordSignInMethods).toHaveBeenCalledWith('uid-1', {
-      email: 'tester@example.com',
-      providers: [
-        {
-          providerId: 'google.com',
-          uid: 'g-1',
-          email: 'tester@example.com',
-          displayName: 'Tess',
-        },
-      ],
-    })
-  })
-
-  it('lets the sign-in through when the record write fails', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => undefined)
-    mockRecordSignInMethods.mockRejectedValueOnce(
-      Object.assign(new Error('unavailable'), { code: 'unavailable' }),
-    )
-    await expect(
-      handleSignIn(
-        authEvent({
-          uid: 'uid-1',
-          email: 'tester@example.com',
-          customClaims: { allowedTester: true },
-          providerData,
-        }),
-      ),
-    ).resolves.toBeUndefined()
-  })
-
-  it('still denies the sign-in when the tester claim cannot be set', async () => {
-    mockGetUser.mockRejectedValueOnce(new Error('auth down'))
-    await expect(
-      handleSignIn(
-        authEvent({
-          uid: 'uid-1',
-          email: 'tester@example.com',
-          customClaims: {},
-          providerData,
-        }),
-      ),
-    ).rejects.toThrow('auth down')
   })
 })
 

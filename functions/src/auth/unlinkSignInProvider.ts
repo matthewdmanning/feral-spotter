@@ -37,11 +37,6 @@ export interface UnlinkPorts {
   readAccount(uid: string): Promise<AccountSignInState>
   /** Remove the provider from the account. */
   unlinkProvider(uid: string, firebaseProviderId: string): Promise<void>
-  /**
-   * Record the providers the account has now (see `signInMethods.ts`), so a
-   * client that later strips the rest leaves the repair something to restore.
-   */
-  recordSignInMethods(uid: string): Promise<void>
 }
 
 function requestedProvider(data: unknown): string {
@@ -81,28 +76,11 @@ export async function handleUnlinkSignInProvider(
   // Already unlinked (a retry after a lost answer): the fallback is there,
   // so the account is in the state the caller asked for.
   if (!account.providerIds.includes(firebaseProviderId)) {
-    // The lost answer may also have lost the record write: redo it.
-    await recordRemaining(uid, ports)
     return { unlinked: true }
   }
   if (!account.emailVerified) {
     throw new HttpsError('failed-precondition', 'email-not-verified')
   }
   await ports.unlinkProvider(uid, firebaseProviderId)
-  await recordRemaining(uid, ports)
   return { unlinked: true }
-}
-
-/**
- * Best effort: the unlink has happened, so a failed record must not fail the
- * callable. The caller's retry takes the branch above and records again.
- */
-async function recordRemaining(uid: string, ports: UnlinkPorts): Promise<void> {
-  try {
-    await ports.recordSignInMethods(uid)
-  } catch (error) {
-    console.error(
-      `[signin-methods] record failed uid=${uid} code=${(error as { code?: unknown }).code ?? 'unknown'}`,
-    )
-  }
 }

@@ -12,14 +12,12 @@ import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { requireLoopback } from '../../test-utils/emulator'
 import { createUnlinkPorts } from '../adapters'
-import { firestoreSignInMethods } from '../firestoreSignInMethods'
 import { handleUnlinkSignInProvider } from '../unlinkSignInProvider'
 
 const run = `${process.pid}-${Date.now()}`
 const bothUid = `unlink-both-${run}`
 const googleOnlyUid = `unlink-google-${run}`
 const unverifiedUid = `unlink-unverified-${run}`
-const recordUid = `unlink-record-${run}`
 const NOW = 1_800_000_000
 let app: App
 
@@ -51,29 +49,17 @@ async function seed(
 
 beforeAll(async () => {
   requireLoopback('FIREBASE_AUTH_EMULATOR_HOST')
-  requireLoopback('FIRESTORE_EMULATOR_HOST')
   app = initializeApp({ projectId: 'demo-feral-spotter' })
   await seed(bothUid, { password: true, emailVerified: true })
   await seed(googleOnlyUid, { password: false, emailVerified: true })
   await seed(unverifiedUid, { password: true, emailVerified: false })
-  await seed(recordUid, { password: true, emailVerified: true })
 })
 
 afterAll(async () => {
   if (!app) {
     return
   }
-  await getAuth().deleteUsers([
-    bothUid,
-    googleOnlyUid,
-    unverifiedUid,
-    recordUid,
-  ])
-  await Promise.all(
-    [bothUid, googleOnlyUid, unverifiedUid, recordUid].map((uid) =>
-      firestoreSignInMethods.erase(uid),
-    ),
-  )
+  await getAuth().deleteUsers([bothUid, googleOnlyUid, unverifiedUid])
   await deleteApp(app)
 })
 
@@ -92,42 +78,6 @@ it('unlinks Google from an account that also has a password, and again on a retr
     handleUnlinkSignInProvider(request(bothUid), createUnlinkPorts(), NOW),
   ).resolves.toEqual({ unlinked: true })
   expect(await providerIds(bothUid)).toEqual(['password'])
-})
-
-it('records the providers that remain after the unlink (#400), and none for a refused one', async () => {
-  await getAuth().updateUser(recordUid, {
-    providerToLink: {
-      providerId: 'apple.com',
-      uid: `apple-${recordUid}`,
-      email: `${recordUid}@example.com`,
-    },
-  })
-  await handleUnlinkSignInProvider(request(recordUid), createUnlinkPorts(), NOW)
-
-  expect(await providerIds(recordUid)).toEqual(
-    expect.arrayContaining(['apple.com', 'password']),
-  )
-  expect(await firestoreSignInMethods.read(recordUid)).toEqual({
-    email: `${recordUid}@example.com`,
-    providers: [
-      {
-        providerId: 'apple.com',
-        uid: `apple-${recordUid}`,
-        email: `${recordUid}@example.com`,
-      },
-    ],
-  })
-
-  await expect(
-    handleUnlinkSignInProvider(
-      request(googleOnlyUid),
-      createUnlinkPorts(),
-      NOW,
-    ),
-  ).rejects.toMatchObject({ message: 'no-fallback' })
-  expect(await firestoreSignInMethods.read(googleOnlyUid)).toEqual({
-    providers: [],
-  })
 })
 
 it('keeps the only provider of a Google-only account when it refuses', async () => {

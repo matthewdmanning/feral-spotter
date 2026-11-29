@@ -13,7 +13,6 @@ import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { getFirestore } from 'firebase-admin/firestore'
 import { getStorage } from 'firebase-admin/storage'
-import { firestoreSignInMethods } from '../../auth/firestoreSignInMethods'
 import { tombstoneKey } from '../../consent/consentRecords'
 import { firestoreConsentDb } from '../../consent/firestoreConsentDb'
 import { accountRef } from '../../organizations/store'
@@ -112,12 +111,6 @@ beforeAll(async () => {
   app = initializeApp({ projectId: 'demo-feral-spotter' })
   await seedAccount(prefixUid)
   await seedAccount(longerUid)
-  // #400: each account's sign-in method record.
-  for (const uid of [prefixUid, longerUid]) {
-    await firestoreSignInMethods.record(uid, {
-      providers: [{ providerId: 'google.com', uid: `g-${uid}` }],
-    })
-  }
 })
 
 afterAll(async () => {
@@ -147,13 +140,6 @@ it('deletes only the chosen account and honors the Sightings choice', async () =
   expect(await storedPaths(longerUid)).toEqual(objectPaths(longerUid).sort())
   expect(await authUserExists(prefixUid)).toBe(false)
   expect(await authUserExists(longerUid)).toBe(true)
-  // The erased account's sign-in method record goes; the other's stays.
-  expect(await firestoreSignInMethods.read(prefixUid)).toEqual({
-    providers: [],
-  })
-  expect((await firestoreSignInMethods.read(longerUid)).providers).toHaveLength(
-    1,
-  )
   expect(first.removed).toEqual([emailOf(prefixUid)])
   expect(first.erased).toEqual([prefixUid, `${prefixUid}~1`])
   // The epoch went with the consent records.

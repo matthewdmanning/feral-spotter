@@ -41,10 +41,7 @@ import {
 } from './erasure/adapters'
 import { handleDeleteAccount } from './erasure/deleteAccount'
 import { handleDeleteUserData } from './erasure/deleteUserData'
-import { createRestorePorts, createUnlinkPorts } from './auth/adapters'
-import { firestoreSignInMethods } from './auth/firestoreSignInMethods'
-import { restoreMissingSignInMethods } from './auth/restoreSignInMethods'
-import { recordSignInMethods } from './auth/signInMethods'
+import { createUnlinkPorts } from './auth/adapters'
 import { handleUnlinkSignInProvider } from './auth/unlinkSignInProvider'
 import { handleConsentRecords } from './consent/consentRecords'
 import { firestoreConsentDb } from './consent/firestoreConsentDb'
@@ -198,35 +195,7 @@ export async function resolveTesterClaim(
   })
 }
 
-// #400: the same sign-in also refreshes the sign-in method record that
-// `restoreSignInMethods` re-links from. The tester claim runs first and still
-// decides whether the sign-in proceeds; the record is best effort.
-export async function handleSignIn(event: AuthBlockingEvent): Promise<void> {
-  await resolveTesterClaim(event)
-  await recordSignInMethods(event.data, firestoreSignInMethods)
-}
-
-export const gateTesterAllowlist = beforeUserSignedIn(handleSignIn)
-
-// #400: a modified client can unlink its last provider with the SDK, and
-// Firebase has no hook to refuse that. This finds accounts with no sign-in
-// method and restores one (a random password, or the recorded provider).
-// See auth/restoreSignInMethods.ts. Idempotent, so an overlapping run is safe.
-export const restoreSignInMethods = onSchedule(
-  {
-    schedule: 'every 10 minutes',
-    timeZone: 'Etc/UTC',
-    timeoutSeconds: 540,
-    memory: '256MiB',
-  },
-  async () => {
-    const summary = await restoreMissingSignInMethods(createRestorePorts())
-    // Fail the run so monitoring shows it; the sweep already tried every user.
-    if (summary.failed > 0) {
-      throw new Error(`restoreSignInMethods: ${summary.failed} user(s) failed`)
-    }
-  },
-)
+export const gateTesterAllowlist = beforeUserSignedIn(resolveTesterClaim)
 
 // #293: the server half of "no metadata ⇒ no photo".
 //

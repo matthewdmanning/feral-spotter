@@ -32,7 +32,6 @@ function fakePorts(failAt?: string, epoch = 0) {
       deleteUserOrganizationPermissions: step('permissions'),
       retireUploadIdentity: step('uploadIdentity'),
     },
-    signInMethods: { erase: step('signInMethods') },
     consents: {
       retire: step('consents'),
       analyticsEpoch: async () => {
@@ -61,7 +60,6 @@ it.each([
       'permissions',
       'backups',
       'sightings',
-      'signInMethods',
       'consents',
       'auth',
     ],
@@ -75,7 +73,6 @@ it.each([
       'analytics',
       'permissions',
       'backups',
-      'signInMethods',
       'consents',
       'auth',
     ],
@@ -93,7 +90,7 @@ it('erases the analytics person of every epoch, reading the epoch before the con
   expect(calls.indexOf('epoch')).toBeLessThan(calls.indexOf('consents'))
 })
 
-it.each(['analytics', 'permissions', 'backups', 'signInMethods', 'consents'])(
+it.each(['analytics', 'permissions', 'backups', 'consents'])(
   'keeps the Auth user when %s fails',
   async (failAt) => {
     const { ports, calls } = fakePorts(failAt)

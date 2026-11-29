@@ -46,41 +46,12 @@ Organization data and consent records use server-only Firestore (ADR-0008, ADR-0
   the rule that an account never loses its last sign-in method: it refuses
   `no-fallback` unless the server shows a `password` provider,
   `email-not-verified` unless the email is
-  verified, and `requires-recent-login` after five minutes. Firebase Auth has
-  no native passkeys or email one-time codes, so neither is offered. Email
-  links need Firebase Hosting's domain as `linkDomain` (Dynamic Links are shut
-  down), the domain in the console's Authorized domains, and the app's Android
-  SHA-256 and iOS Team ID registered for its app links. See
+  verified, and `requires-recent-login` after five minutes. A client can still
+  call the SDK's `unlink()` itself; only a modified client can, and it can only
+  strip its own account, so there is no server-side repair. See
   [ADR-0001](../adr/0001-firebase-auth-over-google-signin.md).
-- **Sign-in method record and sweep (#400)**: Firebase has no hook that blocks
-  a client's own SDK `unlink()`, so the callable cannot stop a modified client
-  from severing the last provider. The invariant "every account keeps at least
-  one sign-in method" is enforced by detection and repair:
-  - `signInMethods/{uid}` (Firestore, Functions only; `firestore.rules` denies
-    clients) holds each linked federated provider (`providerId`, provider
-    `uid`, `email?`, `displayName?`), the account's own `email?` and
-    `updatedAt`. `password` and `phone` are not recorded as providers. The
-    account email is kept because unlinking the `password` provider clears it
-    from the Auth user. It is written at every sign-in by the
-    `beforeUserSignedIn` gate (best effort, bounded to 1.5 s inside the Auth
-    deadline; a failed or slow write never denies a sign-in) and after
-    `unlinkSignInProvider` succeeds. A provider linked
-    after the last sign-in is not in it until the next one.
-  - Account erasure deletes the record before the Auth user. Delete My Data
-    keeps it: it is account data, not user data.
-  - `restoreSignInMethods` (`onSchedule`, every 10 minutes) pages through Admin
-    `listUsers`. For an enabled user with no provider it re-reads the user,
-    then sets a random 32-byte password (never stored or logged) if the user
-    has an email; else re-links the first recorded provider with
-    `providerToLink`; else sets the password on the recorded email; else logs
-    a warning with the uid only. It never touches
-    a user that has a provider, and a second run changes nothing. The person
-    recovers through Reset Password.
-  - Anonymous Auth must stay off: an anonymous user also has no provider, and
-    the sweep would log it as unrecoverable every run.
 - **Tester allowlist**: `gateTesterAllowlist` (`beforeUserSignedIn`) sets a
-  tester claim at sign-in, then refreshes the sign-in method record.
-  `storage.rules` does not check the claim yet (#267).
+  tester claim at sign-in. `storage.rules` does not check it yet (#267).
 
 ## Live project can lag the repo
 
