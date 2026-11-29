@@ -46,26 +46,41 @@ Proposed terms. Add them to [domain.md](../../agents/domain.md) when ADR-0010 is
 | **Downgrade**              | Changing a Tag state from `granted` to `revoked`. Only a new consent reverses it.        | expire, unshare      |
 | **Tag epoch**              | Per account and tag counter, raised by each revocation. A stale state reads as revoked.  | version              |
 
+## Naming
+
+Everything for this feature uses one prefix, cased by each location's convention:
+
+| Where                     | Form                   | Examples                                                            |
+| ------------------------- | ---------------------- | ------------------------------------------------------------------- |
+| Tag ids and consent kinds | `data_use.<name>`      | `data_use.vision_models`, `data_use.population_prediction`          |
+| Firestore collections     | `dataUse<Name>`        | `dataUseCatalog`, `dataUseAccounts`, `dataUseStates`, `dataUseJobs` |
+| Types and functions       | `DataUse…`, `dataUse…` | `DataUseTag`, `DataUseTagId`, `DataUseClass`, `dataUseTagState`     |
+| Storage custom metadata   | `data_use_<name>`      | `data_use_tags`, `data_use_copy_for`                                |
+| Copy keys                 | `dataUse.<name>`       | `dataUse.visionModels` in `consentDisclosure.json`                  |
+| Folders                   | `data-use`             | `functions/src/data-use/`, `src/features/data-use/`                 |
+
+Fields inside these records (`tagVersion`, `epochs`) need no prefix. Data classes (`photos`, `time.hour`) are not tags and keep their names.
+
 ## 1. Tag catalog
 
 Published by script, like the organization catalog (`scripts/publish-organization-catalog.mjs`). Firestore, server-only (ADR-0008):
 
-- `tagCatalog/current`: pointer to the live version.
-- `tagCatalog/versions/{n}`: immutable after publish.
+- `dataUseCatalog/current`: pointer to the live version.
+- `dataUseCatalog/versions/{n}`: immutable after publish.
 
 ```ts
-interface TagCatalog {
+interface DataUseCatalog {
   catalogVersion: number
   tags: DataUseTag[]
 }
 
 interface DataUseTag {
-  id: string // e.g. 'creator.vision_models'
+  id: string // 'data_use.<name>', e.g. 'data_use.vision_models'
   version: number // bump on any material change
   minAcceptedVersion: number // grants below this no longer count
-  required: boolean // true only for app.service
+  required: boolean // true only for data_use.app_service
   retired?: true // kept so old states still resolve
-  dataClasses: DataClass[] // which Submission data the agreement covers
+  dataClasses: DataUseClass[] // which Submission data the agreement covers
   agreement: {
     id: string
     version: number
@@ -74,10 +89,10 @@ interface DataUseTag {
     url: string // public text of the agreement
     signatories?: { name: string; signedAt: string }[] // one agreement signed by many parties
   }
-  copyKey: string // key into consentDisclosure.json
+  copyKey: string // key under `dataUse` in consentDisclosure.json
 }
 
-type DataClass =
+type DataUseClass =
   | 'photos'
   | 'cats'
   | 'time.exact'
@@ -91,8 +106,9 @@ Approximate time classes are derived at copy time from photo time, never the sub
 
 Validator, run at publish and at function start:
 
+- Every tag id matches `^data_use\.[a-z][a-z0-9_]*$`. The party lives in `agreement`, not the id, so a party change never renames a tag.
 - `partyType` must be `creator` or `noncommercial`.
-- Exactly one `required` tag: `app.service`.
+- Exactly one `required` tag: `data_use.app_service`.
 - `version` never decreases. A removed tag stays as `retired`.
 - `copyKey` must exist in the bundled copy file. Copy changes ship in an app release, so text stays reviewed.
 - `agreement.url` must be HTTPS.
@@ -105,29 +121,29 @@ Adding a signatory under the same agreement is not material. GDPR Art. 13(1)(e) 
 
 Decided by the owner, 2026-11-29. Only these tags for now.
 
-| Tag                             | Party                                  | Use                                                                                                     | Data classes                              |
-| ------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `app.service`                   | creator                                | Run the app (existing disclosure)                                                                       | all                                       |
-| `creator.vision_models`         | creator                                | Train computer vision models, used in the app and to identify cats in app data                          | photos, cats, location.precise, time.date |
-| `partner.population_prediction` | creator and vetted local rescue groups | Improve prediction of feral cat populations. Shared with vetted local rescue groups under the agreement | location.precise, time.hour               |
+| Tag                              | Party                                  | Use                                                                                                     | Data classes                              |
+| -------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `data_use.app_service`           | creator                                | Run the app (existing disclosure)                                                                       | all                                       |
+| `data_use.vision_models`         | creator                                | Train computer vision models, used in the app and to identify cats in app data                          | photos, cats, location.precise, time.date |
+| `data_use.population_prediction` | creator and vetted local rescue groups | Improve prediction of feral cat populations. Shared with vetted local rescue groups under the agreement | location.precise, time.hour               |
 
-- `app.service` is today's `data_collection` disclosure (`CONSENT_VERSION` 2). It is not a checkbox. Withdrawing it is Delete My Data.
-- `creator.vision_models`: `cats` covers cat details and Box Annotations. Training copies strip Photo EXIF.
+- `data_use.app_service` is today's `data_collection` disclosure (`CONSENT_VERSION` 2). It is not a checkbox. Withdrawing it is Delete My Data.
+- `data_use.vision_models`: `cats` covers cat details and Box Annotations. Training copies strip Photo EXIF.
   - Inputs vary by model. Most models take photos only.
   - Re-identification models also take the exact Submission location and approximate time, to weigh match probability.
   - Exact coordinates are precise location. Consent copy states it, and store labels declare it. Owner decision, 2026-11-29.
   - Each training run copies only the classes that model needs.
   - Revocation: the downgrade job deletes the Sighting's training copies. No later run uses it.
   - Models already trained are not retrained. They stay in use. Copy states this limit.
-- `partner.population_prediction`: one agreement, signed by each vetted group (`signatories`). Vetting happens outside the app and is described in the agreement. The tag records consent only. Population models take approximate time of day (`time.hour`). Owner decision, 2026-11-29. The hour comes from photo time (above).
-- The agreements for `creator.vision_models` (re-identification included) and `partner.population_prediction` do not apply to community sharing: organization sharing, shared pins and their interactions. Community sharing keeps its own per-Sighting consent. Owner decision, 2026-11-29.
+- `data_use.population_prediction`: one agreement, signed by each vetted group (`signatories`). Vetting happens outside the app and is described in the agreement. The tag records consent only. Population models take approximate time of day (`time.hour`). Owner decision, 2026-11-29. The hour comes from photo time (above).
+- The agreements for `data_use.vision_models` (re-identification included) and `data_use.population_prediction` do not apply to community sharing: organization sharing, shared pins and their interactions. Community sharing keeps its own per-Sighting consent. Owner decision, 2026-11-29.
 
 ### Release gate
 
-The app does not release with optional tags until the agreement for `partner.population_prediction` is in place. Owner decision, 2026-11-29.
+The app does not release with optional tags until the agreement for `data_use.population_prediction` is in place. Owner decision, 2026-11-29.
 
 - The validator rejects a tag whose `agreement.url` is missing.
-- Publish `creator.vision_models` and `partner.population_prediction` only once each agreement text is public.
+- Publish `data_use.vision_models` and `data_use.population_prediction` only once each agreement text is public.
 
 ### Legal basis
 
@@ -151,7 +167,7 @@ Rejected:
 
 Consequence: a withdrawal stops future use only. Earlier use stays lawful (GDPR Art. 7(3)).
 
-`app.service` keeps its current basis. Choosing it is outside this spec.
+`data_use.app_service` keeps its current basis. Choosing it is outside this spec.
 
 ## 2. Consent prompt
 
@@ -159,19 +175,19 @@ Copy lives in `src/features/permissions/copy/consentDisclosure.json` under each 
 
 ### New users
 
-One screen after the `app.service` disclosure, in the existing chain (`continueConsentChain`):
+One screen after the `data_use.app_service` disclosure, in the existing chain (`continueConsentChain`):
 
 - One row per optional, non-retired tag: party, use, data classes, a link to the agreement.
 - Every checkbox starts unticked. Pre-ticked boxes are not valid consent (CJEU C-673/17, Planet49).
 - One **Continue** button. No "Accept all" unless "Decline all" sits beside it with equal weight.
 - Declining never blocks a feature (EDPB 05/2020; Apple 5.1.1).
-- Each row sends one ADR-0009 choice: kind `tag:<id>`, `granted`, `tagVersion`, `agreementVersion`, `catalogVersion`.
+- Each row sends one ADR-0009 choice: kind equal to the tag id (`data_use.<name>`), `granted`, `tagVersion`, `agreementVersion`, `catalogVersion`.
 
 ### Catalog change (terms-of-service pattern)
 
-The app reads `tagCatalog/current` with the consent records at session start: same request, same wait (ADR-0009).
+The app reads `dataUseCatalog/current` with the consent records at session start: same request, same wait (ADR-0009).
 
-- `app.service` version above the accepted one: gate, as a `CONSENT_VERSION` bump does today.
+- `data_use.app_service` version above the accepted one: gate, as a `CONSENT_VERSION` bump does today.
 - Optional tag new, or granted below `minAcceptedVersion`: a "New data choices" sheet lists only those tags. Not blocking.
 - **Not now** leaves the tag unanswered, which counts as not granted. One reminder after 30 days, then Settings only.
 - A grant at or above `minAcceptedVersion` but below `version` keeps counting at its old terms. The sheet offers the new terms.
@@ -188,23 +204,23 @@ The app reads `tagCatalog/current` with the consent records at session start: sa
 
 Server-written only. Clients never write a Tag state.
 
-`tagAccounts/{uidKey}`:
+`dataUseAccounts/{uidKey}`:
 
 ```ts
 {
-  epochs: Record<TagId, number> // raised by each revocation
-  processedEpochs: Record<TagId, number> // raised when its downgrade job finishes
+  epochs: Record<DataUseTagId, number> // raised by each revocation
+  processedEpochs: Record<DataUseTagId, number> // raised when its downgrade job finishes
 }
 ```
 
-`tagStates/{uidKey}/submissions/{submissionId}`:
+`dataUseStates/{uidKey}/submissions/{submissionId}`:
 
 ```ts
 {
   submissionId: string
   catalogVersion: number // live when first stamped
   tags: Record<
-    TagId,
+    DataUseTagId,
     {
       state: 'granted' | 'revoked'
       tagVersion: number
@@ -217,18 +233,18 @@ Server-written only. Clients never write a Tag state.
 }
 ```
 
-An absent tag means not granted. `app.service` is implied for every stamped Submission.
+An absent tag means not granted. `data_use.app_service` is implied for every stamped Submission.
 
 ### Stamping at ingest
 
-A Storage finalize trigger on `metadata.json` (the `backupSubmission` pattern) writes the record in one transaction from the account's current consent snapshot. Server time decides which grants apply, never device time (ADR-0009). Until stamped, a Submission reads as `app.service` only.
+A Storage finalize trigger on `metadata.json` (the `backupSubmission` pattern) writes the record in one transaction from the account's current consent snapshot. Server time decides which grants apply, never device time (ADR-0009). Until stamped, a Submission reads as `data_use.app_service` only.
 
 ### Following the data
 
 Copies inside the app's own pipeline hold a reference, not a copy of the state:
 
 - Every copy keeps `uidKey` and `submissionId`. Existing copies already do: `submission-backups/{uidKey}/{submissionId}/`, organization `Permission.submissionId`.
-- Storage copies also carry custom metadata `dataUseTags`: the granted tag ids at write time. It is a convenience for audits. The Firestore record wins on any difference.
+- Storage copies also carry custom metadata `data_use_tags`: the granted tag ids at write time. It is a convenience for audits. The Firestore record wins on any difference.
 - A new kind of copy must keep the reference. Reviews check this.
 
 Because copies point at one record, one downgrade reaches all of them.
@@ -238,10 +254,10 @@ Because copies point at one record, one downgrade reaches all of them.
 One helper answers for every caller:
 
 ```ts
-tagState(ref: { uidKey; submissionId }, tagId: TagId): Promise<'granted' | 'revoked'>
+dataUseTagState(ref: { uidKey; submissionId }, tagId: DataUseTagId): Promise<'granted' | 'revoked'>
 ```
 
-`granted` only when the record says `granted`, `tagVersion >= minAcceptedVersion`, and the record's `epoch` equals `tagAccounts.epochs[tagId]`. Anything else, including a read error, is `revoked`. A revocation therefore reads as revoked at commit, before the job rewrites records.
+`granted` only when the record says `granted`, `tagVersion >= minAcceptedVersion`, and the record's `epoch` equals `dataUseAccounts.epochs[tagId]`. Anything else, including a read error, is `revoked`. A revocation therefore reads as revoked at commit, before the job rewrites records.
 
 The helper reports what the user permitted. It does not verify or control any use.
 
@@ -250,15 +266,15 @@ The helper reports what the user permitted. It does not verify or control any us
 1. The user switches a tag off. The client queues an ADR-0009 choice, `granted: false`.
 2. `consentRecords` POST, one Firestore transaction:
    - append the event and set current (existing);
-   - raise `tagAccounts.epochs[tag]`;
-   - create `tagJobs/{id}`: `{ uidKey, tagId, epoch, createdAt }`.
+   - raise `dataUseAccounts.epochs[tag]`;
+   - create `dataUseJobs/{id}`: `{ uidKey, tagId, epoch, createdAt }`.
 3. A Firestore trigger runs the job. Idempotent; safe to re-run; retries with backoff:
    - set the tag to `revoked` on each of the account's records, in batches of 400;
-   - rewrite `dataUseTags` metadata on the account's Storage copies;
-   - delete copies made only for that tag, such as `creator.vision_models` training copies;
+   - rewrite `data_use_tags` metadata on the account's Storage copies;
+   - delete copies made only for that tag, such as `data_use.vision_models` training copies;
    - set `processedEpochs[tag] = epoch`.
 
-Copies made only for a tag record it as `copyFor` in their Storage metadata. The job finds them by `uidKey` and `copyFor`. Trained models are not copies of a Sighting and are left as they are.
+Copies made only for a tag record it as `data_use_copy_for` in their Storage metadata. The job finds them by `uidKey` and `data_use_copy_for`. Trained models are not copies of a Sighting and are left as they are.
 
 Rules:
 
@@ -277,8 +293,8 @@ Rules:
 
 ## 6. Migration
 
-1. Map `data_collection` to `app.service` v2. `analytics` and `email_updates` stay as they are.
-2. Backfill: stamp every existing Submission with `app.service` only. Assume no other grant.
+1. Map `data_collection` to `data_use.app_service` v2. `analytics` and `email_updates` stay as they are.
+2. Backfill: stamp every existing Submission with `data_use.app_service` only. Assume no other grant.
 3. Publish the optional tags once the release gate (section 1) is met.
 4. Unset `EXPO_PUBLIC_CONSENT_RECORDS_URL` keeps device-only behavior and offers no optional tags.
 
@@ -288,16 +304,16 @@ Per [testing.md](../../agents/testing.md). Lanes exist: unit (`functions/src/**/
 
 Unit:
 
-- `tagState`: one row per condition that returns `revoked`, plus the `granted` row.
+- `dataUseTagState`: one row per condition that returns `revoked`, plus the `granted` row.
 - Validator: commercial party, two required tags, decreasing version, missing `copyKey`, non-HTTPS URL.
 - Prompt selection: new user, new tag, `minAcceptedVersion` raised, retired tag, 30-day reminder.
 
 Emulator:
 
-- Revocation commits event, epoch and job together. `tagState` reads `revoked` before the job runs.
+- Revocation commits event, epoch and job together. `dataUseTagState` reads `revoked` before the job runs.
 - A job re-run after partial failure ends in the same records.
 - Re-grant without earlier Sightings leaves old records `revoked`.
-- Revoking `creator.vision_models` deletes its training copies and no other copy.
+- Revoking `data_use.vision_models` deletes its training copies and no other copy.
 - A re-identification training copy holds the exact location and a date, never the exact time.
 - A population copy holds the date and hour, never minutes.
 - Copied time comes from `photo_times`, never the submit moment. An `unknown` photo copies no time.
@@ -318,14 +334,14 @@ What project docs already say, checked 2026-11-29:
    - [privacy-nutrition-labels.md](../../references/privacy-nutrition-labels.md) declares photos and location for App Functionality only. Re-audit it when the tags ship: location sharing with rescue groups may count as "shared" on Play.
 2. **Period each agreement covers.** Not decided. The roadmap puts retention on the website's data-transparency page (Alpha scope, not built). ADR-0009 sets only the three-year consent tombstone. That page can host the public tag register (section 5). Proposed, per data class (GDPR Art. 5(1)(e); CCPA requires a period per category):
 
-   | Tag                             | Data                                      | Proposed period                                                                                  |
-   | ------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
-   | `creator.vision_models`         | Photos, no EXIF                           | Training copy kept until revoked or erased, then deleted; reviewed every 2 years                 |
-   | `creator.vision_models`         | Cat details, description, Box Annotations | Same as its photo                                                                                |
-   | `creator.vision_models`         | Exact location, approximate time          | Same as its photo                                                                                |
-   | `creator.vision_models`         | Trained models                            | Not retrained; no period                                                                         |
-   | `partner.population_prediction` | Exact location, approximate time of day   | Groups keep points 2 years, then aggregate; delete within 30 days on revocation or agreement end |
-   | Agreement term                  | —                                         | 2 years, renewable after review                                                                  |
+   | Tag                              | Data                                      | Proposed period                                                                                  |
+   | -------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
+   | `data_use.vision_models`         | Photos, no EXIF                           | Training copy kept until revoked or erased, then deleted; reviewed every 2 years                 |
+   | `data_use.vision_models`         | Cat details, description, Box Annotations | Same as its photo                                                                                |
+   | `data_use.vision_models`         | Exact location, approximate time          | Same as its photo                                                                                |
+   | `data_use.vision_models`         | Trained models                            | Not retrained; no period                                                                         |
+   | `data_use.population_prediction` | Exact location, approximate time of day   | Groups keep points 2 years, then aggregate; delete within 30 days on revocation or agreement end |
+   | Agreement term                   | —                                         | 2 years, renewable after review                                                                  |
 
 3. **Legal basis.** Decided: consent (section 1).
 
