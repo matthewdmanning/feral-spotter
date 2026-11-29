@@ -34,8 +34,13 @@ import {
 } from './uploads/adapters'
 import { defineSecret, defineString } from 'firebase-functions/params'
 import { onCall, onRequest } from 'firebase-functions/v2/https'
-import { createErasurePorts, createPostHogEraser } from './erasure/adapters'
+import {
+  createErasurePorts,
+  createPostHogEraser,
+  createSightingDeletionPorts,
+} from './erasure/adapters'
 import { handleDeleteAccount } from './erasure/deleteAccount'
+import { handleDeleteSightings } from './erasure/deleteSightings'
 import { handleConsentRecords } from './consent/consentRecords'
 import { firestoreConsentDb } from './consent/firestoreConsentDb'
 import { backupSubmission } from './backups/submissionBackup'
@@ -352,6 +357,16 @@ export const deleteAccount = onCall(
         backupBucket: BACKUP_BUCKET.value(),
       }),
     ),
+)
+
+// #537: delete the caller's Submissions and their backups, and keep the
+// account. Needs no secrets: only the Storage buckets. Called by Settings →
+// Delete My Sightings (src/workflows/sighting-deletion/).
+export const deleteSightings = onCall((request) =>
+  handleDeleteSightings(
+    request,
+    createSightingDeletionPorts(BUCKET_NAME, BACKUP_BUCKET.value()),
+  ),
 )
 
 // ADR-0009: proof of each consent choice, and the account's current choices

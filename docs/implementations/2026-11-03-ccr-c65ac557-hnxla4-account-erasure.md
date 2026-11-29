@@ -59,3 +59,35 @@ See [organization permissions and erasure](2026-11-07-feat-organizations.md#perm
 **Purpose:** A code check found duplicated wiring, helpers and constants in the new test.
 **Change:** `createErasurePorts` in `erasure/adapters.ts` wires the Firebase adapters; `deleteAccount` and the emulator test both use it. `functions/src/test-utils/` holds `requireLoopback` (was copied in three emulator tests) and `fakeEmailProvider` (used by both erasure tests); the build and type-aware lint skip it. The test uses `METADATA_FILE_NAME`, `photoFileName` and `getUsers`, and removes its Auth users, Firestore markers and backup files afterwards.
 **Verification:** emulator lane 54/54, functions jest 126/126, functions tsc and build, ESLint 0 errors.
+
+## 2026-11-29 — extension (Delete My Sightings, #537)
+
+**Purpose:** A user could delete Sightings only by deleting the account. #537 deletes them and keeps the account.
+**Change:**
+
+### Server
+
+- `functions/src/erasure/deleteSightings.ts`, `handleDeleteSightings`: signed-in only; uid from the token, body ignored; sign-in older than `RECENT_SIGN_IN_SECONDS` → `requires-recent-login`. Purges backups, then deletes Submissions (prefix ends in `/`), answers `{ deleted: true }`. Its ports (`SightingDeletionPorts`) hold only those two deletes, so account, consent records, email, analytics, organizations and upload identity are unreachable. Idempotent.
+- `deleteSightings` `onCall` in `functions/src/index.ts`, via `createSightingDeletionPorts` (`erasure/adapters.ts`). No secrets.
+- Backups (`backups/submissionBackup.ts`): `eraseSubmissionBackups`' permanent `erasing` marker would stop backups for a kept account. `purgeSubmissionBackups(bucket, uid, before)` instead merges `purgedBefore` into `submissionBackupAccounts/{uidKey}` and deletes the backup data. `backupStopped` drops an event when the account is erasing, or the object's `timeCreated` is before `purgedBefore` (missing time counts as before). Later Submissions are still backed up. Cutoff is the request second rounded up. Erasure's `set` replaces the marker, so erasure still wins.
+- Upload ledger, checked and unchanged: it counts Submissions for life (deleting refunds nothing, #486), measures bytes from live objects, and `onSubmissionDeleted` clears `submissionCapReached`. `retireUploadIdentity` is not called: it fences the account for erasure.
+
+### App
+
+- `callDeletionCallable(url, uid, data, label)` in `workflows/account-deletion/lib/accountDeletion.ts`: the HTTPS callable protocol, shared by `deleteAccountOnServer` and `deleteSightingsOnServer` (`workflows/sighting-deletion/lib/sightingDeletion.ts`). `DELETE_SIGHTINGS_URL` (`EXPO_PUBLIC_DELETE_SIGHTINGS_URL`) in `constants.ts`, `release.yml`, `builds.md`, `backend.md`.
+- Settings: "Your Data" card above Account, danger "Delete My Sightings"; shown with the URL set and a signed-in user. `useSightingDeletion` runs warning → identity (password, or provider sheet; provider failure never opens the password step) → server → device clear. A running send (`isDraftBusy`) blocks it at open and before the request.
+- Success: `deleteSentSubmissionCaches(uid)` (`shared/lib/submissionCache.ts`) drops Submitted rows of the uid, and unstamped rows; drafts and the current pointer stay. Then query invalidation and "Sightings deleted". A failed device clear is reported, not shown as failure.
+- Errors: refusal → "Could not delete Sightings"; recent sign-in → sign in again; lost answer → outcome unconfirmed, list kept.
+- Extracted from account deletion, behavior unchanged: `DeletionIdentityStep.tsx` (password and busy dialog), `features/auth/lib/reauthErrors.ts`.
+- Decision record: `docs/agents/ui-ux/decision-records/sighting-deletion.md`.
+
+**Tests:**
+
+- `functions/src/erasure/__tests__/deleteSightings.test.ts`: signed-out, stale and missing sign-in refused before any delete; token uid only; backups (with cutoff) before Submissions; failed backup purge stops the Submission delete.
+- `functions/src/erasure/emulator-tests/deleteSightings.emulator.test.ts`: two uids, one a prefix of the other; the other's objects, both Auth users and consent records survive; retry succeeds.
+- `functions/src/backups/emulator-tests/submissionBackup.test.ts`: purge deletes earlier backups; late or untimed events for them are dropped; a later Submission is backed up; erasure replaces the purge marker.
+- `src/workflows/sighting-deletion/lib/__tests__/sightingDeletion.test.ts`: request shape and error mapping.
+- `src/features/settings/screens/settings/__tests__/flow.sightingDeletion.test.tsx`: card visibility, cancel, password and provider paths, provider failure, busy, success clears sent rows only, refused, recent sign-in, lost answer, send running.
+
+**Verification:** functions `tsc`, jest (erasure), emulator lane 56/56; root typecheck, jest, ESLint. Not run: deployed function, app against emulator, device.
+**Known gap:** no server fence for a send that starts after the request; the client checks only before it.

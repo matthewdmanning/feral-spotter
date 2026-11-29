@@ -21,6 +21,30 @@ export const settingsCopy = {
 
   account: 'Account',
   deleteAccount: 'Delete Account',
+
+  yourData: 'Your Data',
+  deleteSightings: 'Delete My Sightings',
+} as const
+
+/** The Sighting deletion guard (#537). */
+export const sightingDeletionCopy = {
+  warningTitle: 'Delete your Sightings?',
+  warningBody:
+    'All your Sightings and their photos will be deleted from the research database. Your account stays. Photos saved on this device stay, and so does a draft that is not sent.',
+  pastUseBody:
+    'Deletion stops further use of the data it erases. It does not recall data already exported, analyzed or used to train models.',
+  confirm: 'Delete My Sightings',
+  passwordTitle: 'Confirm your password',
+  deletingTitle: 'Deleting your Sightings',
+  deletedTitle: 'Sightings deleted',
+  deletedMessage: 'Your Sightings have been deleted.',
+  failedTitle: 'Could not delete Sightings',
+  wrongPasswordMessage: 'That password is not correct.',
+  recentSignInMessage: 'Sign in again, then delete your Sightings.',
+  sendRunningMessage:
+    'A Sighting is being sent. Try again after it has finished.',
+  unconfirmedMessage:
+    'We could not confirm the deletion. Your Sightings list will refresh from the server.',
 } as const
 
 /** The account deletion guard (#433). */

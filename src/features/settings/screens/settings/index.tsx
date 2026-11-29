@@ -41,10 +41,13 @@ import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import {
   APP_VERSION,
   DELETE_ACCOUNT_URL,
+  DELETE_SIGHTINGS_URL,
   FEATURE_FLAGS,
 } from '@/src/shared/config/constants'
 import { useAccountDeletion } from '@/src/workflows/account-deletion/hooks/useAccountDeletion'
+import { useSightingDeletion } from '@/src/workflows/sighting-deletion/hooks/useSightingDeletion'
 import { AccountDeletionDialogs } from './AccountDeletionDialogs'
+import { SightingDeletionDialogs } from './SightingDeletionDialogs'
 import { router } from 'expo-router'
 import { FileTextIcon } from 'phosphor-react-native/src/icons/FileText'
 import { Fragment, useState } from 'react'
@@ -92,6 +95,7 @@ export default function SettingsScreen() {
   const signedIn = useAuthStore((s) => s.user !== null)
   const changeEmail = useChangeEmail()
   const deletion = useAccountDeletion()
+  const sightingDeletion = useSightingDeletion()
   const settings = useSettingsStore((s) => s.settings)
   const updateSetting = useSettingsStore((s) => s.updateSetting)
   const updateSettings = useSettingsStore((s) => s.updateSettings)
@@ -241,7 +245,15 @@ export default function SettingsScreen() {
             </TextButton>
           </GlassSurface>
 
-          {/* Rare and destructive: last, in its own card. */}
+          {/* Rare and destructive: last, in their own cards. */}
+          {DELETE_SIGHTINGS_URL && signedIn && (
+            <GlassSurface kind="card" style={styles.card}>
+              <Text style={styles.cardTitle}>{settingsCopy.yourData}</Text>
+              <AppButton variant="danger" onPress={sightingDeletion.open}>
+                {settingsCopy.deleteSightings}
+              </AppButton>
+            </GlassSurface>
+          )}
           {DELETE_ACCOUNT_URL && signedIn && (
             <GlassSurface kind="card" style={styles.card}>
               <Text style={styles.cardTitle}>{settingsCopy.account}</Text>
@@ -284,6 +296,7 @@ export default function SettingsScreen() {
         </DialogShell>
       )}
       <AccountDeletionDialogs deletion={deletion} />
+      <SightingDeletionDialogs deletion={sightingDeletion} />
     </KeyboardAvoidingView>
   )
 }

@@ -9,7 +9,11 @@ import { getStorage } from 'firebase-admin/storage'
 import { eraseOrganizationData } from '../organizations/store'
 import { redactErasedAuthor } from '../organizations/interactions/store'
 import { userPrefix } from '../submissionLayout'
-import { eraseSubmissionBackups } from '../backups/submissionBackup'
+import {
+  eraseSubmissionBackups,
+  purgeSubmissionBackups,
+} from '../backups/submissionBackup'
+import type { SightingDeletionPorts } from './deleteSightings'
 import { retireConsentRecords } from '../consent/consentRecords'
 import { firestoreConsentDb } from '../consent/firestoreConsentDb'
 import type { EmailListProvider } from '../email/EmailListProvider'
@@ -73,6 +77,20 @@ export function createStorageSubmissionStore(
     deleteUserOrganizationPermissions: async (uid) => {
       await eraseOrganizationData(uid)
       await redactErasedAuthor(uid)
+    },
+  }
+}
+
+/** Ports for `deleteSightings` (#537): the Storage deletes, account kept. */
+export function createSightingDeletionPorts(
+  bucket: string,
+  backupBucket?: string,
+): SightingDeletionPorts {
+  return {
+    deleteUserSubmissions:
+      createStorageSubmissionStore(bucket).deleteUserSubmissions,
+    purgeUserSubmissionBackups: async (uid, before) => {
+      if (backupBucket) await purgeSubmissionBackups(backupBucket, uid, before)
     },
   }
 }

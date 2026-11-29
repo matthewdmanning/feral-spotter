@@ -5,6 +5,7 @@ last_reviewed: 2026-11-25
 governs:
   - src/features/settings/screens/settings/index.tsx
   - src/features/settings/screens/settings/AccountDeletionDialogs.tsx
+  - src/features/settings/screens/settings/DeletionIdentityStep.tsx
   - src/workflows/account-deletion/hooks/useAccountDeletion.ts
 derives_from: ['#433', '#401']
 ---

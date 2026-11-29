@@ -253,6 +253,28 @@ export function deleteSubmissionCache(id: string): Promise<void> {
   })
 }
 
+/**
+ * Sighting deletion (#537): drops every sent Submission the user owns from
+ * the device. A sent row without a uid predates uid stamping and shows for
+ * every account in the history list, so it goes too. Drafts (In Progress,
+ * Failed) and the current pointer stay.
+ */
+export function deleteSentSubmissionCaches(uid: string): Promise<void> {
+  return serialized(async () => {
+    const ids = await readIndex()
+    const rows = await Promise.all(ids.map(getSubmissionCache))
+    const gone = new Set<string>()
+    rows.forEach((row, i) => {
+      if (row?.status === 'Submitted' && (row.user_id ?? uid) === uid) {
+        gone.add(ids[i])
+      }
+    })
+    if (gone.size === 0) return
+    for (const id of gone) await AsyncStorage.removeItem(CACHE_PREFIX + id)
+    await writeIndex(ids.filter((id) => !gone.has(id)))
+  })
+}
+
 // ─── Listing ──────────────────────────────────────────────────────────────────
 
 /**
