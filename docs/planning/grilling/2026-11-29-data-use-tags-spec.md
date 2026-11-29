@@ -60,7 +60,7 @@ interface TagCatalog {
 }
 
 interface DataUseTag {
-  id: string // e.g. 'creator.research'
+  id: string // e.g. 'creator.vision_models'
   version: number // bump on any material change
   minAcceptedVersion: number // grants below this no longer count
   required: boolean // true only for app.service
@@ -69,9 +69,10 @@ interface DataUseTag {
   agreement: {
     id: string
     version: number
-    party: string // display name
+    party: string // display name, or the category, e.g. 'Vetted local rescue groups'
     partyType: 'creator' | 'noncommercial'
     url: string // public text of the agreement
+    signatories?: { name: string; signedAt: string }[] // one agreement signed by many parties
   }
   copyKey: string // key into consentDisclosure.json
 }
@@ -93,17 +94,31 @@ Validator, run at publish and at function start:
 - `copyKey` must exist in the bundled copy file. Copy changes ship in an app release, so text stays reviewed.
 - `agreement.url` must be HTTPS.
 
-Material change, which bumps `version`: a new data class, a new party, a new use, a longer period, or a new agreement version. Wording fixes do not bump it.
+Material change, which bumps `version`: a new data class, a new party category, a new use, a longer period, or a new agreement version. Wording fixes do not bump it.
+
+Adding a signatory under the same agreement is not material. GDPR Art. 13(1)(e) allows naming recipient categories. The public register (section 5) still lists each signatory by name and date.
 
 ### Starting catalog
 
-| Tag                | Party                                 | Data classes                         |
-| ------------------ | ------------------------------------- | ------------------------------------ |
-| `app.service`      | creator                               | all                                  |
-| `creator.research` | creator                               | photos, cats, time, location.precise |
-| `partner.research` | a named non-commercial research group | photos, cats, time, location.general |
+Decided by the owner, 2026-11-29. Only these tags for now.
 
-`app.service` is today's `data_collection` disclosure (`CONSENT_VERSION` 2). It is not a checkbox. Withdrawing it is Delete My Data.
+| Tag                             | Party                                  | Use                                                                                                     | Data classes     |
+| ------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------- | ---------------- |
+| `app.service`                   | creator                                | Run the app (existing disclosure)                                                                       | all              |
+| `creator.vision_models`         | creator                                | Train computer vision models, used in the app and to identify cats in app data                          | photos, cats     |
+| `partner.population_prediction` | creator and vetted local rescue groups | Improve prediction of feral cat populations. Shared with vetted local rescue groups under the agreement | location.precise |
+
+- `app.service` is today's `data_collection` disclosure (`CONSENT_VERSION` 2). It is not a checkbox. Withdrawing it is Delete My Data.
+- `creator.vision_models`: `cats` covers cat details and Box Annotations. Copy must state the revocation limit: a model already trained is not retrained. New training runs read Tag states, so revoked Sightings drop out.
+- `partner.population_prediction`: one agreement, signed by each vetted group (`signatories`). Vetting happens outside the app and is described in the agreement. The tag records consent only. Adding Submission time later is a material change.
+- Per-Sighting organization sharing is a separate, existing feature. This tag does not change it.
+
+### Release gate
+
+The app does not release with optional tags until the agreement for `partner.population_prediction` is in place. Owner decision, 2026-11-29.
+
+- The validator rejects a tag whose `agreement.url` is missing.
+- Publish `creator.vision_models` and `partner.population_prediction` only once each agreement text is public.
 
 ## 2. Consent prompt
 
@@ -228,7 +243,7 @@ Rules:
 
 1. Map `data_collection` to `app.service` v2. `analytics` and `email_updates` stay as they are.
 2. Backfill: stamp every existing Submission with `app.service` only. Assume no other grant.
-3. Publish the first optional tag.
+3. Publish the optional tags once the release gate (section 1) is met.
 4. Unset `EXPO_PUBLIC_CONSENT_RECORDS_URL` keeps device-only behavior and offers no optional tags.
 
 ## 7. Tests
@@ -258,13 +273,11 @@ Owner and counsel, before Beta. The design works with any answer.
 
 What project docs already say, checked 2026-11-29:
 
-1. **Which tags ship first.** Recommendation: `creator.research` only. No doc decides it. Evidence points here:
-   - [domain.md](../../agents/domain.md) calls the app a research database for rescue volunteers and ecology researchers.
-   - The MVP draft copy said research use ([roadmap](2026-07-12-mvp-alpha-beta-roadmap.md) decision 7). The shipped v2 disclosure (`consentDisclosure.json`) names only collection and upload.
-   - [privacy-nutrition-labels.md](../../references/privacy-nutrition-labels.md) declares photos and location for App Functionality only.
-   - So research use has no stated consent today. Adding the tag also means updating the store labels.
+1. **Which tags ship first.** Decided: the two tags in section 1. Follow-ups found in project docs:
+   - The shipped v2 disclosure (`consentDisclosure.json`) names only collection and upload. Neither use is stated today.
+   - [privacy-nutrition-labels.md](../../references/privacy-nutrition-labels.md) declares photos and location for App Functionality only. Re-audit it when the tags ship: location sharing with rescue groups may count as "shared" on Play.
 2. **Period each agreement covers.** Not decided. The roadmap puts retention on the website's data-transparency page (Alpha scope, not built). ADR-0009 sets only the three-year consent tombstone. That page can host the public tag register (section 5).
-3. **Legal basis for `creator.research`.** Not mentioned in any doc. [Consent timing](../../references/consent-timing-best-practices.md) adds one rule that applies: withdrawal does not make earlier processing unlawful (GDPR Art. 7(3)). That supports one-way, prospective downgrades.
+3. **Legal basis for both tags.** Not mentioned in any doc. [Consent timing](../../references/consent-timing-best-practices.md) adds one rule that applies: withdrawal does not make earlier processing unlawful (GDPR Art. 7(3)). That supports one-way, prospective downgrades.
 
 ## Sources
 

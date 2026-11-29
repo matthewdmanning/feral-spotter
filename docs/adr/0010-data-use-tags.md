@@ -27,6 +27,7 @@ Proposed 2026-11-29. Design: [data use tags spec](../planning/grilling/2026-11-2
 
 - Reopens ADR-0009's fixed three kinds: kinds become catalog-driven. `data_collection` maps to `app.service`.
 - Extends ADR-0008 with server-only collections `tagCatalog`, `tagAccounts`, `tagStates`, `tagJobs`.
+- First tags (owner, 2026-11-29): `creator.vision_models` and `partner.population_prediction`. No release with them until the rescue-group agreement is in place.
 - New copies in the pipeline must keep the Submission reference.
 - Copy stays in the bundled copy file, so a new tag needs an app release.
 - Not legal advice: counsel should confirm legal basis and agreement periods before Beta.
