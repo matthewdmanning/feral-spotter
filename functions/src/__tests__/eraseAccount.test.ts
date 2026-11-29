@@ -11,25 +11,37 @@ import { fakeEmailProvider } from '../test-utils/fakeEmailProvider'
 
 const NOW = 1_800_000_000
 
-function fakePorts(failAt?: string) {
+function fakePorts(failAt?: string, epoch = 0) {
   const calls: string[] = []
+  const erasedIds: string[][] = []
   const step = (name: string) => async () => {
     calls.push(name)
     if (failAt === name) throw new Error(`${name} down`)
   }
   const ports: ErasurePorts = {
     email: fakeEmailProvider(step('email')),
-    analytics: { erasePerson: step('analytics') },
+    analytics: {
+      erasePersons: async (ids) => {
+        erasedIds.push(ids)
+        await step('analytics')()
+      },
+    },
     submissions: {
       deleteUserSubmissions: step('sightings'),
       deleteUserSubmissionBackups: step('backups'),
       deleteUserOrganizationPermissions: step('permissions'),
       retireUploadIdentity: step('uploadIdentity'),
     },
-    consents: { retire: step('consents') },
+    consents: {
+      retire: step('consents'),
+      analyticsEpoch: async () => {
+        calls.push('epoch')
+        return epoch
+      },
+    },
     accounts: { deleteUser: step('auth') },
   }
-  return { ports, calls }
+  return { ports, calls, erasedIds }
 }
 
 const request = (data: unknown, authTime = NOW - 60) => ({
@@ -43,6 +55,7 @@ it.each([
     [
       'uploadIdentity',
       'email',
+      'epoch',
       'analytics',
       'permissions',
       'backups',
@@ -56,6 +69,7 @@ it.each([
     [
       'uploadIdentity',
       'email',
+      'epoch',
       'analytics',
       'permissions',
       'backups',
@@ -67,6 +81,13 @@ it.each([
   const { ports, calls } = fakePorts()
   await handleDeleteAccount(request({ deleteSightings }), ports, NOW)
   expect(calls).toEqual(order)
+})
+
+it('erases the analytics person of every epoch, reading the epoch before the consent records go', async () => {
+  const { ports, calls, erasedIds } = fakePorts(undefined, 2)
+  await handleDeleteAccount(request({ deleteSightings: true }), ports, NOW)
+  expect(erasedIds).toEqual([['u1', 'u1~1', 'u1~2']])
+  expect(calls.indexOf('epoch')).toBeLessThan(calls.indexOf('consents'))
 })
 
 it.each(['analytics', 'permissions', 'backups', 'consents'])(

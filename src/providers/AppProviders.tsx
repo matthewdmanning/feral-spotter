@@ -46,6 +46,7 @@ import {
 import {
   CONSENT_VERSION,
   analyticsAcceptedFor,
+  analyticsEpochFor,
   useConsentStore,
 } from '@/src/shared/consent/useConsentStore'
 import { authProvider } from '@/src/features/auth/lib'
@@ -60,6 +61,10 @@ import {
   posthogFlagClient,
   registerFlagClient,
 } from '@/src/shared/analytics/featureFlags'
+import {
+  analyticsDistinctId,
+  currentAnalyticsId,
+} from '@/src/shared/analytics/analyticsId'
 import {
   closePostHogClient,
   forgetSignedOutIdentity,
@@ -104,11 +109,19 @@ interface AppProvidersProps {
  * (e.g. camera-open) and crashes can originate anywhere in the tree, so this
  * binds unconditionally on mount; calls made before it binds are replayed
  * (analytics.ts). Unbinds on unmount so nothing reaches a revoked client.
+ *
+ * Identifies the account under its analytics id (analyticsId.ts). When the
+ * account's analytics epoch rises (Delete My Data here or on another device),
+ * the effect runs again and re-identifies under the new id, resetting the
+ * old identity first (syncPostHogIdentity).
  */
 function AnalyticsBridge({ uid }: { uid: string }) {
   const posthog = usePostHog()
   const segments = useSegments()
   const screenName = screenNameFromSegments(segments)
+  const distinctId = useConsentStore((s) =>
+    analyticsDistinctId(uid, analyticsEpochFor(s, uid)),
+  )
 
   const [readyUid, setReadyUid] = useState<string | null>(null)
 
@@ -118,7 +131,7 @@ function AnalyticsBridge({ uid }: { uid: string }) {
       if (!current || !analyticsAllowed()) return
       if (useConsentStore.getState().activeUid !== uid) return
       registerDeviceProperties(posthog)
-      syncPostHogIdentity(posthog, uid)
+      syncPostHogIdentity(posthog, distinctId)
       registerCapture(posthog.capture.bind(posthog))
       registerCaptureException(posthog.captureException.bind(posthog))
       registerFlagClient(posthogFlagClient(posthog))
@@ -130,7 +143,7 @@ function AnalyticsBridge({ uid }: { uid: string }) {
       registerCaptureException(null)
       registerFlagClient(null)
     }
-  }, [posthog, uid])
+  }, [posthog, uid, distinctId])
 
   useEffect(() => {
     if (readyUid === uid && analyticsAllowed()) void posthog.screen(screenName)
@@ -205,9 +218,12 @@ export function AppProviders({ children }: AppProvidersProps) {
       POSTHOG_KEY,
       POSTHOG_HOST,
       undefined,
+      // Read at request time: the account's analytics id changes after
+      // Delete My Data, and nothing sends under another account's id or
+      // before identification (the anonymous id).
       (sdk) =>
         analyticsAllowed() &&
-        sdk.getDistinctId() === uid &&
+        sdk.getDistinctId() === currentAnalyticsId(uid) &&
         authProvider.getCurrentUser()?.uid === uid,
     )
     void sdk.ready().then(() => {

@@ -28,7 +28,7 @@ src/
 │   └── location/          # Live fix (liveFix.ts) + its tuning
 ├── shared/        # domain-agnostic or cross-cutting kernel
 │   ├── ui/{atoms,molecules,organisms}/   # Atomic Design UI kit
-│   ├── analytics/         # PostHog: client lifetime + identity (posthogClient), consent-gated capture + reportError (analytics), remote flags (featureFlags)
+│   ├── analytics/         # PostHog: client lifetime + identity (posthogClient), distinct id per account epoch (analyticsId), consent-gated capture + reportError (analytics), remote flags (featureFlags)
 │   ├── consent/           # consent store (disclosure, analytics, email opt-ins) + consent flow order
 │   ├── hooks/  lib/       # incl. the Submission store + shared history cache
 │   └── config/  types/  utils/

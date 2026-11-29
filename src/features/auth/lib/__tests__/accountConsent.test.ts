@@ -96,6 +96,20 @@ it('a second account on the device does not inherit the first one’s choices', 
   expect(nextConsentRoute()).toBe('/analytics-consent')
 })
 
+it('the server’s analytics epoch is read in the same update that verifies the account, and does not follow a sign-out', async () => {
+  saved = { analytics: { granted: true }, analyticsEpoch: 2 }
+  acceptDisclosure()
+
+  await syncAccountConsent('user-a')
+  expect(useConsentStore.getState().analyticsEpoch).toBe(2)
+  expect(useConsentStore.getState().verifiedUid).toBe('user-a')
+
+  currentUid = 'user-b'
+  saved = {}
+  await syncAccountConsent('user-b')
+  expect(useConsentStore.getState().analyticsEpoch).toBe(0)
+})
+
 it('a returning user on a new device gets their choices back unasked', async () => {
   saved = { analytics: { granted: true }, email_updates: { granted: false } }
   acceptDisclosure()

@@ -24,16 +24,27 @@ function memoryDb(): ConsentRecordDb & {
 } {
   const records = new Map<string, ConsentEvent[]>()
   const tombstones = new Map<string, ConsentTombstone>()
+  const epochs = new Map<string, number>()
   return {
     records,
     tombstones,
+    analyticsEpoch: async (uid) => epochs.get(uid) ?? 0,
+    advanceAnalyticsEpoch: async (uid, from) => {
+      if (tombstones.has(tombstoneKey(uid))) return from + 1
+      const next = Math.max(epochs.get(uid) ?? 0, from + 1)
+      epochs.set(uid, next)
+      return next
+    },
     append: async (uid, event) => {
       if (tombstones.has(tombstoneKey(uid))) return null
       records.set(uid, [...(records.get(uid) ?? []), event])
       return records.get(uid)!.length
     },
     snapshot: async (uid) => {
-      const snapshot: ConsentSnapshot = { revision: 0 }
+      const snapshot: ConsentSnapshot = {
+        revision: 0,
+        analyticsEpoch: epochs.get(uid) ?? 0,
+      }
       for (const [i, e] of (records.get(uid) ?? []).entries()) {
         const revision = i + 1
         snapshot.revision = revision
@@ -116,6 +127,7 @@ describe('handleConsentRecords', () => {
       status: 200,
       body: {
         revision: 1,
+        analyticsEpoch: 0,
         analytics: {
           granted: true,
           version: 2,

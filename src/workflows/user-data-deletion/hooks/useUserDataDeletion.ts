@@ -8,6 +8,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useRef, useState } from 'react'
 import { authProvider } from '@/src/features/auth/lib'
+import { refreshConsentChoices } from '@/src/features/auth/lib/accountConsent'
 import {
   isSignInCancelled,
   isWrongPasswordError,
@@ -24,6 +25,7 @@ import {
   resumePostHogClient,
 } from '@/src/shared/analytics/posthogClient'
 import { authCopy } from '@/src/shared/config/text'
+import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { showError, showSuccess } from '@/src/shared/hooks/useUIStore'
 import { deleteSubmissionCachesOf } from '@/src/shared/lib/submissionCache'
 import {
@@ -69,6 +71,7 @@ export function useUserDataDeletion() {
       }
       running.current = true
       try {
+        let analyticsEpoch = 0
         setStep('deleting')
         try {
           await authProvider.reauthenticate(typedPassword)
@@ -78,13 +81,22 @@ export function useUserDataDeletion() {
           }
           // Sending stops and unsent events are dropped before the request.
           closePostHogClient()
-          await deleteUserDataOnServer(uid)
+          analyticsEpoch = await deleteUserDataOnServer(uid)
         } catch (error) {
           if (authProvider.getCurrentUser()?.uid !== uid) {
             close()
             return
           }
-          resumePostHogClient(uid)
+          if (error instanceof AmbiguousDeletionError) {
+            // The server may have erased the analytics person and moved the
+            // account to a new analytics id. Nothing may send under the old
+            // one: analytics stays shut until the server's choices (with
+            // the epoch) are read again, which reopens it.
+            useConsentStore.getState().unverifyChoices(uid)
+            void refreshConsentChoices(uid)
+          } else {
+            resumePostHogClient(uid)
+          }
           if (isSignInCancelled(error)) {
             close()
             return
@@ -121,8 +133,10 @@ export function useUserDataDeletion() {
         // The server erased the data. A failed device clear must not read
         // as a failed deletion, but the message must say what is left.
         let cleared = true
-        // A new person starts for a user who has analytics on.
+        // The erased person's distinct id is never reused: the account's new
+        // analytics epoch names a new person for a user who has analytics on.
         forgetPostHogDevice()
+        useConsentStore.getState().noteAnalyticsEpoch(uid, analyticsEpoch)
         resumePostHogClient(uid)
         try {
           if (!(await discardDraft())) {

@@ -5,13 +5,15 @@ import type { UserDataDeletionPorts } from '../deleteUserData'
  * #537's rules, at the callable: only a caller who signed in moments ago can
  * delete, only their own data goes (the uid is the token's), the fence goes
  * first and its IDs reach the backup purge, and a failing step stops the
- * ones after it so a retry still finds what it must delete.
+ * ones after it so a retry still finds what it must delete. Analytics
+ * erases every epoch's id, then advances the epoch, so a failed erase never
+ * leaves the account on a new id with the old person still alive.
  */
 
 const NOW = 1_800_000_000
 const FENCED = ['admitted', 'stored']
 
-function fakeStore(failAt?: string) {
+function fakeStore(failAt?: string, epoch = 0) {
   const calls: { step: string; uid: string; ids?: string[] }[] = []
   const step = (name: string) => async (uid: string, ids?: string[]) => {
     calls.push({ step: name, uid, ...(ids ? { ids } : {}) })
@@ -25,10 +27,16 @@ function fakeStore(failAt?: string) {
     purgeUserSubmissionBackups: step('backups'),
     deleteUserSubmissions: step('submissions'),
     analytics: {
-      erasePerson: async (uid) => {
-        calls.push({ step: 'analytics', uid })
+      erasePersons: async (ids) => {
+        calls.push({ step: 'analytics', uid: 'u1', ids })
         if (failAt === 'analytics') throw new Error('analytics down')
       },
+    },
+    analyticsEpoch: async () => epoch,
+    advanceAnalyticsEpoch: async (uid, from) => {
+      calls.push({ step: 'advance', uid, ids: [String(from)] })
+      if (failAt === 'advance') throw new Error('advance down')
+      return from + 1
     },
   }
   return { store, calls }
@@ -48,20 +56,33 @@ it('fences, purges backups with the fenced IDs, deletes Submissions, then erases
       store,
       NOW,
     ),
-  ).resolves.toEqual({ deleted: true })
+  ).resolves.toEqual({ deleted: true, analyticsEpoch: 1 })
   // No retireUploadIdentity or organization step: the account carries on.
   expect(calls).toEqual([
     { step: 'fence', uid: 'u1' },
     { step: 'backups', uid: 'u1', ids: FENCED },
     { step: 'submissions', uid: 'u1' },
-    { step: 'analytics', uid: 'u1' },
+    { step: 'analytics', uid: 'u1', ids: ['u1'] },
+    { step: 'advance', uid: 'u1', ids: ['0'] },
+  ])
+})
+
+it('erases every epoch id up to the current one, then answers the advanced epoch', async () => {
+  const { store, calls } = fakeStore(undefined, 2)
+  await expect(handleDeleteUserData(request({}), store, NOW)).resolves.toEqual({
+    deleted: true,
+    analyticsEpoch: 3,
+  })
+  expect(calls.slice(-2)).toEqual([
+    { step: 'analytics', uid: 'u1', ids: ['u1', 'u1~1', 'u1~2'] },
+    { step: 'advance', uid: 'u1', ids: ['2'] },
   ])
 })
 
 it.each([undefined, null, {}])('accepts the empty request %j', async (data) => {
   const { store, calls } = fakeStore()
   await handleDeleteUserData(request(data), store, NOW)
-  expect(calls).toHaveLength(4)
+  expect(calls).toHaveLength(5)
 })
 
 it.each([
@@ -69,6 +90,7 @@ it.each([
   ['backups', ['fence', 'backups']],
   ['submissions', ['fence', 'backups', 'submissions']],
   ['analytics', ['fence', 'backups', 'submissions', 'analytics']],
+  ['advance', ['fence', 'backups', 'submissions', 'analytics', 'advance']],
 ])(
   'stops at a failing %s step, so a retry finds what is left',
   async (failAt, ran) => {

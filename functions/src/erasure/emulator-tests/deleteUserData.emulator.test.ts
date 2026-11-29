@@ -45,7 +45,7 @@ const prefixUid = `userdata-${run}`
 const longerUid = `${prefixUid}x`
 const NOW = 1_800_000_000
 let app: App
-const erasedPersons: string[] = []
+const erasedPersons: string[][] = []
 
 const metadataJson = JSON.stringify({
   submission: { latitude: 35, longitude: -80 },
@@ -187,8 +187,8 @@ it('deletes the caller’s data, fences what was in flight, and keeps the accoun
 
   const ports = createUserDataDeletionPorts({
     analytics: {
-      erasePerson: async (uid) => {
-        erasedPersons.push(uid)
+      erasePersons: async (distinctIds) => {
+        erasedPersons.push(distinctIds)
       },
     },
     bucket: bucketName,
@@ -196,19 +196,27 @@ it('deletes the caller’s data, fences what was in flight, and keeps the accoun
   })
   await expect(
     handleDeleteUserData(request(prefixUid), ports, NOW),
-  ).resolves.toEqual({ deleted: true })
+  ).resolves.toEqual({ deleted: true, analyticsEpoch: 1 })
 
   expect(await storedPaths(prefixUid)).toEqual([])
   expect((await backupRecord(prefixUid, 'sighting').get()).exists).toBe(false)
   // The analytics person of the caller only.
-  expect(erasedPersons).toEqual([prefixUid])
+  expect(erasedPersons).toEqual([[prefixUid]])
   // The other uid shares the first's characters; its data survives.
   expect(await storedPaths(longerUid)).toEqual(objectPaths(longerUid).sort())
   expect((await backupRecord(longerUid, 'sighting').get()).exists).toBe(true)
   // The account stays: Auth user and consent records, for both uids.
   expect(await authUserExists(prefixUid)).toBe(true)
   expect(await authUserExists(longerUid)).toBe(true)
-  expect(await firestoreConsentDb.snapshot(prefixUid)).toEqual(consentBefore)
+  // Consent is unchanged: same revision and choices. Only the epoch moved.
+  expect(await firestoreConsentDb.snapshot(prefixUid)).toEqual({
+    ...consentBefore,
+    analyticsEpoch: 1,
+  })
+  expect(consentBefore.analyticsEpoch).toBe(0)
+  expect(await firestoreConsentDb.snapshot(longerUid)).toMatchObject({
+    analyticsEpoch: 0,
+  })
   expect(await firestoreConsentDb.snapshot(longerUid)).toMatchObject({
     revision: 1,
   })
@@ -245,7 +253,8 @@ it('deletes the caller’s data, fences what was in flight, and keeps the accoun
   // made since, new Submission included.
   await expect(
     handleDeleteUserData(request(prefixUid), ports, NOW),
-  ).resolves.toEqual({ deleted: true })
+  ).resolves.toEqual({ deleted: true, analyticsEpoch: 2 })
   expect(await storedPaths(prefixUid)).toEqual([])
-  expect(erasedPersons).toEqual([prefixUid, prefixUid])
+  // The second request erases the first epoch's id and the one after it.
+  expect(erasedPersons).toEqual([[prefixUid], [prefixUid, `${prefixUid}~1`]])
 })

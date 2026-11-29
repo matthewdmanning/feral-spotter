@@ -2,6 +2,7 @@ import { waitFor } from '@testing-library/react-native'
 import { http, HttpResponse } from 'msw'
 import type { PostHog } from 'posthog-react-native'
 import * as analytics from '@/src/shared/analytics/analytics'
+import { analyticsDistinctId } from '@/src/shared/analytics/analyticsId'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { server } from '@/src/test-utils/mswServer'
 import {
@@ -186,6 +187,62 @@ it('Delete My Data: forget then resume leaves the user identified and opted in',
   await waitFor(() => expect(posthog.getDistinctId()).toBe('user-a'))
   expect(posthog.optedOut).toBe(false)
   useConsentStore.setState({ activeUid: null })
+})
+
+it('Delete My Data: resumes under the new analytics id without linking it to the erased person', async () => {
+  jest.spyOn(analytics, 'analyticsAllowed').mockReturnValue(true)
+  useConsentStore.setState({
+    activeUid: 'user-a',
+    choicesUid: 'user-a',
+    analyticsEpoch: 0,
+  })
+  const posthog = open()
+  await posthog.ready()
+  const linkedToA = posthog.getDistinctId()
+  syncPostHogIdentity(posthog, 'user-a')
+  const identifies = record(posthog, 'identify')
+
+  forgetPostHogDevice()
+  useConsentStore.getState().noteAnalyticsEpoch('user-a', 1)
+  resumePostHogClient('user-a')
+
+  await waitFor(() => expect(posthog.getDistinctId()).toBe('user-a~1'))
+  // An `$identify` carrying an id of the erased person would make PostHog
+  // merge that person into the new one.
+  expect(identifies).toHaveLength(1)
+  expect([linkedToA, 'user-a']).not.toContain(
+    identifies[0].properties?.$anon_distinct_id,
+  )
+})
+
+it('pins the SDK behavior the reset guards against: a bare identify links the old person’s anonymous id', async () => {
+  const posthog = open()
+  await posthog.ready()
+  // The anonymous id that identifying as user A merged into A's person.
+  const linkedToA = posthog.getDistinctId()
+  syncPostHogIdentity(posthog, 'user-a')
+  const identifies = record(posthog, 'identify')
+
+  posthog.identify('user-a~1')
+
+  expect(identifies[0].properties?.$anon_distinct_id).toBe(linkedToA)
+})
+
+it('a live session whose epoch rises is re-identified under the new id, reset first', async () => {
+  const posthog = open()
+  await posthog.ready()
+  const linkedToA = posthog.getDistinctId()
+  syncPostHogIdentity(posthog, 'user-a')
+  const identifies = record(posthog, 'identify')
+
+  syncPostHogIdentity(posthog, analyticsDistinctId('user-a', 1))
+  syncPostHogIdentity(posthog, analyticsDistinctId('user-a', 1))
+
+  expect(posthog.getDistinctId()).toBe('user-a~1')
+  expect(identifies).toHaveLength(1)
+  expect([linkedToA, 'user-a']).not.toContain(
+    identifies[0].properties?.$anon_distinct_id,
+  )
 })
 
 describe('syncPostHogIdentity', () => {

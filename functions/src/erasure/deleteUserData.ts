@@ -1,7 +1,7 @@
 /**
  * The callable behind Settings → Delete My Data (#537): delete every
  * Submission the caller has stored or has in flight, their backups and
- * their analytics person, and keep the account. The caller is the account
+ * their analytics persons, and keep the account. The caller is the account
  * whose data goes: the uid comes from the verified token, never from the
  * request. The request carries no fields, so there is nothing in it to
  * trust.
@@ -12,6 +12,7 @@ import {
   RECENT_SIGN_IN_SECONDS,
   type DeleteAccountRequest,
 } from './deleteAccount'
+import { analyticsDistinctIds } from './analyticsDistinctId'
 import type { AnalyticsEraser } from './eraseAccount'
 
 /**
@@ -35,8 +36,16 @@ export interface UserDataDeletionPorts {
   ): Promise<void>
   /** Delete every object under the uid's Submission folder. */
   deleteUserSubmissions(uid: string): Promise<void>
-  /** Delete the analytics person, with its events. */
+  /** Delete the analytics persons, with their events. */
   analytics: AnalyticsEraser
+  /** The account's analytics epoch (0 when it never advanced). */
+  analyticsEpoch(uid: string): Promise<number>
+  /**
+   * Move the account to a new analytics id after its old ones were erased
+   * (a deleted distinct id must not be reused). Resolves the new epoch:
+   * at least `from + 1`.
+   */
+  advanceAnalyticsEpoch(uid: string, from: number): Promise<number>
 }
 
 /**
@@ -62,7 +71,11 @@ export type DeleteUserDataRequest = DeleteAccountRequest
  * 4. Analytics last. It is a call to an outside service, the step most
  *    likely to fail for reasons of its own; the Storage data is already
  *    gone by then. A retry repeats every step, and each treats "already
- *    gone" as done.
+ *    gone" as done. It has two parts: erase the distinct id of every epoch
+ *    up to the current one, then advance the epoch, so the app identifies
+ *    under a new id (PostHog says never to reuse a deleted one). Advancing
+ *    only after the erase succeeded keeps a retry safe: the same ids are
+ *    erased again and the epoch moves on.
  *
  * The upload ledger needs no step here. It counts Submissions for life
  * (deleting refunds nothing), measures bytes from live Storage objects, and
@@ -73,7 +86,7 @@ export async function handleDeleteUserData(
   request: DeleteUserDataRequest,
   ports: UserDataDeletionPorts,
   nowSeconds: number = Math.floor(Date.now() / 1000),
-): Promise<{ deleted: true }> {
+): Promise<{ deleted: true; analyticsEpoch: number }> {
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Sign in to delete your data.')
   }
@@ -85,6 +98,10 @@ export async function handleDeleteUserData(
   const submissionIds = await ports.fenceSubmissions(uid)
   await ports.purgeUserSubmissionBackups(uid, submissionIds)
   await ports.deleteUserSubmissions(uid)
-  await ports.analytics.erasePerson(uid)
-  return { deleted: true }
+  const epoch = await ports.analyticsEpoch(uid)
+  await ports.analytics.erasePersons(analyticsDistinctIds(uid, epoch))
+  return {
+    deleted: true,
+    analyticsEpoch: await ports.advanceAnalyticsEpoch(uid, epoch),
+  }
 }

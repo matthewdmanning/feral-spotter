@@ -14,6 +14,7 @@ import { getAuth } from 'firebase-admin/auth'
 import { getFirestore } from 'firebase-admin/firestore'
 import { getStorage } from 'firebase-admin/storage'
 import { tombstoneKey } from '../../consent/consentRecords'
+import { firestoreConsentDb } from '../../consent/firestoreConsentDb'
 import { accountRef } from '../../organizations/store'
 import {
   METADATA_FILE_NAME,
@@ -81,8 +82,8 @@ function recordingPorts(): {
         removed.push(address)
       }),
       analytics: {
-        erasePerson: async (distinctId) => {
-          erased.push(distinctId)
+        erasePersons: async (distinctIds) => {
+          erased.push(...distinctIds)
         },
       },
       bucket: bucketName,
@@ -126,6 +127,8 @@ afterAll(async () => {
 })
 
 it('deletes only the chosen account and honors the Sightings choice', async () => {
+  // The first account already deleted its data once (#537): two ids to erase.
+  await firestoreConsentDb.advanceAnalyticsEpoch(prefixUid, 0)
   const first = recordingPorts()
   await eraseAccount(
     { uid: prefixUid, email: emailOf(prefixUid), deleteSightings: true },
@@ -138,7 +141,9 @@ it('deletes only the chosen account and honors the Sightings choice', async () =
   expect(await authUserExists(prefixUid)).toBe(false)
   expect(await authUserExists(longerUid)).toBe(true)
   expect(first.removed).toEqual([emailOf(prefixUid)])
-  expect(first.erased).toEqual([prefixUid])
+  expect(first.erased).toEqual([prefixUid, `${prefixUid}~1`])
+  // The epoch went with the consent records.
+  expect(await firestoreConsentDb.analyticsEpoch(prefixUid)).toBe(0)
 
   const second = recordingPorts()
   await eraseAccount(

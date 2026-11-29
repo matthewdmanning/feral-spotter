@@ -1,2 +1,3 @@
 - [emulator-lane.md](emulator-lane.md) — run functions emulator tests here; Python/heredoc edits are blocked, use Edit
 - [functions-lint-scope.md](functions-lint-scope.md) — eslint --fix only on changed files; functions tests are type-checked by ts-jest only
+- [jest-mock-posthog-sdk.md](jest-mock-posthog-sdk.md) — mocking posthog-react-native needs requireActual; identify/reset finding; pass explicit file lists to eslint

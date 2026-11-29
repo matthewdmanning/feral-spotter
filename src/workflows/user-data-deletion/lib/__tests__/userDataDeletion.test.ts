@@ -47,11 +47,13 @@ beforeEach(async () => {
 
 afterEach(() => authProvider.signOut())
 
-it('sends an empty request with the refreshed token and resolves on success', async () => {
+it('sends an empty request with the refreshed token and resolves with the analytics epoch', async () => {
   const token = jest.spyOn(authProvider, 'getToken')
-  answer(() => HttpResponse.json({ result: { deleted: true } }))
+  answer(() =>
+    HttpResponse.json({ result: { deleted: true, analyticsEpoch: 1 } }),
+  )
 
-  await expect(deleteUserDataOnServer(uid)).resolves.toBeUndefined()
+  await expect(deleteUserDataOnServer(uid)).resolves.toBe(1)
 
   expect(token).toHaveBeenCalledWith(true)
   expect(requests).toEqual([
@@ -60,6 +62,15 @@ it('sends an empty request with the refreshed token and resolves on success', as
       body: { data: {} },
     },
   ])
+})
+
+it.each([
+  ['no epoch', {}],
+  ['a damaged epoch', { analyticsEpoch: '2' }],
+  ['a negative epoch', { analyticsEpoch: -1 }],
+])('%s in the answer reads as epoch 0', async (_label, extra) => {
+  answer(() => HttpResponse.json({ result: { deleted: true, ...extra } }))
+  await expect(deleteUserDataOnServer(uid)).resolves.toBe(0)
 })
 
 it.each([

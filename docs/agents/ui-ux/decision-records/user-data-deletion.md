@@ -32,6 +32,7 @@ derives_from: ['#537', '#401']
 - After deletion the app shows "Data deleted". The device holds no draft and no Submission row of the user. Other accounts' rows on the device stay. The user stays signed in.
 - If the draft or a row could not be cleared from the device, the app shows "Data deleted" with a message that some of the data is still on this device.
 - On the device, analytics sending stops and unsent events are dropped before the request. A refusal, failure or cancel resumes analytics. On success the device analytics identity is reset and, if the user has analytics on, collection starts fresh.
+- Analytics continues under a new analytics id when the user has analytics on: PostHog does not accept an erased person's id again, so the account's analytics epoch rises and names a new id (`analyticsDistinctId`). Consent choices are unchanged.
 - A refusal or failure keeps everything and shows "Could not delete data".
 - When the server's answer is lost and the outcome cannot be confirmed, the message says so and that the Sightings list will refresh from the server. The device list is kept.
 - When the server needs a recent sign-in, the message asks the user to sign in again.

@@ -26,6 +26,10 @@
  * choice is also queued in `pendingRecords` for the server's consent
  * records (features/auth/lib/accountConsent.ts), which keep proof of it and
  * restore it on a new device.
+ *
+ * The analytics epoch (#537) also belongs to the account: it names the
+ * account's PostHog distinct id (analytics/analyticsId.ts) and rises each
+ * time Delete My Data erases the analytics person. It is never lowered.
  */
 
 import { CONSENT_RECORDS_URL } from '@/src/shared/config/constants'
@@ -52,7 +56,11 @@ export interface ConsentRecord {
 /** Account choices as the server returns them, with its revision. */
 export type ConsentChoices = Partial<
   Record<'analytics' | 'email_updates', { granted: boolean }>
-> & { revision?: number }
+> & {
+  revision?: number
+  /** Times Delete My Data erased the account's analytics person. */
+  analyticsEpoch?: number
+}
 
 type AccountKind = 'analytics' | 'email_updates'
 const ACCOUNT_KINDS: readonly AccountKind[] = ['analytics', 'email_updates']
@@ -73,6 +81,8 @@ interface ConsentState {
   pendingRecords: ConsentRecord[]
   /** Highest server revision seen for `choicesUid`. */
   serverRevision: number
+  /** Highest analytics epoch seen for `choicesUid`; 0 when unknown. */
+  analyticsEpoch: number
   /**
    * The account whose cached choices were confirmed by the server in this
    * process. Not persisted: a cached grant may have been revoked elsewhere.
@@ -90,6 +100,14 @@ interface ConsentState {
   restoreChoices: (uid: string, choices: ConsentChoices) => void
   /** Record a revision the server reported for `uid`. */
   noteServerRevision: (uid: string, revision: number) => void
+  /** Record an analytics epoch the server reported for `uid`; never lowers. */
+  noteAnalyticsEpoch: (uid: string, epoch: number) => void
+  /**
+   * Distrust `uid`'s cached choices until the server answers again, e.g.
+   * when its analytics epoch may have changed unseen. Analytics stays shut
+   * meanwhile when consent records are configured.
+   */
+  unverifyChoices: (uid: string) => void
   /** Acknowledge this record even if the queue moved while it was sending. */
   acknowledgeRecord: (record: ConsentRecord) => void
 }
@@ -113,6 +131,10 @@ const queue = (pending: ConsentRecord[], ...added: ConsentRecord[]) =>
 /** Record only for a bound account; binding records the rest. */
 const bound = (uid: string | null) => uid !== null
 
+/** A usable epoch: a non-negative integer. Anything else counts as 0. */
+const validEpoch = (epoch: unknown): number =>
+  typeof epoch === 'number' && Number.isInteger(epoch) && epoch > 0 ? epoch : 0
+
 // Zustand never marks the store hydrated when the read fails (storage
 // rejects, corrupt JSON, a throwing migrate), so gates would wait forever.
 // A failed read settles hydration on the defaults instead: not accepted,
@@ -132,6 +154,7 @@ export const useConsentStore = create<ConsentState>()(
       activeUid: null,
       pendingRecords: [],
       serverRevision: 0,
+      analyticsEpoch: 0,
       verifiedUid: null,
       markAccepted: () => {
         const acceptedAt = new Date().toISOString()
@@ -184,6 +207,7 @@ export const useConsentStore = create<ConsentState>()(
           analyticsAccepted: null,
           emailOptIn: null,
           serverRevision: 0,
+          analyticsEpoch: 0,
           verifiedUid: null,
           pendingRecords: uid === null ? [] : disclosure,
         })
@@ -208,6 +232,12 @@ export const useConsentStore = create<ConsentState>()(
               typeof revision === 'number'
                 ? Math.max(s.serverRevision, revision)
                 : s.serverRevision,
+            // Set with verifiedUid in one update: analytics never sends
+            // under an epoch the server has not confirmed.
+            analyticsEpoch: Math.max(
+              s.analyticsEpoch,
+              validEpoch(choices?.analyticsEpoch),
+            ),
             verifiedUid: uid,
           }
         }),
@@ -217,6 +247,14 @@ export const useConsentStore = create<ConsentState>()(
             ? { serverRevision: revision }
             : {},
         ),
+      noteAnalyticsEpoch: (uid, epoch) =>
+        set((s) =>
+          s.choicesUid === uid && validEpoch(epoch) > s.analyticsEpoch
+            ? { analyticsEpoch: epoch }
+            : {},
+        ),
+      unverifyChoices: (uid) =>
+        set((s) => (s.verifiedUid === uid ? { verifiedUid: null } : {})),
       acknowledgeRecord: (record) =>
         set((s) => ({
           pendingRecords: s.pendingRecords.filter(
@@ -235,7 +273,15 @@ export const useConsentStore = create<ConsentState>()(
       // marker; they are dropped the same way.
       migrate: (persisted, version) => {
         const state = (persisted ?? {}) as Partial<ConsentState>
-        if (version >= 2) return state as ConsentState
+        // The epoch arrived without a version bump: a missing or damaged
+        // value reads as 0.
+        if (version >= 2) {
+          const current: Partial<ConsentState> = {
+            ...state,
+            analyticsEpoch: validEpoch(state.analyticsEpoch),
+          }
+          return current as ConsentState
+        }
         const migrated: Partial<ConsentState> = {
           accepted: state.accepted ?? false,
           acceptedVersion: state.acceptedVersion ?? null,
@@ -245,6 +291,7 @@ export const useConsentStore = create<ConsentState>()(
           choicesUid: null,
           pendingRecords: [],
           serverRevision: 0,
+          analyticsEpoch: 0,
         }
         return migrated as ConsentState
       },
@@ -266,10 +313,19 @@ export const useConsentStore = create<ConsentState>()(
         choicesUid: s.choicesUid,
         pendingRecords: s.pendingRecords,
         serverRevision: s.serverRevision,
+        analyticsEpoch: s.analyticsEpoch,
       }),
     },
   ),
 )
+
+/** The analytics epoch of `uid` on a state snapshot: 0 for any other account. */
+export function analyticsEpochFor(
+  s: Pick<ConsentState, 'choicesUid' | 'analyticsEpoch'>,
+  uid: string,
+): number {
+  return s.choicesUid === uid ? s.analyticsEpoch : 0
+}
 
 /** Plain (non-hook) check for use outside React components, e.g. utils/analytics.ts. */
 export function hasAcceptedConsent(): boolean {

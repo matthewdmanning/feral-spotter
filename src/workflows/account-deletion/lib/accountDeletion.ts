@@ -44,6 +44,15 @@ export class DeletionRefusedError extends Error {}
  */
 export class AmbiguousDeletionError extends Error {}
 
+/**
+ * What a deletion callable answers. `deleteUserData` (#537) adds the
+ * account's new analytics epoch; the other callables do not.
+ */
+export interface DeletionCallableResult {
+  deleted: true
+  analyticsEpoch?: unknown
+}
+
 /** Delete the account on the server (#433). */
 export async function deleteAccountOnServer(
   uid: string,
@@ -57,15 +66,15 @@ export async function deleteAccountOnServer(
 /**
  * Call a deletion callable (`deleteAccount`, `deleteSightings`) over its
  * HTTPS protocol, for `uid`. The token is refreshed so it carries the
- * sign-in time of the re-authentication just done. Resolves once the
- * server answers `deleted`.
+ * sign-in time of the re-authentication just done. Resolves with the
+ * callable's result once the server answers `deleted`.
  */
 export async function callDeletionCallable(
   url: string,
   uid: string,
   data: object,
   label: string,
-): Promise<void> {
+): Promise<DeletionCallableResult> {
   if (authProvider.getCurrentUser()?.uid !== uid)
     throw new Error('ACCOUNT_CHANGED')
   const token = await authProvider.getToken(true)
@@ -85,10 +94,12 @@ export async function callDeletionCallable(
     throw new AmbiguousDeletionError(String(error))
   }
   const body = (await response.json().catch(() => null)) as {
-    result?: { deleted?: boolean }
+    result?: { deleted?: boolean; analyticsEpoch?: unknown }
     error?: { message?: string }
   } | null
-  if (response.ok && body?.result?.deleted) return
+  if (response.ok && body?.result?.deleted) {
+    return { deleted: true, analyticsEpoch: body.result.analyticsEpoch }
+  }
   if (body?.error?.message === 'requires-recent-login') {
     throw new RecentSignInRequiredError()
   }

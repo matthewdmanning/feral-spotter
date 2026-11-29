@@ -1,6 +1,7 @@
 /**
  * Firestore layout for consent records (ADR-0009):
- *   consentRecords/{uid}                 current choices, one field per kind
+ *   consentRecords/{uid}                 current choices, one field per kind,
+ *                                        revision, analyticsEpoch (#537)
  *   consentRecords/{uid}/events/{hash}   every choice, append-only
  *   consentTombstones/{sha256}           marker blocking writes after erasure
  *   consentTombstoneEvents/{hash}      retained minimal events with individual TTLs
@@ -71,13 +72,37 @@ export const firestoreConsentDb: ConsentRecordDb = {
   snapshot: async (uid) => {
     const data = (await recordRef(uid).get()).data() as
       StoredSnapshot | undefined
-    const snapshot: ConsentSnapshot = { revision: data?.revision ?? 0 }
+    const snapshot: ConsentSnapshot = {
+      revision: data?.revision ?? 0,
+      analyticsEpoch: data?.analyticsEpoch ?? 0,
+    }
     for (const kind of CONSENT_KINDS as readonly ConsentKind[]) {
       const choice = data?.[kind]
       if (choice) snapshot[kind] = choice
     }
     return snapshot
   },
+
+  analyticsEpoch: async (uid) =>
+    ((await recordRef(uid).get()).get('analyticsEpoch') as
+      number | undefined) ?? 0,
+
+  advanceAnalyticsEpoch: (uid, from) =>
+    db().runTransaction(async (transaction) => {
+      const ref = recordRef(uid)
+      const [retired, snapshot] = await Promise.all([
+        transaction.get(tombstoneRef(tombstoneKey(uid))),
+        transaction.get(ref),
+      ])
+      if (retired.exists) return from + 1
+      const current =
+        (snapshot.get('analyticsEpoch') as number | undefined) ?? 0
+      const next = Math.max(current, from + 1)
+      if (next !== current) {
+        transaction.set(ref, { analyticsEpoch: next }, { merge: true })
+      }
+      return next
+    }),
 
   events: async (uid) => {
     const docs = await recordRef(uid)
