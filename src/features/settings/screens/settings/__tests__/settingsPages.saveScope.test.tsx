@@ -2,6 +2,7 @@ import { render, screen, userEvent } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import AccountScreen from '@/src/features/settings/screens/settings/AccountScreen'
 import PreferencesScreen from '@/src/features/settings/screens/settings/PreferencesScreen'
+import PrivacyScreen from '@/src/features/settings/screens/settings/PrivacyScreen'
 import { queryWrapper } from '@/src/test-utils/queryClient'
 import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
@@ -126,4 +127,19 @@ it('hides capture priority when the experimental camera flag is off', async () =
   await render(<PreferencesScreen />, { wrapper: queryWrapper().wrapper })
 
   expect(screen.queryByText('Capture Priority')).toBeNull()
+})
+
+it('turning Usage Analytics off applies at once and queues the record', async () => {
+  useConsentStore.getState().bindChoicesTo('owner')
+  useConsentStore.setState({ analyticsAccepted: true, pendingRecords: [] })
+  await render(<PrivacyScreen />, { wrapper: queryWrapper().wrapper })
+
+  await userEvent.press(screen.getByRole('switch', { name: 'Usage Analytics' }))
+
+  const { analyticsAccepted, pendingRecords } = useConsentStore.getState()
+  expect(analyticsAccepted).toBe(false)
+  expect(pendingRecords.at(-1)).toMatchObject({
+    kind: 'analytics',
+    granted: false,
+  })
 })

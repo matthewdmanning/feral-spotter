@@ -40,6 +40,11 @@ export const FEATURE_FLAGS = {
    * way. Without consent, or with no usable PostHog answer, this decides.
    */
   organizations: process.env.EXPO_PUBLIC_ORGANIZATIONS === 'true',
+  /**
+   * Off until the Privacy Policy and Data Policy are published. On, Settings
+   * links each policy whose URL is set.
+   */
+  publishedPolicies: false,
 } as const
 
 export type FeatureFlag = keyof typeof FEATURE_FLAGS
@@ -144,6 +149,14 @@ export const DELETE_ACCOUNT_URL: string | undefined =
  */
 export const DELETE_USER_DATA_URL: string | undefined =
   process.env.EXPO_PUBLIC_DELETE_USER_DATA_URL || undefined
+
+/** Published Privacy Policy page. Not written yet; see `publishedPolicies`. */
+export const PRIVACY_POLICY_URL: string | undefined =
+  process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || undefined
+
+/** Published Data Policy page. Not written yet; see `publishedPolicies`. */
+export const DATA_POLICY_URL: string | undefined =
+  process.env.EXPO_PUBLIC_DATA_POLICY_URL || undefined
 
 /**
  * URL of the `unlinkSignInProvider` callable Cloud Function (#400). Unset

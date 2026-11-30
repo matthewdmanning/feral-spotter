@@ -20,7 +20,11 @@ export const settingsCopy = {
   capturePriorityQuality: 'Quality',
   developer: 'Developer Mode',
   versionTemplate: 'Version {version}',
+  policies: 'Policies',
   dataPolicy: 'Data Policy',
+  privacyPolicy: 'Privacy Policy',
+  analytics: 'Analytics',
+  usageAnalytics: 'Usage Analytics',
 
   account: 'Account',
   deleteAccount: 'Delete Account',
