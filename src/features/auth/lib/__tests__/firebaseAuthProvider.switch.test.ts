@@ -45,17 +45,14 @@ describe('signInMethods and emailVerified', () => {
     expect(provider.signInMethods()).toEqual(['google', 'password'])
   })
 
-  it('is empty and unverified when signed out', () => {
-    const provider = providerFor(null)
-    expect(provider.signInMethods()).toEqual([])
-    expect(provider.emailVerified()).toBe(false)
-  })
-
-  it('reports the account email verification', () => {
-    expect(providerFor(googleUser()).emailVerified()).toBe(true)
+  it('fails closed for signed-out or unverified accounts', () => {
+    const signedOut = providerFor(null)
+    expect(signedOut.signInMethods()).toEqual([])
+    expect(signedOut.emailVerified()).toBe(false)
     expect(
       providerFor(googleUser({ emailVerified: false })).emailVerified(),
     ).toBe(false)
+    expect(providerFor(googleUser()).emailVerified()).toBe(true)
   })
 })
 
@@ -86,6 +83,18 @@ describe('refreshUser', () => {
     expect(reported).toHaveBeenLastCalledWith(
       expect.objectContaining({ uid: 'u1' }),
     )
+  })
+
+  it('does not reload or re-publish when the account signed out before refresh', async () => {
+    const provider = providerFor(null)
+    const reported = jest.fn()
+    provider.onAuthStateChanged(reported)
+    const reportsBeforeRefresh = reported.mock.calls.length
+
+    await provider.refreshUser()
+
+    expect(reload).not.toHaveBeenCalled()
+    expect(reported).toHaveBeenCalledTimes(reportsBeforeRefresh)
   })
 })
 

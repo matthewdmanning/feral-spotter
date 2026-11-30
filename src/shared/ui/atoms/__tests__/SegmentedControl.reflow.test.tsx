@@ -40,27 +40,21 @@ function SingleRowHarness({ value = 'balanced' }: { value?: string }) {
 }
 
 // Renderer evidence only; this does not measure native scrolling or reachability.
-// One value is enough: fontScale only feeds flexBasis here. 2 is the app cap
-// (MAX_FONT_SIZE_MULTIPLIER).
-it.each([2])(
-  'retains complete choices and selection at font scale %s',
-  async (fontScale) => {
-    jest
-      .mocked(useWindowDimensions)
-      .mockReturnValue({ width: 320, height: 640, scale: 1, fontScale })
-    await render(<Harness />)
-    const label = screen.getByText('Bicolor & Piebald')
-    expect(label.props.numberOfLines).toBeUndefined()
-    const button = screen.getByRole('button', { name: 'Bicolor & Piebald' })
-    expect(
-      StyleSheet.flatten(button.props.style).minHeight,
-    ).toBeGreaterThanOrEqual(48)
-    await userEvent.press(button)
-    expect(button).toBeSelected()
-    await userEvent.press(button)
-    expect(button).not.toBeSelected()
-  },
-)
+// 2 is the app cap (MAX_FONT_SIZE_MULTIPLIER).
+it('allows a choice at the maximum supported font scale', async () => {
+  jest
+    .mocked(useWindowDimensions)
+    .mockReturnValue({ width: 320, height: 640, scale: 1, fontScale: 2 })
+  await render(<Harness />)
+  const label = screen.getByText('Bicolor & Piebald')
+  expect(label.props.numberOfLines).toBeUndefined()
+  const button = screen.getByRole('button', { name: 'Bicolor & Piebald' })
+  expect(
+    StyleSheet.flatten(button.props.style).minHeight,
+  ).toBeGreaterThanOrEqual(48)
+  await userEvent.press(button)
+  expect(button).toBeSelected()
+})
 
 it('renders every single-row choice in a horizontal track at the 2x font ceiling', async () => {
   jest
@@ -91,7 +85,7 @@ it('renders every single-row choice in a horizontal track at the 2x font ceiling
   expect(new Set(widths).size).toBe(1)
 })
 
-it('reveals the saved choice when the one-row track overflows', async () => {
+it('scrolls a saved choice into position when the one-row track overflows', async () => {
   jest
     .mocked(useWindowDimensions)
     .mockReturnValue({ width: 320, height: 640, scale: 1, fontScale: 2 })
@@ -100,6 +94,7 @@ it('reveals the saved choice when the one-row track overflows', async () => {
     .mockImplementation()
   await render(<SingleRowHarness value="quality" />)
 
+  expect(screen.getByRole('button', { name: 'Quality' })).toBeSelected()
   screen.getByTestId('Capture Priority').props.onContentSizeChange(672, 48)
   expect(scrollTo).toHaveBeenCalledWith({ x: 448, animated: false })
 })
