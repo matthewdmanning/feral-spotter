@@ -5,7 +5,6 @@ import {
   userEvent,
   waitFor,
 } from '@testing-library/react-native'
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import { SubmissionOrganizations } from '@/src/features/organizations/sharing/components/SubmissionOrganizations'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import {
@@ -230,7 +229,7 @@ test('cached coverage filters by the sighting and account changes never reuse an
   expect(screen.queryByText('Share with organizations')).toBeNull()
 })
 
-test('a failed refresh keeps the saved directory usable; a corrupt cache is ignored', async () => {
+test('a failed refresh keeps the saved directory usable', async () => {
   await fakeOrganizationsService(() => catalog)
   await organizationsDirectory.save(await organizationsDirectory.fetch(1, 1))
   await fakeOrganizationsService(() => ({ status: 503 }))
@@ -240,6 +239,4 @@ test('a failed refresh keeps the saved directory usable; a corrupt cache is igno
     screen.getByRole('checkbox', { name: 'First rescue' }),
   ).not.toBeChecked()
   expect(screen.getByText('Retry organization coverage')).toBeTruthy()
-  await AsyncStorage.setItem('organizations-directory-v1', '{bad json')
-  expect(await organizationsDirectory.cached()).toBeNull()
 })

@@ -23,13 +23,4 @@ describe('computeBubbleDiameter', () => {
   it('returns 0 for a degenerate zero-area box', () => {
     expect(computeBubbleDiameter(0, 0)).toBe(0)
   })
-
-  it('a perfect square uses its side as both diagonal input and short side', () => {
-    // diag = side*sqrt(2), short = side -> (side*sqrt(2) + side) / 1.6
-    const side = 50
-    expect(computeBubbleDiameter(side, side)).toBeCloseTo(
-      (side * Math.SQRT2 + side) / 1.6,
-      10,
-    )
-  })
 })

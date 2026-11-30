@@ -9,6 +9,19 @@ import { setConsent } from '@/src/test-utils/consent'
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
 
 /**
+ * Flow: choosing one photo source for a Sighting
+ * A user may add Camera photos or Library picks, but not mix both sources in
+ * one draft. Removing or clearing the last photo re-enables both entrypoints.
+ *
+ * States:
+ * - Empty: Camera and Library entrypoints are enabled.
+ * - Camera draft: Library is disabled.
+ * - Library draft: Camera is disabled.
+ * Events: take a Camera photo, pick from Library, remove the last photo,
+ * clear the photo pool.
+ */
+
+/**
  * Model of the photo-source-exclusivity gate (ADR 0002's 2026-07-31
  * amendment): "a draft is single-source by construction". Kept as its own
  * machine, separate from HomeScreen.gate.model.test.tsx's auth/consent

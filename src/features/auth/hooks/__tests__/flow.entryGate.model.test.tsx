@@ -13,6 +13,18 @@ import {
 import { nextConsentRoute } from '@/src/shared/consent/consentFlow'
 import HomeTabsLayout from '@/src/app/(home-tabs)/_layout'
 
+/**
+ * Flow: entering Home through auth and Consent gates
+ * A first-run or returning user reaches the right next screen without tabs
+ * flashing before auth and device Consent are ready.
+ *
+ * States:
+ * - Initializing: auth or saved Consent is unresolved; tabs stay unmounted.
+ * - Redirected: user sees Onboarding, sign-in, or a required account step.
+ * - Home: user is signed in and disclosure is accepted.
+ * Events: auth becomes ready, sign in, sign out, Consent read fails.
+ */
+
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
   router: { replace: jest.fn(), navigate: jest.fn(), push: jest.fn() },

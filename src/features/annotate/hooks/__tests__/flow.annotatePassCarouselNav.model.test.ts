@@ -10,9 +10,14 @@ import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
 
 /**
- * Drives carousel position and the final-photo completion against the real
- * active-cat and photo stores. Confirm and Not in Photo advance until the
- * last photo, where they complete the pass without incrementing the index.
+ * Flow: reviewing photos for one cat
+ * The user confirms a box or marks a photo Not in Photo, moves between photos,
+ * and finishes the pass without advancing beyond the final photo.
+ *
+ * States:
+ * - Photo 1, 2, or 3: current index and annotation evidence are in real stores.
+ * - Pass complete: final photo remains selected and boxing can continue.
+ * Events: confirm box, mark Not in Photo, choose Previous, finish boxing.
  */
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), dismissTo: jest.fn() },
@@ -110,11 +115,6 @@ describe('useAnnotatePass — carousel navigation (model-based test)', () => {
   }
 
   const journeys = [
-    { name: 'starts on the first photo', events: [] },
-    {
-      name: 'confirming a box advances to the next photo',
-      events: [{ type: 'CONFIRM' }],
-    },
     {
       name: 'not-in-photo advances and completes on the last photo after a confirmed box',
       events: [

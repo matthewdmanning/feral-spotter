@@ -24,7 +24,7 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  *
  * States:
  * - Provider card: "Signed in with Google" and the switch action (only when
- *   the server endpoint is set; otherwise the delete-account hint).
+ *   the server endpoint is set; otherwise only the status).
  * - Gate: an alert says the email is missing; an unverified email gets
  *   "Verify your email first" with Send Verification Email. Nothing changes.
  * - Explain: "Switch to email sign-in?" with Set a Password and Cancel.
@@ -36,6 +36,8 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  * - Failed: an alert naming what happened; the provider stays connected.
  * Events: tap the action, send verification, type, Cancel, provider sheet
  * dismissed, relaunch, sign-in too old, each server refusal.
+ * The screen flow uses Jest's dev Auth stub; the client adapter's provider
+ * link and refresh contract is tested in firebaseAuthProvider.switch.test.ts.
  */
 
 let mockUnlinkUrl: string | undefined
@@ -65,6 +67,8 @@ const UID = 'dev-stub-uid'
 const dialog = () => useUIStore.getState().dialog
 let methods: SignInMethod[]
 let primary: SignInMethod
+let serverMethods: SignInMethod[]
+let serverPrimary: SignInMethod
 let verified: boolean
 const reauthenticate = jest.fn()
 const linkPassword = jest.fn()
@@ -77,21 +81,30 @@ const renderSettings = () =>
 
 /** The server's side of a successful unlink: only email is left. */
 const serverUnlinks = async () => {
-  methods = ['password']
-  primary = 'password'
+  serverMethods = ['password']
+  serverPrimary = 'password'
+}
+
+/** Reloads the server account into the client-visible auth state. */
+const refreshClientAuthState = async () => {
+  methods = [...serverMethods]
+  primary = serverPrimary
 }
 
 beforeEach(async () => {
   mockUnlinkUrl = 'https://functions.example.com/unlinkProvider'
   methods = ['google']
   primary = 'google'
+  serverMethods = ['google']
+  serverPrimary = 'google'
   verified = true
   reauthenticate.mockReset().mockResolvedValue(undefined)
   linkPassword.mockReset().mockImplementation(async () => {
     methods = ['google', 'password']
+    serverMethods = ['google', 'password']
   })
   sendEmailVerification.mockReset().mockResolvedValue(undefined)
-  refreshUser.mockReset().mockResolvedValue(undefined)
+  refreshUser.mockReset().mockImplementation(refreshClientAuthState)
   unlink.mockReset().mockImplementation(serverUnlinks)
   await authProvider.signInWithEmail('jane@example.com', 'secret')
   jest.spyOn(authProvider, 'signInMethod').mockImplementation(() => primary)
@@ -134,18 +147,15 @@ describe('the card', () => {
     expect(
       screen.getByRole('button', { name: 'Switch to Email Sign-In' }),
     ).toBeOnTheScreen()
-    expect(screen.queryByText(/delete your account/)).toBeNull()
   })
 
-  it('shows no switch, only the delete hint, when the endpoint is not set', async () => {
+  it('shows only the provider status when the endpoint is not set', async () => {
     mockUnlinkUrl = undefined
     await renderSettings()
     expect(
       screen.queryByRole('button', { name: 'Switch to Email Sign-In' }),
     ).toBeNull()
-    expect(
-      screen.getByText('To disconnect Google, delete your account.'),
-    ).toBeOnTheScreen()
+    expect(screen.getByText('Signed in with Google')).toBeOnTheScreen()
   })
 
   it('a password account is offered no switch', async () => {
@@ -235,6 +245,7 @@ describe('the password path', () => {
       unlink.mock.invocationCallOrder[0],
     )
     expect(usePendingSwitchStore.getState().providerByUid).toEqual({})
+    expect(refreshUser).toHaveBeenCalledTimes(1)
     expect(screen.getByText('Signed in with email')).toBeOnTheScreen()
     expect(
       screen.getByRole('button', { name: 'Reset Password' }),
