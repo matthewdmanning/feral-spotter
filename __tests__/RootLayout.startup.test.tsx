@@ -1,4 +1,7 @@
-import { act, render, screen, waitFor } from '@testing-library/react-native'
+import { act, screen, waitFor } from '@testing-library/react-native'
+import { renderRouter } from 'expo-router/testing-library'
+import { router } from 'expo-router'
+import { Text } from 'react-native'
 import { discardUnsurvivingDraft } from '@/src/features/draft-submission/lib/draft'
 import {
   initializeDraft,
@@ -21,32 +24,65 @@ jest.mock('@/src/providers/AppProviders', () => ({
 jest.mock('@expo-google-fonts/nunito/useFonts', () => ({
   useFonts: () => [true, null],
 }))
-jest.mock('expo-router', () => ({
-  Stack: Object.assign(
-    () => {
-      const { Text } = jest.requireActual('react-native')
-      return <Text>Routes mounted</Text>
-    },
-    { Screen: () => null },
-  ),
-}))
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: jest.fn().mockResolvedValue(undefined),
   hideAsync: jest.fn().mockResolvedValue(undefined),
 }))
 
+const routes = {
+  _layout: RootLayout,
+  '(home-tabs)/_layout': () => <Text>Home tabs</Text>,
+  '(home-tabs)/index': () => <Text>Home route</Text>,
+  '(home-tabs)/feral-reports': () => <Text>Reports route</Text>,
+  '(home-tabs)/settings': () => <Text>Settings route</Text>,
+  'sighting/[id]': () => <Text>Sighting route</Text>,
+  'settings/account': () => <Text>Account route</Text>,
+  'settings/privacy': () => <Text>Privacy route</Text>,
+  'settings/preferences': () => <Text>Preferences route</Text>,
+  'intro-flow': () => <Text>Intro route</Text>,
+  'sign-in': () => <Text>Sign-in route</Text>,
+  register: () => <Text>Registration route</Text>,
+  'account-name': () => <Text>Account name route</Text>,
+  'email-opt-in': () => <Text>Email opt-in route</Text>,
+  'analytics-consent': () => <Text>Analytics consent route</Text>,
+  consent: () => <Text>Consent route</Text>,
+  'data-agreement': () => <Text>Agreement route</Text>,
+  camera: () => <Text>Camera route</Text>,
+  'organizations/index': () => <Text>Organizations route</Text>,
+  'organizations/[id]/index': () => <Text>Organization route</Text>,
+  'organizations/[id]/members': () => <Text>Members route</Text>,
+  'organizations/[id]/sightings': () => <Text>Shared Sightings route</Text>,
+  'submission/_layout': SubmissionLayout,
+  'submission/create': () => <Text>Submission routes mounted</Text>,
+  'submission/cats': () => <Text>Cat Form route</Text>,
+  'submission/annotate': () => <Text>Annotate route</Text>,
+  'submission/location-picker': () => <Text>Location picker route</Text>,
+}
+
 describe('RootLayout draft start-up ordering', () => {
   beforeEach(() => {
     useDraftStartupStore.setState(useDraftStartupStore.getInitialState(), true)
+    jest
+      .mocked(discardUnsurvivingDraft)
+      .mockReset()
+      .mockResolvedValue(undefined)
   })
 
   it('holds submission routes during cleanup while leaving the camera route available', async () => {
-    useDraftStartupStore.setState({ phase: 'cleaning' })
-    await render(<SubmissionLayout />)
-    expect(screen.queryByText('Routes mounted')).toBeNull()
+    useDraftStartupStore.setState({
+      phase: 'cleaning',
+      task: new Promise<void>(() => {}),
+    })
+    await renderRouter(routes, { initialUrl: '/submission/create' })
+    expect(screen.getByText('Preparing Your Sighting')).toBeOnTheScreen()
+    await act(async () => router.push('/camera'))
+    expect(await screen.findByText('Camera route')).toBeOnTheScreen()
+    await act(async () => router.back())
     expect(screen.getByText('Preparing Your Sighting')).toBeOnTheScreen()
     await act(() => useDraftStartupStore.setState({ phase: 'ready' }))
-    expect(screen.getByText('Routes mounted')).toBeOnTheScreen()
+    expect(
+      await screen.findByText('Submission routes mounted'),
+    ).toBeOnTheScreen()
   })
 
   it('mounts routes and releases the splash while restoration and cleanup are pending', async () => {
@@ -61,8 +97,8 @@ describe('RootLayout draft start-up ordering', () => {
         })
       })
 
-    await render(<RootLayout />)
-    expect(screen.getByText('Routes mounted')).toBeOnTheScreen()
+    await renderRouter(routes, { initialUrl: '/camera' })
+    expect(screen.getByText('Camera route')).toBeOnTheScreen()
     expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1)
     await waitFor(() =>
       expect(discardUnsurvivingDraft).toHaveBeenCalledTimes(1),
@@ -85,16 +121,16 @@ describe('RootLayout draft start-up ordering', () => {
     const log = jest.spyOn(console, 'error').mockImplementation(() => {})
     jest.mocked(discardUnsurvivingDraft).mockRejectedValueOnce(error)
     try {
-      await render(<RootLayout />)
+      await renderRouter(routes, { initialUrl: '/camera' })
       await waitFor(() =>
-        expect(screen.getByText('Routes mounted')).toBeOnTheScreen(),
+        expect(screen.getByText('Camera route')).toBeOnTheScreen(),
       )
       expect(log).toHaveBeenCalledWith(
         'Could not restore the draft at start-up',
         error,
       )
       expect(useDraftStartupStore.getState().phase).toBe('error')
-      expect(screen.getByText('Routes mounted')).toBeOnTheScreen()
+      expect(screen.getByText('Camera route')).toBeOnTheScreen()
       expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1)
     } finally {
       log.mockRestore()

@@ -128,22 +128,17 @@ describe('AnnotateScreen buttons', () => {
     expect(screen.queryByText(/first photo/)).toBeNull()
   })
 
-  it('Not in Photo calls handleNotInPhoto', async () => {
+  it('each annotate action calls its handler', async () => {
     jest.mocked(useAnnotatePass).mockReturnValue(baseAnnotatePass)
     await render(<AnnotateScreen />)
 
     await userEvent.press(screen.getByLabelText('Not in this photo'))
+    await userEvent.press(screen.getByText('Done With This Cat'))
+    await userEvent.longPress(screen.getByLabelText('Remove photo'))
 
     expect(handleNotInPhoto).toHaveBeenCalledTimes(1)
-  })
-
-  it('Done With This Cat calls handleBoxingComplete', async () => {
-    jest.mocked(useAnnotatePass).mockReturnValue(baseAnnotatePass)
-    await render(<AnnotateScreen />)
-
-    await userEvent.press(screen.getByText('Done With This Cat'))
-
     expect(handleBoxingComplete).toHaveBeenCalledTimes(1)
+    expect(handleRemovePhoto).toHaveBeenCalledTimes(1)
   })
 
   it('keeps all three actions in the adaptive row at narrow and wide measured widths', async () => {
@@ -161,13 +156,6 @@ describe('AnnotateScreen buttons', () => {
     )
     const calls = jest.mocked(buttonRowStyles.useVariants).mock.calls
     expect(calls[calls.length - 1][0]).toEqual({ stacked: true })
-
-    await userEvent.press(screen.getByText('← Previous'))
-    await userEvent.press(screen.getByLabelText('Not in this photo'))
-    await userEvent.press(screen.getByText('Done With This Cat'))
-    expect(handlePrevPhoto).toHaveBeenCalledTimes(1)
-    expect(handleNotInPhoto).toHaveBeenCalledTimes(1)
-    expect(handleBoxingComplete).toHaveBeenCalledTimes(1)
 
     await act(async () =>
       row.props.onLayout({

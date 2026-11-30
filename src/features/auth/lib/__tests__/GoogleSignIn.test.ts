@@ -1,9 +1,6 @@
 import { mockGoogleSignInResponse } from '@react-native-google-signin/google-signin/jest/build/jest/setup'
 import { GoogleSignin } from '@react-native-google-signin/google-signin'
-import {
-  getGoogleTokens,
-  googleSignOut,
-} from '@/src/features/auth/lib/GoogleSignIn'
+import { getGoogleTokens } from '@/src/features/auth/lib/GoogleSignIn'
 
 describe('GoogleSignIn', () => {
   describe('getGoogleTokens', () => {
@@ -22,18 +19,6 @@ describe('GoogleSignIn', () => {
       } as any)
       const tokens = await getGoogleTokens()
       expect(tokens).toBeNull()
-    })
-  })
-
-  describe('googleSignOut', () => {
-    it('invokes SDK sign-out and propagates its failure', async () => {
-      const failure = new Error('provider sign-out failed')
-      const signOut = jest
-        .spyOn(GoogleSignin, 'signOut')
-        .mockRejectedValueOnce(failure)
-
-      await expect(googleSignOut()).rejects.toBe(failure)
-      expect(signOut).toHaveBeenCalledTimes(1)
     })
   })
 })

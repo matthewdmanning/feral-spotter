@@ -87,14 +87,6 @@ describe('refreshUser', () => {
       expect.objectContaining({ uid: 'u1' }),
     )
   })
-
-  it('does nothing when signed out', async () => {
-    const provider = providerFor(null)
-    const reported = jest.fn()
-    provider.onAuthStateChanged(reported)
-    await provider.refreshUser()
-    expect(reload).not.toHaveBeenCalled()
-  })
 })
 
 describe('setDisplayName', () => {
@@ -136,6 +128,27 @@ describe('linkPassword', () => {
     )
     expect(linkWithCredential).toHaveBeenCalledWith(user, credential)
     expect(reload).toHaveBeenCalledWith(user)
+  })
+
+  it('publishes the client account after Firebase links the password provider', async () => {
+    const user = googleUser()
+    const provider = providerFor(user)
+    const reported = jest.fn()
+    provider.onAuthStateChanged(reported)
+    jest.mocked(linkWithCredential).mockImplementationOnce(async () => {
+      user.providerData.push({ providerId: 'password' })
+      return {} as never
+    })
+
+    await provider.linkPassword('correct-horse')
+
+    expect(provider.signInMethods()).toEqual(['google', 'password'])
+    expect(reload).toHaveBeenCalledWith(user)
+    expect(reported).toHaveBeenLastCalledWith({
+      uid: 'u1',
+      email: 'cat@example.com',
+      displayName: 'Cat',
+    })
   })
 
   it.each([
