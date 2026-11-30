@@ -4,7 +4,7 @@ import {
   userEvent,
   waitFor,
 } from '@testing-library/react-native'
-import SettingsScreen from '@/src/features/settings/screens/settings'
+import AccountScreen from '@/src/features/settings/screens/settings/AccountScreen'
 import { authProvider } from '@/src/features/auth/lib'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import { queryWrapper } from '@/src/test-utils/queryClient'
@@ -46,7 +46,7 @@ const sendReset = jest.fn()
 const dialog = () => useUIStore.getState().dialog
 
 const renderSettings = () =>
-  render(<SettingsScreen />, { wrapper: queryWrapper().wrapper })
+  render(<AccountScreen />, { wrapper: queryWrapper().wrapper })
 
 beforeEach(async () => {
   mockDeleteUrl = 'https://functions.example.com/deleteAccount'

@@ -35,6 +35,9 @@ export function formatCount(
 export const navigationCopy = {
   home: 'Home',
   settings: 'Settings',
+  settingsAccount: 'Account',
+  settingsPrivacy: 'Privacy and Data',
+  settingsPreferences: 'Preferences',
   sighting: 'Sighting',
   sightings: 'Sightings',
   createAccount: 'Create account',

@@ -4,7 +4,7 @@ import {
   userEvent,
   waitFor,
 } from '@testing-library/react-native'
-import SettingsScreen from '@/src/features/settings/screens/settings'
+import AccountScreen from '@/src/features/settings/screens/settings/AccountScreen'
 import { authProvider } from '@/src/features/auth/lib'
 import type { SignInMethod } from '@/src/features/auth/lib/IAuthProvider'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
@@ -73,7 +73,7 @@ const refreshUser = jest.fn()
 const unlink = jest.mocked(unlinkProviderOnServer)
 
 const renderSettings = () =>
-  render(<SettingsScreen />, { wrapper: queryWrapper().wrapper })
+  render(<AccountScreen />, { wrapper: queryWrapper().wrapper })
 
 /** The server's side of a successful unlink: only email is left. */
 const serverUnlinks = async () => {

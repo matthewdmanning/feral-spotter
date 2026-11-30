@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react-native'
 import { File, Paths } from 'expo-file-system'
 import { http, HttpResponse } from 'msw'
-import SettingsScreen from '@/src/features/settings/screens/settings'
+import AccountScreen from '@/src/features/settings/screens/settings/AccountScreen'
 import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
 import { authProvider } from '@/src/features/auth/lib'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
@@ -95,7 +95,7 @@ async function seedAccount() {
 }
 
 async function startDeletion() {
-  await render(<SettingsScreen />, { wrapper: queryWrapper().wrapper })
+  await render(<AccountScreen />, { wrapper: queryWrapper().wrapper })
   await userEvent.press(screen.getByRole('button', { name: 'Delete Account' }))
 }
 

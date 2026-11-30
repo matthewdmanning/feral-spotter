@@ -5,7 +5,13 @@ export const styles = StyleSheet.create((theme, rt) => ({
     flex: 1,
     backgroundColor: theme.colors.background,
     paddingHorizontal: theme.layout.gutter,
-    paddingTop: rt.insets.top,
+    // The tab hub sits under the status bar; a pushed page under its header.
+    variants: {
+      inTab: {
+        true: { paddingTop: rt.insets.top },
+        false: { paddingTop: theme.spacing.lg },
+      },
+    },
   },
   scroll: { flex: 1 },
   // maxWidth keeps line length readable once there is room to stretch: past the
@@ -49,6 +55,19 @@ export const styles = StyleSheet.create((theme, rt) => ({
     height: 1,
     backgroundColor: theme.colors.border,
     marginVertical: theme.spacing.xs,
+  },
+  // A row that opens a Settings page: icon, label, caret. One 48dp target.
+  linkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.md,
+    minHeight: theme.controlHeight.touchTarget,
+  },
+  linkRowPressed: { opacity: theme.opacity.pressed },
+  linkLabel: {
+    ...theme.textVariants.label,
+    color: theme.colors.text,
+    flex: 1,
   },
   toggleGroup: { gap: theme.spacing.md },
   groupTitle: { ...theme.textVariants.label, color: theme.colors.text },

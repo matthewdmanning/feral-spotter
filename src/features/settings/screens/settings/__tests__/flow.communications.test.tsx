@@ -9,7 +9,7 @@ import { http, HttpResponse } from 'msw'
 import { authProvider } from '@/src/features/auth/lib'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { EmailSubscriptionRuntime } from '@/src/features/permissions/components/EmailSubscriptionRuntime'
-import SettingsScreen from '@/src/features/settings/screens/settings'
+import AccountScreen from '@/src/features/settings/screens/settings/AccountScreen'
 import { FEATURE_FLAGS } from '@/src/shared/config/constants'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { AlertHost } from '@/src/shared/ui/organisms/AlertHost'
@@ -74,7 +74,7 @@ const serveSync = () => {
 const renderSettings = () =>
   render(
     <>
-      <SettingsScreen />
+      <AccountScreen />
       <EmailSubscriptionRuntime />
       <AlertHost />
     </>,

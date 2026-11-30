@@ -5,7 +5,7 @@ import {
   userEvent,
   waitFor,
 } from '@testing-library/react-native'
-import SettingsScreen from '@/src/features/settings/screens/settings'
+import PrivacyScreen from '@/src/features/settings/screens/settings/PrivacyScreen'
 import { authProvider } from '@/src/features/auth/lib'
 import * as accountConsent from '@/src/features/auth/lib/accountConsent'
 import * as draft from '@/src/features/draft-submission/lib/draft'
@@ -108,7 +108,7 @@ async function seedRows() {
 const rowIds = async () => (await getAllSubmissionCaches()).map((r) => r.id)
 
 async function openWarning() {
-  await render(<SettingsScreen />, { wrapper: queryWrapper().wrapper })
+  await render(<PrivacyScreen />, { wrapper: queryWrapper().wrapper })
   await userEvent.press(screen.getByRole('button', { name: 'Delete My Data' }))
 }
 
@@ -140,13 +140,13 @@ afterEach(() => {
 
 it('hides the card without the URL', async () => {
   mockUrl = undefined
-  await render(<SettingsScreen />, { wrapper: queryWrapper().wrapper })
+  await render(<PrivacyScreen />, { wrapper: queryWrapper().wrapper })
   expect(screen.queryByText('Your Data')).toBeNull()
 })
 
 it('hides the card when nobody is signed in', async () => {
   await authProvider.signOut()
-  await render(<SettingsScreen />, { wrapper: queryWrapper().wrapper })
+  await render(<PrivacyScreen />, { wrapper: queryWrapper().wrapper })
   expect(screen.queryByText('Your Data')).toBeNull()
 })
 

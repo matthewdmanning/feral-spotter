@@ -78,6 +78,19 @@ export default function RootLayout() {
           name="sighting/[id]"
           options={{ title: navigationCopy.sighting }}
         />
+        {/* Settings pages, opened from the Settings tab */}
+        <Stack.Screen
+          name="settings/account"
+          options={{ title: navigationCopy.settingsAccount }}
+        />
+        <Stack.Screen
+          name="settings/privacy"
+          options={{ title: navigationCopy.settingsPrivacy }}
+        />
+        <Stack.Screen
+          name="settings/preferences"
+          options={{ title: navigationCopy.settingsPreferences }}
+        />
         <Stack.Screen
           name="intro-flow"
           options={{ headerShown: false, gestureEnabled: false }}
