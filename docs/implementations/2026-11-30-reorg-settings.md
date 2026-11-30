@@ -89,3 +89,36 @@
 
 - [ ] Update `governs:` paths and placement lines in the current-state and decision-record files once confirmed.
 - On the Account page, the danger card's "Account" heading repeats the page title.
+
+## Implementation updates
+
+### 2026-11-30 — extension
+
+**Purpose:** user asked for an analytics opt-in/out, a hidden panel for the future privacy and data policies, and a way to download one's data.
+**Change:**
+
+- Privacy and Data → Analytics card: Usage Analytics `ToggleRow` → `setAnalyticsAccepted` (queues the consent record; the analytics gate closes at once).
+- Policies card (was Data Policy): Data Usage Agreement link + Privacy Policy and Data Policy links, hidden until `FEATURE_FLAGS.publishedPolicies` is on and `EXPO_PUBLIC_PRIVACY_POLICY_URL` / `EXPO_PUBLIC_DATA_POLICY_URL` are set. Opens in the browser.
+- Your Data card: Download My Data (secondary) above Delete My Data (danger). Shown when either URL is set.
+- Server: `functions/src/export/` — `exportUserData` callable. Copy = Auth profile, consent snapshot + history, each Sighting's `metadata.json` + photo listing (name, type, size; no bytes), organization memberships, sharing permissions, comments, reactions. Any read failing fails the export.
+- Client: `features/settings/lib/userDataExport.ts` (callable call), `hooks/useUserDataExport.ts` (folder picker → fetch → `feralspotter-data-YYYY-MM-DD.json`, `-2`, … never overwrites). Uses `expo-file-system`'s `Directory.pickDirectoryAsync`: no new native dependency.
+- Env `EXPO_PUBLIC_EXPORT_USER_DATA_URL`, policy URLs: `release.yml`, `builds.md`, `backend.md`.
+- `scripts/format-staged.mjs`: `git add -f` re-adds staged files, so a force-added handoff under the ignored `docs/scratchpad/` can commit.
+
+**Tests:**
+
+| Test file                                                                       | What it verifies                                                                            |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `functions/src/export/__tests__/exportUserData.test.ts`                         | Token uid only; no token refused; any failed read fails the export.                         |
+| `functions/src/export/emulator-tests/exportUserData.emulator.test.ts`           | Real adapters: trailing-slash prefix, metadata parsed, photo bytes absent, consent history. |
+| `src/features/settings/screens/settings/__tests__/flow.userDataExport.test.tsx` | Saves server copy; second download keeps the first; failure and picker cancel save nothing. |
+| `settingsPages.saveScope.test.tsx`                                              | Usage Analytics off applies at once and queues the `analytics` record.                      |
+
+**Verification:** `npm run typecheck`; `npx jest` (166 suites, 856 tests); `functions` jest (18 suites, 184 tests); emulator lane `src/export` + `src/erasure` passed; eslint 0 errors (warnings pre-existing). Unverified: device pass, the native folder picker on Android and iOS, a deployed `exportUserData`.
+
+**Follow-ups:**
+
+- [ ] Deploy `exportUserData`; set `EXPO_PUBLIC_EXPORT_USER_DATA_URL` in GitHub `production`.
+- [ ] Analytics events held by PostHog are not in the copy.
+- [ ] Response size: 250 Sightings × small metadata fits a callable response; revisit if metadata grows.
+- [ ] Write the policies; set their URLs; turn on `publishedPolicies`.

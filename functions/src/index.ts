@@ -41,6 +41,8 @@ import {
 } from './erasure/adapters'
 import { handleDeleteAccount } from './erasure/deleteAccount'
 import { handleDeleteUserData } from './erasure/deleteUserData'
+import { createDataExportPorts } from './export/adapters'
+import { handleExportUserData } from './export/exportUserData'
 import { createUnlinkPorts } from './auth/adapters'
 import { handleUnlinkSignInProvider } from './auth/unlinkSignInProvider'
 import { handleConsentRecords } from './consent/consentRecords'
@@ -361,6 +363,13 @@ export const deleteAccount = onCall(
         backupBucket: BACKUP_BUCKET.value(),
       }),
     ),
+)
+
+// Settings → Download My Data: one JSON copy of the caller's account,
+// consent records, Sighting metadata (photos listed, not sent) and
+// organization records. Read-only.
+export const exportUserData = onCall((request) =>
+  handleExportUserData(request, createDataExportPorts({ bucket: BUCKET_NAME })),
 )
 
 // #537: delete the caller's Submissions, their backups and their PostHog

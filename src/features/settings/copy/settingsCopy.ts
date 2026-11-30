@@ -38,7 +38,17 @@ export const settingsCopy = {
   finishSwitch: 'Finish Switch',
 
   yourData: 'Your Data',
+  downloadMyData: 'Download My Data',
   deleteMyData: 'Delete My Data',
+} as const
+
+/** Download My Data: a JSON copy saved to a folder the user picks. */
+export const userDataExportCopy = {
+  savedTitle: 'Data downloaded',
+  savedMessageTemplate:
+    'Saved {fileName}. It lists your photos but does not include them.',
+  failedTitle: 'Could not download data',
+  failedMessage: 'Nothing was saved. Try again when you are online.',
 } as const
 
 /** The Delete My Data guard (#537). */

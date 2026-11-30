@@ -50,6 +50,11 @@ Organization data and consent records use server-only Firestore (ADR-0008, ADR-0
   call the SDK's `unlink()` itself; only a modified client can, and it can only
   strip its own account, so there is no server-side repair. See
   [ADR-0001](../adr/0001-firebase-auth-over-google-signin.md).
+- **Download My Data**: the `exportUserData` callable returns one JSON copy
+  of the token's account: Auth profile, consent snapshot and history,
+  each Sighting's `metadata.json` with its photos listed by name, type and
+  size (no bytes), and organization memberships, sharing permissions,
+  comments and reactions. Read-only; no recent sign-in needed.
 - **Tester allowlist**: `gateTesterAllowlist` (`beforeUserSignedIn`) sets a
   tester claim at sign-in. `storage.rules` does not check it yet (#267).
 
@@ -108,6 +113,7 @@ precedence over the GitHub values pulled into `.env.development.local`.
 | `EXPO_PUBLIC_UPLOAD_ADMISSION_URL`   | `http://<host>:5001/<project>/us-central1/admitPhotoUpload`     | Photo and metadata uploads need a grant (#486)                                          |
 | `EXPO_PUBLIC_DELETE_ACCOUNT_URL`     | `http://<host>:5001/<project>/us-central1/deleteAccount`        | Optional. Unset hides account deletion in Settings (#433)                               |
 | `EXPO_PUBLIC_DELETE_USER_DATA_URL`   | `http://<host>:5001/<project>/us-central1/deleteUserData`       | Optional. Unset hides Delete My Data in Settings (#537)                                 |
+| `EXPO_PUBLIC_EXPORT_USER_DATA_URL`   | `http://<host>:5001/<project>/us-central1/exportUserData`       | Optional. Unset hides Download My Data in Settings                                      |
 | `EXPO_PUBLIC_CONSENT_RECORDS_URL`    | `http://<host>:5001/<project>/us-central1/consentRecords`       | Optional. Unset keeps consent choices on the device (ADR-0009)                          |
 | `EXPO_PUBLIC_UNLINK_PROVIDER_URL`    | `http://<host>:5001/<project>/us-central1/unlinkSignInProvider` | Optional. Unset hides switching to email sign-in in Settings (#400)                     |
 

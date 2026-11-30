@@ -1,4 +1,5 @@
 import { settingsCopy } from '@/src/features/settings/copy/settingsCopy'
+import { useUserDataExport } from '@/src/features/settings/hooks/useUserDataExport'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { useOrganizationsEnabled } from '@/src/features/organizations/hooks/useOrganizationsFlag'
 import { OrganizationPermissions } from '@/src/features/organizations/sharing/components/OrganizationPermissions'
@@ -49,6 +50,7 @@ export default function PrivacyScreen() {
   const analyticsOn = useConsentStore((s) => s.analyticsAccepted === true)
   const setAnalyticsAccepted = useConsentStore((s) => s.setAnalyticsAccepted)
   const userDataDeletion = useUserDataDeletion()
+  const dataExport = useUserDataExport()
 
   return (
     <SettingsPage
@@ -106,15 +108,26 @@ export default function PrivacyScreen() {
         </>
       )}
 
-      {/* Rare and destructive: last, in its own card. */}
-      {DELETE_USER_DATA_URL && signedIn && (
+      {/* Rare: last. Download first; the destructive action at the end. */}
+      {signedIn && (dataExport.available || DELETE_USER_DATA_URL) && (
         <GlassSurface kind="card" style={styles.card}>
           <Text accessibilityRole="header" style={styles.cardTitle}>
             {settingsCopy.yourData}
           </Text>
-          <AppButton variant="danger" onPress={userDataDeletion.open}>
-            {settingsCopy.deleteMyData}
-          </AppButton>
+          {dataExport.available && (
+            <AppButton
+              variant="secondary"
+              onPress={() => void dataExport.download()}
+              loading={dataExport.exporting}
+            >
+              {settingsCopy.downloadMyData}
+            </AppButton>
+          )}
+          {DELETE_USER_DATA_URL && (
+            <AppButton variant="danger" onPress={userDataDeletion.open}>
+              {settingsCopy.deleteMyData}
+            </AppButton>
+          )}
         </GlassSurface>
       )}
     </SettingsPage>

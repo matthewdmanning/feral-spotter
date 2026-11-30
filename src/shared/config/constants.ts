@@ -150,6 +150,13 @@ export const DELETE_ACCOUNT_URL: string | undefined =
 export const DELETE_USER_DATA_URL: string | undefined =
   process.env.EXPO_PUBLIC_DELETE_USER_DATA_URL || undefined
 
+/**
+ * URL of the `exportUserData` callable Cloud Function. Unset hides Download
+ * My Data in Settings. Kept in env: it embeds the Firebase project id.
+ */
+export const EXPORT_USER_DATA_URL: string | undefined =
+  process.env.EXPO_PUBLIC_EXPORT_USER_DATA_URL || undefined
+
 /** Published Privacy Policy page. Not written yet; see `publishedPolicies`. */
 export const PRIVACY_POLICY_URL: string | undefined =
   process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || undefined
