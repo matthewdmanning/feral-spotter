@@ -24,7 +24,7 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  * - Sending: busy; one request.
  * - Sent: "Check your email". Failed: "Could not send the reset email".
  * - Provider: "Signed in with <Provider>"; no Reset Password; the hint only
- *   when the Delete Account card is shown.
+ *   when the Account card is shown.
  * - Signed out: no card.
  * Events: tap Reset Password, Cancel, confirm, success, failure.
  */

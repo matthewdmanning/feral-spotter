@@ -48,3 +48,4 @@ Full record: `docs/implementations/2026-11-30-reorg-settings.md`.
 - 2026-11-30: hub + pages pushed.
 - 2026-11-30: analytics toggle + hidden policies pushed (`a2d6848`).
 - 2026-11-30: Download My Data (server + client) pushed.
+- 2026-11-30: button renamed "Delete My Account"; design-doc proposal drafted in `2026-11-30-reorg-settings-design-doc-proposal.md` (awaiting confirmation).

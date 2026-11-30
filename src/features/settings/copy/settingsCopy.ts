@@ -27,7 +27,7 @@ export const settingsCopy = {
   usageAnalytics: 'Usage Analytics',
 
   account: 'Account',
-  deleteAccount: 'Delete Account',
+  deleteAccount: 'Delete My Account',
 
   signIn: 'Sign-In',
   signedInWithEmail: 'Signed in with email',
@@ -82,7 +82,7 @@ export const accountDeletionCopy = {
   pastUseBody:
     'Deletion stops further use of the data it erases. It does not recall data already exported, analyzed or used to train models.',
   alsoDeleteSightings: 'Also delete my Sightings',
-  confirm: 'Delete Account',
+  confirm: 'Delete My Account',
   sightingsTitle: 'Delete your Sightings too?',
   sightingsBody:
     'Your Sightings and their photos will be deleted from the research database. Photos saved on this device stay.',

@@ -122,3 +122,8 @@
 - [ ] Analytics events held by PostHog are not in the copy.
 - [ ] Response size: 250 Sightings × small metadata fits a callable response; revisit if metadata grows.
 - [ ] Write the policies; set their URLs; turn on `publishedPolicies`.
+
+### 2026-11-30 — fix
+
+**Purpose:** user asked to rename the account deletion button.
+**Change:** "Delete Account" → "Delete My Account" in Settings and in the guard's confirm action (`settingsCopy.deleteAccount`, `accountDeletionCopy.confirm`). Matches "Delete My Data". `flow.accountDeletion.test.tsx` updated.
