@@ -180,3 +180,16 @@ Verified: `tsc`, ESLint, full Jest. Unverified on device: a cold start with an u
 - Tests: `flow.communications.test.tsx` (replaces `SettingsScreen.email.test.tsx`) drives invalid entry, the fix clearing the error, Subscribe, the address arriving and the re-sync, Unsubscribe, an empty press, a rejected link request, and an account switch. `SettingsScreen.saveScope.test.tsx` presses Subscribe instead of the switch.
 
 Verified: `tsc`, ESLint, full Jest. Unverified on device: layout at 2.0× text, keyboard over the field, the foreground reload after following a link.
+
+## 2026-11-30 — fix (UI review of the extension above)
+
+**Purpose:** an adversarial review found clutter and inconsistencies in the new Communications card.
+**Change:**
+
+- After a link is sent, the card shows "Verification sent to {email}" and "Use a Different Email", not an empty field.
+- The field has one action: Subscribe while Email Updates are offered, else Add Email. Only that action's button shows progress.
+- With an address: the address in body text, then an "Email Updates" row with a trailing compact Subscribe or Unsubscribe. The "Your email:" prefix and the On/Off line are gone.
+- Every Communications button uses the secondary style, like the rest of Settings. "Add Email" is title case. "Enter a valid email address." ends with a period.
+- `flow.communications.test.tsx` covers the sent state, retyping, and the flag-off Add Email path.
+
+Verified: `tsc`, ESLint, Settings Jest suites. Unverified: any rendered view; no device or emulator was reachable.

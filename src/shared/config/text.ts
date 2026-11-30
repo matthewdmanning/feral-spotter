@@ -256,7 +256,7 @@ export const authCopy = {
   registrationFailedTitle: 'Registration failed',
   registrationFailedMessage:
     'Could not create the account. Try a different email.',
-  addEmail: 'Add email',
+  addEmail: 'Add Email',
   sendVerificationLink: 'Send verification link',
   checkYourEmailTitle: 'Check your email',
   resetPasswordConfirmTitle: 'Reset your password?',
@@ -275,7 +275,7 @@ export const authCopy = {
   verificationSendFailedTitle: 'Could not send verification email',
   emailChangeSentMessage:
     'We sent a link to {email}. Your email changes once you follow it.',
-  validEmailMessage: 'Enter a valid email address',
+  validEmailMessage: 'Enter a valid email address.',
   changeEmailFailedTitle: 'Could not change email',
   recentSignInRequiredMessage: 'Updating your email requires a recent sign-in.',
   retryMessage: 'Something went wrong. Please try again.',

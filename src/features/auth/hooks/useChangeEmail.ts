@@ -25,6 +25,12 @@ export function useChangeEmail() {
     checked: false,
   })
   const [busy, setBusy] = useState(false)
+  // The address the last link went to, so the card can say so instead of
+  // showing an empty field. Scoped to its account like the draft.
+  const [sent, setSent] = useState<{ uid: string; email: string } | null>(null)
+  const sentTo = user && sent?.uid === user.uid ? sent.email : null
+  /** Show the field again, e.g. to fix a mistyped address. */
+  const clearSent = () => setSent(null)
   const own = user !== null && draft.uid === user.uid
   const newEmail = own ? draft.value : ''
   const checked = own && draft.checked
@@ -56,6 +62,7 @@ export function useChangeEmail() {
     try {
       await authProvider.changeEmail(address)
       setDraft({ uid: user.uid, value: '', checked: false })
+      setSent({ uid: user.uid, email: address })
       showSuccess(
         authCopy.checkYourEmailTitle,
         formatCopy(authCopy.emailChangeSentMessage, { email: address }),
@@ -77,5 +84,14 @@ export function useChangeEmail() {
     }
   }
 
-  return { newEmail, setNewEmail, onBlur, error, busy, submit }
+  return {
+    newEmail,
+    setNewEmail,
+    onBlur,
+    error,
+    busy,
+    submit,
+    sentTo,
+    clearSent,
+  }
 }

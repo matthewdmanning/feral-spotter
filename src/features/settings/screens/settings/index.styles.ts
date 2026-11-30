@@ -28,6 +28,22 @@ export const styles = StyleSheet.create((theme, rt) => ({
   },
   cardTitle: { ...theme.textVariants.heading, color: theme.colors.text },
   hint: { ...theme.textVariants.bodySmall, color: theme.colors.muted },
+  body: { ...theme.textVariants.body, color: theme.colors.text },
+  // A labelled setting with a trailing action, like ToggleRow. At a large
+  // font size the action wraps under the label instead of squeezing it.
+  actionRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing.md,
+    minHeight: theme.controlHeight.touchTarget,
+  },
+  rowLabel: {
+    ...theme.textVariants.label,
+    color: theme.colors.text,
+    flexShrink: 1,
+  },
   // The card gap (12) plus this margin puts 16dp on each side of a divider.
   divider: {
     height: 1,

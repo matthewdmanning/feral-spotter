@@ -20,27 +20,31 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
 /**
  * Flow: Communications card in Settings
  * A signed-in user manages Email Updates from Settings. With an address on
- * the account they see it and one button: Subscribe, or Unsubscribe once
- * subscribed. Without one, the address line is an email field; Subscribe
- * and Add email only proceed with a valid address. A bad address shows an
- * inline error on blur or on press, which clears as soon as it is fixed.
+ * the account they see it, then an "Email Updates" row with Subscribe, or
+ * Unsubscribe once subscribed. Without one, an email field takes the
+ * address's place with one action: Subscribe while Email Updates are
+ * offered, else Add Email. It only proceeds with a valid address. A bad
+ * address shows an inline error on blur or on press, which clears as soon
+ * as it is fixed. Once a link is sent, the card names the address it went
+ * to instead of showing an empty field.
  * Why it matters: an invalid address must never reach the auth provider,
- * and a Subscribe made before the address is verified must still reach
- * the mailing list once it is.
+ * a Subscribe made before the address is verified must still reach the
+ * mailing list once it is, and the user must see that a link is on its way.
  *
  * States:
- * - No address: field, Add email and Subscribe; no error yet.
+ * - No address: field and Subscribe (Add Email with the flag off); no error.
  * - Invalid entry: field shows the error; nothing is sent.
- * - Link sent: "Check your email"; opt-in recorded; the list sync cannot
- *   land (no address in the token yet).
- * - Subscribed: "Your email: …", "Email Updates: On", Unsubscribe; the
- *   list has the address.
- * - Unsubscribed: "Email Updates: Off", Subscribe; the list dropped it.
- * Events: type, leave the field, press Subscribe / Add email / Unsubscribe,
- * the verified address arrives on the account, the link request fails.
+ * - Link sent: "Verification sent to …" and "Use a Different Email"; opt-in
+ *   recorded; the list sync cannot land (no address in the token yet).
+ * - Subscribed: the address, "Email Updates", Unsubscribe; list has it.
+ * - Unsubscribed: the address, "Email Updates", Subscribe; list dropped it.
+ * Events: type, leave the field, press Subscribe / Add Email / Unsubscribe /
+ * Use a Different Email, the verified address arrives on the account, the
+ * link request fails, another account signs in.
  */
 
 const SYNC_URL = 'https://sync.example/fn'
+const INVALID = 'Enter a valid email address.'
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
@@ -98,21 +102,20 @@ it('subscribes an account without an address once a valid one is verified, then 
     .mockResolvedValue()
   await renderSettings()
   const field = screen.getByLabelText('Email')
-  expect(screen.queryByText(/Your email/)).toBeNull()
-  expect(screen.getByRole('button', { name: 'Add email' })).toBeOnTheScreen()
+  expect(screen.queryByRole('button', { name: 'Add Email' })).toBeNull()
 
   // Typing then leaving the field checks it; pressing does not proceed.
   await userEvent.type(field, 'cat@example', { skipBlur: true })
-  expect(screen.queryByText('Enter a valid email address')).toBeNull()
+  expect(screen.queryByText(INVALID)).toBeNull()
   await userEvent.type(field, '', { skipPress: true })
-  expect(screen.getByText('Enter a valid email address')).toBeOnTheScreen()
+  expect(screen.getByText(INVALID)).toBeOnTheScreen()
   await userEvent.press(screen.getByRole('button', { name: 'Subscribe' }))
   expect(changeEmail).not.toHaveBeenCalled()
   expect(useConsentStore.getState().emailOptIn).toBeNull()
 
   // The error clears as soon as the address is valid.
   await userEvent.type(field, '.org', { skipBlur: true })
-  expect(screen.queryByText('Enter a valid email address')).toBeNull()
+  expect(screen.queryByText(INVALID)).toBeNull()
 
   await userEvent.press(screen.getByRole('button', { name: 'Subscribe' }))
   expect(changeEmail).toHaveBeenCalledWith('cat@example.org')
@@ -120,6 +123,10 @@ it('subscribes an account without an address once a valid one is verified, then 
   expect(useConsentStore.getState().emailOptIn).toBe(true)
   await waitFor(() => expect(synced).toEqual([{ subscribed: true }]))
   await pressDialogButton('OK')
+  expect(
+    screen.getByText('Verification sent to cat@example.org'),
+  ).toBeOnTheScreen()
+  expect(screen.queryByLabelText('Email')).toBeNull()
 
   // The user follows the link: the account shows the address.
   await act(async () => {
@@ -132,14 +139,12 @@ it('subscribes an account without an address once a valid one is verified, then 
     expect(synced).toEqual([{ subscribed: true }, { subscribed: true }]),
   )
   expect(authProvider.getToken).toHaveBeenLastCalledWith(true)
-  expect(screen.getByText('Your email: cat@example.org')).toBeOnTheScreen()
-  expect(screen.getByText('Email Updates: On')).toBeOnTheScreen()
-  expect(screen.queryByLabelText('Email')).toBeNull()
+  expect(screen.getByText('cat@example.org')).toBeOnTheScreen()
+  expect(screen.getByText('Email Updates')).toBeOnTheScreen()
 
   await userEvent.press(screen.getByRole('button', { name: 'Unsubscribe' }))
   expect(useConsentStore.getState().emailOptIn).toBe(false)
   await waitFor(() => expect(synced.at(-1)).toEqual({ subscribed: false }))
-  expect(screen.getByText('Email Updates: Off')).toBeOnTheScreen()
 
   await userEvent.press(screen.getByRole('button', { name: 'Subscribe' }))
   expect(useConsentStore.getState().emailOptIn).toBe(true)
@@ -158,7 +163,7 @@ it('keeps an empty or rejected address in the field with its reason', async () =
   // Passing through an empty field stays quiet; an empty press does not.
   await userEvent.type(field, '')
   expect(screen.queryByText('Enter an email address.')).toBeNull()
-  await userEvent.press(screen.getByRole('button', { name: 'Add email' }))
+  await userEvent.press(screen.getByRole('button', { name: 'Subscribe' }))
   expect(screen.getByText('Enter an email address.')).toBeOnTheScreen()
 
   await userEvent.type(field, 'new@example.test')
@@ -172,10 +177,24 @@ it('keeps an empty or rejected address in the field with its reason', async () =
   expect(useConsentStore.getState().emailOptIn).toBeNull()
 })
 
-it('starts another account from an empty, quiet field', async () => {
+it('adds an address without Email Updates, can retype it, and resets per account', async () => {
+  flags.emailUpdates = false
+  const changeEmail = jest
+    .spyOn(authProvider, 'changeEmail')
+    .mockResolvedValue()
   await renderSettings()
+  expect(screen.queryByRole('button', { name: 'Subscribe' })).toBeNull()
+
+  await userEvent.type(screen.getByLabelText('Email'), 'typo@example.tset')
+  await userEvent.press(screen.getByRole('button', { name: 'Add Email' }))
+  expect(changeEmail).toHaveBeenCalledWith('typo@example.tset')
+  await pressDialogButton('OK')
+  expect(useConsentStore.getState().emailOptIn).toBeNull()
+  await userEvent.press(
+    screen.getByRole('button', { name: 'Use a Different Email' }),
+  )
   await userEvent.type(screen.getByLabelText('Email'), 'bad')
-  expect(screen.getByText('Enter a valid email address')).toBeOnTheScreen()
+  expect(screen.getByText(INVALID)).toBeOnTheScreen()
 
   await act(async () => {
     useAuthStore.setState({
@@ -184,5 +203,5 @@ it('starts another account from an empty, quiet field', async () => {
     })
   })
   expect(screen.getByLabelText('Email').props.value).toBe('')
-  expect(screen.queryByText('Enter a valid email address')).toBeNull()
+  expect(screen.queryByText(INVALID)).toBeNull()
 })

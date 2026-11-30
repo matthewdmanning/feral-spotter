@@ -21,7 +21,6 @@ import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { SegmentedControl } from '@/src/shared/ui/atoms/SegmentedControl'
 import { TextButton } from '@/src/shared/ui/atoms/TextButton'
 import { TextField } from '@/src/shared/ui/atoms/TextField'
-import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
 import { ToggleRow } from '@/src/shared/ui/molecules/ToggleRow'
 import { visiblePhotoToggles } from '@/src/features/settings/config/photoToggles'
 import {
@@ -98,7 +97,7 @@ export default function SettingsScreen() {
   // Email updates are an opt-in kept in the consent store; like the theme and
   // haptics, a change applies at once.
   const communications = useCommunications()
-  const { accountEmail, emailField, offerSubscribe } = communications
+  const { accountEmail, emailField } = communications
   const signedIn = useAuthStore((s) => s.user !== null)
   const passwordReset = usePasswordReset()
   const providerSwitch = useProviderSwitch()
@@ -158,32 +157,42 @@ export default function SettingsScreen() {
             <Text style={styles.cardTitle}>{settingsCopy.communications}</Text>
             {accountEmail ? (
               <>
-                <Text style={styles.hint}>
-                  {formatCopy(settingsCopy.yourEmailTemplate, {
-                    email: accountEmail,
-                  })}
-                </Text>
-                {FEATURE_FLAGS.emailUpdates && (
-                  <>
-                    <Text style={styles.groupTitle}>
-                      {communications.subscribed
-                        ? settingsCopy.emailUpdatesOn
-                        : settingsCopy.emailUpdatesOff}
+                <Text style={styles.body}>{accountEmail}</Text>
+                {communications.offerUpdates && (
+                  <View style={styles.actionRow}>
+                    <Text style={styles.rowLabel}>
+                      {settingsCopy.emailUpdates}
                     </Text>
                     {communications.subscribed ? (
                       <AppButton
                         variant="secondary"
+                        size="compact"
                         onPress={communications.unsubscribe}
                       >
                         {settingsCopy.unsubscribe}
                       </AppButton>
                     ) : (
-                      <AppButton onPress={communications.subscribe}>
+                      <AppButton
+                        variant="secondary"
+                        size="compact"
+                        onPress={communications.subscribe}
+                      >
                         {settingsCopy.subscribe}
                       </AppButton>
                     )}
-                  </>
+                  </View>
                 )}
+              </>
+            ) : emailField.sentTo ? (
+              <>
+                <Text style={styles.body}>
+                  {formatCopy(settingsCopy.verificationSentTemplate, {
+                    email: emailField.sentTo,
+                  })}
+                </Text>
+                <TextButton onPress={emailField.clearSent}>
+                  {settingsCopy.useDifferentEmail}
+                </TextButton>
               </>
             ) : (
               <>
@@ -201,31 +210,15 @@ export default function SettingsScreen() {
                   onSubmitEditing={() => void communications.submitField()}
                   error={emailField.error}
                 />
-                {offerSubscribe ? (
-                  <ButtonRow>
-                    <AppButton
-                      variant="secondary"
-                      onPress={() => void communications.addEmail()}
-                      disabled={emailField.busy}
-                    >
-                      {authCopy.addEmail}
-                    </AppButton>
-                    <AppButton
-                      onPress={() => void communications.subscribe()}
-                      loading={emailField.busy}
-                    >
-                      {settingsCopy.subscribe}
-                    </AppButton>
-                  </ButtonRow>
-                ) : (
-                  <AppButton
-                    variant="secondary"
-                    onPress={() => void communications.addEmail()}
-                    loading={emailField.busy}
-                  >
-                    {authCopy.addEmail}
-                  </AppButton>
-                )}
+                <AppButton
+                  variant="secondary"
+                  onPress={() => void communications.submitField()}
+                  loading={communications.pending !== null}
+                >
+                  {communications.fieldAction === 'subscribe'
+                    ? settingsCopy.subscribe
+                    : authCopy.addEmail}
+                </AppButton>
               </>
             )}
           </GlassSurface>
