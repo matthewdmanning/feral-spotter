@@ -40,6 +40,7 @@
       "expo-image",
       "./plugins/withCmakeVersion",
       "./plugins/withPixel7Architecture",
+      "./plugins/withKotlinVersion",
       "react-native-liquid-glassmorphism",
       "./plugins/withPhosphorTabDrawables",
       "./plugins/withProfileable",
