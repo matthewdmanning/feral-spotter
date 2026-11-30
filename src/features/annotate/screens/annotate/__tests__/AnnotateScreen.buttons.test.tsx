@@ -11,14 +11,14 @@ import type { TestInstance } from 'test-renderer'
  * Button wiring on AnnotateScreen (src/features/annotate/screens/annotate/index.tsx)
  * — mechanical onPress -> handler checks, not a stateful flow, so plain
  * cases rather than an xstate model (the actual flows these handlers drive
- * are modeled at the hook layer: useAnnotatePass.carouselNav.model.test.ts,
+ * are modeled at the hook layer: flow.annotatePassCarouselNav.model.test.ts,
  * useActiveCatFlow.model.test.ts). useAnnotatePass is mocked wholesale here
  * — its own behavior is covered directly, this file only proves the screen
  * calls the right handler and reflects isFirst in the Previous button's
  * disabled state. Carousel/InsetCropBubble/TutorialOverlay are mocked away:
  * the carousel only mounts after an onLayout measurement react-test-renderer
  * never fires, and the other two are covered by their own tests
- * (InsetCropBubble.collapseFlow.model.test.tsx) or are rendered as null
+ * (flow.insetCropBubbleCollapse.model.test.tsx) or are rendered as null
  * here (TutorialOverlay).
  */
 

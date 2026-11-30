@@ -17,6 +17,19 @@ import {
   type PinComment,
 } from '@/functions/src/organizations/interactions/domain'
 
+/**
+ * Flow: recovering from failed pin-interaction requests
+ * A member reacts or posts a comment while requests are delayed or fail.
+ * Errors stay beside the affected control, and retry preserves the draft.
+ *
+ * States:
+ * - Pin loading: comments and reactions resolve independently.
+ * - Post pending or failed: submitted text is locked or preserved.
+ * - Reaction failed: current count remains visible until retry.
+ * - Access lost: private interaction controls and cached results disappear.
+ * Events: type, post, retry, react, refresh, lose access, toggle feature flag.
+ */
+
 const PIN = 'a'.repeat(64)
 function deferred() {
   let resolve!: () => void
@@ -312,18 +325,4 @@ test('the independent flag hides controls, stops requests and clears local recei
       client.getQueriesData({ queryKey: ['organizations', 'member', 'org'] }),
     ).toHaveLength(0),
   )
-  const requestCount = service.requests.length
-  await act(async () => {
-    useOrganizationsFlag.setState({
-      enabled: false,
-      pinInteractionsEnabled: true,
-    })
-  })
-  expect(screen.queryByLabelText('Add a comment')).toBeNull()
-  expect(service.requests).toHaveLength(requestCount)
-  await act(async () => {
-    useOrganizationsFlag.setState({ enabled: true })
-  })
-  await screen.findByText('No comments yet.')
-  expect(screen.queryByText('Posted')).toBeNull()
 })

@@ -23,6 +23,19 @@ import {
 import { DEFAULT_SHARING } from '@/src/shared/types/Organizations'
 import { uploadSubmissionMetadata } from '@/src/features/draft-submission/lib/upload/firebaseUpload'
 
+/**
+ * Flow: submitting a Sighting with Organization sharing
+ * The user confirms sharing, then changes or withdraws that choice while
+ * submission is uploading. Completed teardown must not restore stale consent.
+ *
+ * States:
+ * - Sharing form: current choices are available before Submit.
+ * - Uploading: user may change or withdraw a confirmed share.
+ * - Submitted or discarded: draft sharing is cleared from memory and storage.
+ * Events: select an Organization, confirm, withdraw or anonymize, Submit,
+ * discard the draft.
+ */
+
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), push: jest.fn() },
 }))

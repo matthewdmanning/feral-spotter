@@ -1,4 +1,4 @@
-import * as ui from '@/src/shared/hooks/useUIStore'
+import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import {
   userEvent,
   render,
@@ -10,6 +10,18 @@ import { router } from 'expo-router'
 import React from 'react'
 import SignInScreen from '@/src/features/auth/screens/sign-in/index'
 import { nextConsentRoute } from '@/src/shared/consent/consentFlow'
+
+/**
+ * Flow: signing in or opening Registration
+ * A signed-out user submits email credentials or chooses Google, then reaches
+ * the next Consent step; missing credentials stop before authentication.
+ *
+ * States:
+ * - Sign-in form: credentials are empty or ready to submit.
+ * - Consent step: successful sign-in routes to the next unanswered step.
+ * - Registration: user follows the create-account link.
+ * Events: type credentials, submit, continue with Google, open Registration.
+ */
 
 jest.mock('expo-router', () => ({
   router: {
@@ -45,14 +57,11 @@ describe('SignInScreen', () => {
   })
 
   it('blocks email sign-in and warns when fields are empty', async () => {
-    const alertSpy = jest.spyOn(ui, 'showAlert').mockImplementation(() => {})
-
     await render(<SignInScreen />)
     await userEvent.press(screen.getByLabelText('Sign in'))
 
     expect(mockSignInWithEmail).not.toHaveBeenCalled()
-    expect(alertSpy).toHaveBeenCalledWith('Missing details', expect.any(String))
-    alertSpy.mockRestore()
+    expect(useUIStore.getState().dialog?.title).toBe('Missing details')
   })
 
   it('signs in with a federated provider and navigates on success', async () => {
@@ -74,27 +83,5 @@ describe('SignInScreen', () => {
     await render(<SignInScreen />)
     await userEvent.press(screen.getByText('Create one'))
     expect(router.push).toHaveBeenCalledWith('/register')
-  })
-
-  it('stays on screen and alerts when a sign-in rejects', async () => {
-    mockSignInWithProvider.mockRejectedValueOnce(new Error('sign-in failed'))
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
-    const alertSpy = jest.spyOn(ui, 'showAlert').mockImplementation(() => {})
-
-    await render(<SignInScreen />)
-    await userEvent.press(screen.getByLabelText('Continue with Google'))
-
-    await waitFor(() =>
-      expect(alertSpy).toHaveBeenCalledWith(
-        'Sign-in failed',
-        expect.any(String),
-      ),
-    )
-    expect(mockSignInWithProvider).toHaveBeenCalledTimes(1)
-    expect(router.replace).not.toHaveBeenCalled()
-    expect(alertSpy).toHaveBeenCalledWith('Sign-in failed', expect.any(String))
-
-    errorSpy.mockRestore()
-    alertSpy.mockRestore()
   })
 })

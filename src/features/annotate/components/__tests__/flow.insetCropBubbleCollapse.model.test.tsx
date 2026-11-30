@@ -7,12 +7,17 @@ import { InsetCropBubble } from '@/src/features/annotate/components/InsetCropBub
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
 
 /**
- * Models the bubble's own collapse/expand flow (#202): defaults collapsed
- * on mount, and reports "collapsed" to the host only once the slide
- * animation actually finishes — not at the tap that starts it — so a host
- * layout (Cat Form's header zone) never shrinks its reservation while the
- * bubble could still be sliding over the title. "Expanded" is reported
- * immediately on tap instead, since over-reserving space early is safe.
+ * Flow: expanding and collapsing the cat photo preview (#202)
+ * While describing a cat, the user expands the crop preview and collapses it
+ * again. The host keeps space reserved until the collapse animation ends, so
+ * the bubble cannot slide over the cat's title.
+ *
+ * States:
+ * - Collapsed: preview is docked and host reservation is settled.
+ * - Expanding: preview opens; host reservation grows immediately.
+ * - Expanded: preview is open and host reservation is released.
+ * - Collapsing: preview closes; host reservation remains until animation ends.
+ * Events: tap preview, animation nearing completion, animation finished.
  */
 jest.mock('expo-image', () => ({
   Image: () => null,
@@ -123,17 +128,8 @@ describe('InsetCropBubble — collapse/expand flow (#202)', () => {
 
   const journeys = [
     {
-      name: 'mounts collapsed, settles expansion, then docks only once the collapse slide finishes',
-      events: [
-        { type: 'PRESS' },
-        { type: 'ALMOST_FINISHED' },
-        { type: 'FINISH' },
-        { type: 'PRESS' },
-        { type: 'ALMOST_FINISHED' },
-        { type: 'FINISH' },
-      ],
-    },
-    {
+      // Its first six events are the expand-then-dock journey, so every
+      // state on that path is asserted here too.
       name: 're-expansion reports eagerly to the layout and waits for the slide before fading the title',
       events: [
         { type: 'PRESS' },

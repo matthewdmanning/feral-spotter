@@ -8,9 +8,15 @@ import { fakeOrganizationsService } from '@/src/test-utils/organizationsService'
 import { queryWrapper } from '@/src/test-utils/queryClient'
 
 /**
- * Review regressions: shared cat details showed schema keys and raw values
- * ("ear_tipped: yes"), counts read "1 cats", and every photo was requested at
- * once from a single-instance function.
+ * Flow: opening a shared Sighting and loading its photos
+ * A member selects a Sighting, reads human-friendly cat details, and loads
+ * photos sequentially so the single-instance endpoint is not overwhelmed.
+ *
+ * States:
+ * - Sighting list: shared Sighting summary is available.
+ * - Details: cat attributes use readable labels and values.
+ * - Photo loading: next photo waits for the current request to finish.
+ * Events: select a Sighting, request each photo, resolve a photo response.
  */
 test('a selected sighting shows readable cat details and loads its photos one at a time', async () => {
   const user = userEvent.setup()

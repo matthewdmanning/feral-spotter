@@ -6,6 +6,18 @@ import { fakeOrganizationsService } from '@/src/test-utils/organizationsService'
 import { DEFAULT_SHARING } from '@/src/shared/types/Organizations'
 import type { LeaveChoice } from '@/functions/src/organizations/membership/domain'
 
+/**
+ * Flow: leaving an Organization with existing shares
+ * A member either revokes all existing shares or reviews retained fields
+ * before leaving; the review's current epoch and settings go to the server.
+ *
+ * States:
+ * - Leave choices: default action revokes all shares.
+ * - Retain selected: confirmation stays disabled until fields are reviewed.
+ * - Reviewed: server's current epoch and sharing settings can be confirmed.
+ * Events: choose revoke or retain, select fields, review, confirm.
+ */
+
 beforeEach(() => {
   useAuthStore.setState({
     user: { uid: 'member', email: 'member@example.test' },
