@@ -9,6 +9,10 @@ export const settingsCopy = {
 
   communications: 'Communications',
   emailUpdates: 'Email Updates',
+  emailUpdatesOn: 'Email Updates: On',
+  emailUpdatesOff: 'Email Updates: Off',
+  subscribe: 'Subscribe',
+  unsubscribe: 'Unsubscribe',
   yourEmailTemplate: 'Your email: {email}',
   photos: 'Photos',
   capturePriority: 'Capture Priority',

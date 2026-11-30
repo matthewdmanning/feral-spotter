@@ -23,7 +23,6 @@ import { TextButton } from '@/src/shared/ui/atoms/TextButton'
 import { TextField } from '@/src/shared/ui/atoms/TextField'
 import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
 import { ToggleRow } from '@/src/shared/ui/molecules/ToggleRow'
-import { DialogShell } from '@/src/shared/ui/organisms/DialogShell'
 import { visiblePhotoToggles } from '@/src/features/settings/config/photoToggles'
 import {
   CAPTURE_PRIORITY_SETTINGS,
@@ -34,11 +33,9 @@ import {
   selectionHaptic,
   setHapticsEnabled,
 } from '@/src/shared/lib/haptics'
-import { saveEmailOptIn } from '@/src/features/permissions/hooks/saveEmailOptIn'
-import { useChangeEmail } from '@/src/features/auth/hooks/useChangeEmail'
+import { useCommunications } from '@/src/features/settings/hooks/useCommunications'
 import { usePasswordReset } from '@/src/features/auth/hooks/usePasswordReset'
 import { useProviderSwitch } from '@/src/features/auth/hooks/useProviderSwitch'
-import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import {
   APP_VERSION,
@@ -100,10 +97,9 @@ export default function SettingsScreen() {
   }
   // Email updates are an opt-in kept in the consent store; like the theme and
   // haptics, a change applies at once.
-  const emailOptIn = useConsentStore((s) => s.emailOptIn === true)
-  const accountEmail = useAuthStore((s) => s.user?.email)
+  const communications = useCommunications()
+  const { accountEmail, emailField, offerSubscribe } = communications
   const signedIn = useAuthStore((s) => s.user !== null)
-  const changeEmail = useChangeEmail()
   const passwordReset = usePasswordReset()
   const providerSwitch = useProviderSwitch()
   const signInProvider = providerSwitch.provider
@@ -160,28 +156,77 @@ export default function SettingsScreen() {
 
           <GlassSurface kind="card" style={styles.card}>
             <Text style={styles.cardTitle}>{settingsCopy.communications}</Text>
-            {FEATURE_FLAGS.emailUpdates && (
+            {accountEmail ? (
               <>
-                <ToggleRow
-                  label={settingsCopy.emailUpdates}
-                  value={emailOptIn}
-                  onValueChange={saveEmailOptIn}
-                />
-                <View style={styles.divider} />
+                <Text style={styles.hint}>
+                  {formatCopy(settingsCopy.yourEmailTemplate, {
+                    email: accountEmail,
+                  })}
+                </Text>
+                {FEATURE_FLAGS.emailUpdates && (
+                  <>
+                    <Text style={styles.groupTitle}>
+                      {communications.subscribed
+                        ? settingsCopy.emailUpdatesOn
+                        : settingsCopy.emailUpdatesOff}
+                    </Text>
+                    {communications.subscribed ? (
+                      <AppButton
+                        variant="secondary"
+                        onPress={communications.unsubscribe}
+                      >
+                        {settingsCopy.unsubscribe}
+                      </AppButton>
+                    ) : (
+                      <AppButton onPress={communications.subscribe}>
+                        {settingsCopy.subscribe}
+                      </AppButton>
+                    )}
+                  </>
+                )}
               </>
-            )}
-            <Text style={styles.hint}>
-              {formatCopy(settingsCopy.yourEmailTemplate, {
-                email: accountEmail ?? commonCopy.notAvailable,
-              })}
-            </Text>
-            {!accountEmail && (
-              <TextButton
-                onPress={changeEmail.openPrompt}
-                disabled={changeEmail.busy}
-              >
-                {authCopy.addEmail}
-              </TextButton>
+            ) : (
+              <>
+                <TextField
+                  label={authCopy.email}
+                  autoComplete="email"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  inputMode="email"
+                  textContentType="emailAddress"
+                  returnKeyType="done"
+                  value={emailField.newEmail}
+                  onChangeText={emailField.setNewEmail}
+                  onBlur={emailField.onBlur}
+                  onSubmitEditing={() => void communications.submitField()}
+                  error={emailField.error}
+                />
+                {offerSubscribe ? (
+                  <ButtonRow>
+                    <AppButton
+                      variant="secondary"
+                      onPress={() => void communications.addEmail()}
+                      disabled={emailField.busy}
+                    >
+                      {authCopy.addEmail}
+                    </AppButton>
+                    <AppButton
+                      onPress={() => void communications.subscribe()}
+                      loading={emailField.busy}
+                    >
+                      {settingsCopy.subscribe}
+                    </AppButton>
+                  </ButtonRow>
+                ) : (
+                  <AppButton
+                    variant="secondary"
+                    onPress={() => void communications.addEmail()}
+                    loading={emailField.busy}
+                  >
+                    {authCopy.addEmail}
+                  </AppButton>
+                )}
+              </>
             )}
           </GlassSurface>
 
@@ -318,37 +363,6 @@ export default function SettingsScreen() {
           )}
         </View>
       </ScrollView>
-      {changeEmail.promptOpen && (
-        <DialogShell
-          title={authCopy.addEmailTitle}
-          onRequestClose={changeEmail.closePrompt}
-        >
-          <TextField
-            label={authCopy.email}
-            placeholder={authCopy.email}
-            autoComplete="email"
-            keyboardType="email-address"
-            inputMode="email"
-            value={changeEmail.newEmail}
-            onChangeText={changeEmail.setNewEmail}
-          />
-          <ButtonRow>
-            <AppButton variant="secondary" onPress={changeEmail.closePrompt}>
-              {commonCopy.cancel}
-            </AppButton>
-            <AppButton
-              onPress={() => {
-                changeEmail.closePrompt()
-                void changeEmail.submit()
-              }}
-              disabled={changeEmail.busy || !changeEmail.newEmail.trim()}
-              loading={changeEmail.busy}
-            >
-              {authCopy.sendVerificationLink}
-            </AppButton>
-          </ButtonRow>
-        </DialogShell>
-      )}
       <PasswordResetDialog reset={passwordReset} />
       <ProviderSwitchDialog providerSwitch={providerSwitch} />
       <AccountDeletionDialogs deletion={deletion} />

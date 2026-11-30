@@ -167,3 +167,16 @@ tags:
 - `AnalyticsConsentScreen.test.tsx` expects `dismissTo('/')`.
 
 Verified: `tsc`, ESLint, full Jest. Unverified on device: a cold start with an unanswered step.
+
+## 2026-11-30 — extension
+
+**Purpose:** owner request: Settings' Communications card manages Email Updates with buttons, and an account without an address enters one inline instead of in an auto-opened dialog.
+**Change:**
+
+- Address on the account: "Your email: …", "Email Updates: On/Off", then Unsubscribe (revokes the opt-in; the backend drops the address) or Subscribe. Replaces the switch.
+- No address: an inline Email field with Add email and, when not subscribed, Subscribe. Both send the verification link only for a valid address; Subscribe also records the opt-in. The add-email dialog is gone.
+- Validation (`emailAddressProblem` in `shared/utils/validation.ts`, `useChangeEmail`): quiet while first typing; a non-empty invalid value errors on blur; a press errors on any invalid value, empty included; once shown, the error updates per keystroke. Buttons stay enabled; the value is kept. `TextField` gained an `error` prop (danger edge, message below).
+- `EmailSubscriptionRuntime` (AppProviders): a Subscribe made before the address exists cannot sync, since the backend reads the token's address. When the account's address arrives, it syncs the opt-in again with a fresh token. Meanwhile it reloads the account on each return to the foreground.
+- Tests: `flow.communications.test.tsx` (replaces `SettingsScreen.email.test.tsx`) drives invalid entry, the fix clearing the error, Subscribe, the address arriving and the re-sync, Unsubscribe, an empty press, a rejected link request, and an account switch. `SettingsScreen.saveScope.test.tsx` presses Subscribe instead of the switch.
+
+Verified: `tsc`, ESLint, full Jest. Unverified on device: layout at 2.0× text, keyboard over the field, the foreground reload after following a link.

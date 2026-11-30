@@ -63,7 +63,7 @@ it('applies a photo toggle and an instant choice to their stores at once', async
   const initial = useSettingsStore.getState().settings.keep_photos_on_device
   const user = userEvent.setup()
   await render(<SettingsScreen />, { wrapper: queryWrapper().wrapper })
-  await user.press(screen.getByRole('switch', { name: 'Email Updates' }))
+  await user.press(screen.getByRole('button', { name: 'Subscribe' }))
   expect(useConsentStore.getState().emailOptIn).toBe(true)
   await user.press(
     screen.getByRole('switch', { name: 'Keep Photos on Device' }),

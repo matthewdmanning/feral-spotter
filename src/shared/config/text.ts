@@ -257,7 +257,6 @@ export const authCopy = {
   registrationFailedMessage:
     'Could not create the account. Try a different email.',
   addEmail: 'Add email',
-  addEmailTitle: 'Add your email',
   sendVerificationLink: 'Send verification link',
   checkYourEmailTitle: 'Check your email',
   resetPasswordConfirmTitle: 'Reset your password?',
