@@ -127,3 +127,10 @@
 
 **Purpose:** user asked to rename the account deletion button.
 **Change:** "Delete Account" → "Delete My Account" in Settings and in the guard's confirm action (`settingsCopy.deleteAccount`, `accountDeletionCopy.confirm`). Matches "Delete My Data". `flow.accountDeletion.test.tsx` updated.
+
+## 2026-11-30 — fix (single-row segmented control)
+
+**Purpose:** Capture Priority must remain usable at the 2× text scaling cap.
+**Change:** `singleRow` `SegmentedControl` supports horizontal scrolling when enlarged labels exceed the row width and brings the saved choice into view after layout.
+
+**Tests:** `SegmentedControl.reflow.test.tsx` verifies large-font layout and saved-choice scrolling.
