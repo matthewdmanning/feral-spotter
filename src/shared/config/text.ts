@@ -377,6 +377,7 @@ export const organizationCopy = {
   },
   membership: {
     title: 'Organizations',
+    manage: 'Manage Memberships',
     signIn: 'Sign in to join an organization.',
     offline: 'Connect to manage memberships.',
     loading: 'Loading memberships…',

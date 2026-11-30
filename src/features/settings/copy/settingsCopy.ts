@@ -1,6 +1,6 @@
 /** Bundled UI copy; changes take effect with the next application bundle. */
 export const settingsCopy = {
-  appearance: 'Appearance',
+  appearance: 'Look and Feel',
   theme: 'Theme',
   themeSystem: 'System',
   themeLight: 'Light',

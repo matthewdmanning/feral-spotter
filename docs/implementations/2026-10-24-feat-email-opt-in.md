@@ -193,3 +193,14 @@ Verified: `tsc`, ESLint, full Jest. Unverified on device: layout at 2.0× text, 
 - `flow.communications.test.tsx` covers the sent state, retyping, and the flag-off Add Email path.
 
 Verified: `tsc`, ESLint, Settings Jest suites. Unverified: any rendered view; no device or emulator was reachable.
+
+## 2026-11-30 — fix (page-wide findings from the same review)
+
+**Purpose:** the review also found three older layout issues on Settings.
+**Change:**
+
+- Haptic Feedback joins the theme in one card, now titled "Look and Feel", with a divider between them. It no longer sits alone in an untitled card.
+- The Organizations link sits in its own "Organizations" card as "Manage Memberships", instead of floating between cards.
+- Unsubscribe uses the ghost style at Subscribe's size: rare, so less weight.
+
+Verified: `tsc`, ESLint, full Jest (one unrelated `posthogClient.test.ts` flake passed on rerun). Unverified: any rendered view.

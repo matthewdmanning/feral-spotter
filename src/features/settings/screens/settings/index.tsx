@@ -142,10 +142,8 @@ export default function SettingsScreen() {
               }}
               accessibilityLabel={settingsCopy.theme}
             />
-          </GlassSurface>
-
-          {/* STYLE-4: the label names the setting; no line explaining it. */}
-          <GlassSurface kind="card" style={styles.card}>
+            <View style={styles.divider} />
+            {/* STYLE-4: the label names the setting; no line explaining it. */}
             <ToggleRow
               label={settingsCopy.hapticFeedback}
               value={hapticsOn}
@@ -164,8 +162,9 @@ export default function SettingsScreen() {
                       {settingsCopy.emailUpdates}
                     </Text>
                     {communications.subscribed ? (
+                      // Rare: the same size as Subscribe, less weight.
                       <AppButton
-                        variant="secondary"
+                        variant="ghost"
                         size="compact"
                         onPress={communications.unsubscribe}
                       >
@@ -225,9 +224,17 @@ export default function SettingsScreen() {
 
           {organizationsEnabled && (
             <>
-              <TextButton onPress={() => router.push('/organizations')}>
-                {organizationCopy.membership.title}
-              </TextButton>
+              <GlassSurface kind="card" style={styles.card}>
+                <Text style={styles.cardTitle}>
+                  {organizationCopy.membership.title}
+                </Text>
+                <TextButton
+                  onPress={() => router.push('/organizations')}
+                  accessibilityRole="link"
+                >
+                  {organizationCopy.membership.manage}
+                </TextButton>
+              </GlassSurface>
               <SharingSettings />
               <OrganizationPermissions />
             </>
