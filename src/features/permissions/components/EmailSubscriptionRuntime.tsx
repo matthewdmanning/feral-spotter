@@ -1,14 +1,17 @@
 /**
  * features/permissions/components/EmailSubscriptionRuntime.tsx
- * Finishes a Subscribe made before the account had an address. The backend
- * reads the address from the ID token, so that first sync cannot land; once
- * the user follows the verification link and the account shows its address,
- * the opt-in is synced again. Mounted once by AppProviders.
+ * Delivers an email choice that has not reached the mailing list yet
+ * (`emailSyncOwed`). Two causes: a sync that failed (offline, server
+ * error), and a Subscribe made before the account had an address — the
+ * backend reads the address from the ID token, so that sync cannot land
+ * until the user follows the verification link. The debt is persisted, so
+ * a restart in between still delivers it. Mounted once by AppProviders.
  */
 
 import { useEffect, useRef } from 'react'
 import { AppState } from 'react-native'
 import { reportError } from '@/src/shared/analytics/analytics'
+import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { authProvider } from '@/src/features/auth/lib'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
@@ -17,32 +20,46 @@ import { syncEmailSubscription } from '@/src/features/permissions/lib/syncEmailS
 export function EmailSubscriptionRuntime() {
   const uid = useAuthStore((s) => s.user?.uid ?? null)
   const email = useAuthStore((s) => s.user?.email ?? null)
-  const optedIn = useConsentStore((s) => s.emailOptIn === true)
-  const seen = useRef<{ uid: string | null; email: string | null }>({
-    uid,
-    email,
-  })
+  const isOnline = useUIStore((s) => s.isOnline)
+  const awaitingAddress = useConsentStore(
+    (s) => s.emailSyncOwed && s.emailOptIn === true && s.choicesUid === uid,
+  )
+  const inFlight = useRef(false)
 
-  // The address arrived for the same account: sync the standing opt-in.
+  // The choice's own save syncs at once; this only retries. So it runs on
+  // what makes a retry able to land — the address, the network, a restart
+  // or a return to the foreground — and not when the debt first appears.
   useEffect(() => {
-    const before = seen.current
-    seen.current = { uid, email }
-    if (!optedIn || !uid || !email) return
-    if (before.uid !== uid || before.email !== null) return
-    syncEmailSubscription(true, { freshToken: true }).catch((err) =>
-      reportError('[email] subscription sync failed:', err),
-    )
-  }, [uid, email, optedIn])
+    if (!uid || !email || !isOnline) return
+    const retry = () => {
+      const s = useConsentStore.getState()
+      if (inFlight.current || !s.emailSyncOwed || s.choicesUid !== uid) return
+      const enabled = s.emailOptIn === true
+      inFlight.current = true
+      // A fresh token: a cached one may predate the verified address.
+      syncEmailSubscription(enabled, { freshToken: true })
+        .then(() => useConsentStore.getState().settleEmailSync(uid, enabled))
+        .catch((err) => reportError('[email] subscription sync failed:', err))
+        .finally(() => {
+          inFlight.current = false
+        })
+    }
+    retry()
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') retry()
+    })
+    return () => subscription.remove()
+  }, [uid, email, isOnline])
 
   // Following the link happens in a mail app and fires no auth event, so
   // the account is re-read on each return to the foreground meanwhile.
   useEffect(() => {
-    if (!uid || email || !optedIn) return
+    if (!uid || email || !awaitingAddress) return
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') void authProvider.refreshUser()
     })
     return () => subscription.remove()
-  }, [uid, email, optedIn])
+  }, [uid, email, awaitingAddress])
 
   return null
 }

@@ -204,3 +204,10 @@ Verified: `tsc`, ESLint, Settings Jest suites. Unverified: any rendered view; no
 - Unsubscribe uses the ghost style at Subscribe's size: rare, so less weight.
 
 Verified: `tsc`, ESLint, full Jest (one unrelated `posthogClient.test.ts` flake passed on rerun). Unverified: any rendered view.
+
+## 2026-11-30 — fix
+
+**Purpose:** a Subscribe made without an address never reached the mailing list if the app restarted before the user verified. The runtime only caught the address arriving while it ran. A failed sync was also never retried.
+**Change:** the consent store persists `emailSyncOwed`, set by each email choice and cleared by `settleEmailSync` once a sync of the current choice lands. `EmailSubscriptionRuntime` retries an owed sync with a fresh token whenever the account has an address and the device is online: at start, when the address arrives, and on each return to the foreground. Test: `flow.communications.test.tsx` "still subscribes when the app restarts…", which fails on the previous runtime.
+
+Verified: `tsc`, ESLint, full Jest (849).

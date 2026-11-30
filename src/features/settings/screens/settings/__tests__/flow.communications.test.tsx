@@ -40,7 +40,8 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  * - Unsubscribed: the address, "Email Updates", Subscribe; list dropped it.
  * Events: type, leave the field, press Subscribe / Add Email / Unsubscribe /
  * Use a Different Email, the verified address arrives on the account, the
- * link request fails, another account signs in.
+ * link request fails, another account signs in, the app restarts before
+ * the address is verified.
  */
 
 const SYNC_URL = 'https://sync.example/fn'
@@ -204,4 +205,32 @@ it('adds an address without Email Updates, can retype it, and resets per account
   })
   expect(screen.getByLabelText('Email').props.value).toBe('')
   expect(screen.queryByText(INVALID)).toBeNull()
+})
+
+it('still subscribes when the app restarts between Subscribe and verification', async () => {
+  const synced = serveSync()
+  jest.spyOn(authProvider, 'changeEmail').mockResolvedValue()
+  const first = await renderSettings()
+  await userEvent.type(screen.getByLabelText('Email'), 'cat@example.org')
+  await userEvent.press(screen.getByRole('button', { name: 'Subscribe' }))
+  await pressDialogButton('OK')
+  await waitFor(() => expect(synced).toEqual([{ subscribed: true }]))
+  expect(useConsentStore.getState().emailSyncOwed).toBe(true)
+
+  // The app is killed; the user follows the link; the app starts again
+  // with the address already on the account.
+  await first.unmount()
+  useAuthStore.setState({
+    user: { uid: 'observer', email: 'cat@example.org' },
+    isReady: true,
+  })
+  await renderSettings()
+
+  await waitFor(() =>
+    expect(synced).toEqual([{ subscribed: true }, { subscribed: true }]),
+  )
+  await waitFor(() =>
+    expect(useConsentStore.getState().emailSyncOwed).toBe(false),
+  )
+  expect(screen.getByRole('button', { name: 'Unsubscribe' })).toBeOnTheScreen()
 })

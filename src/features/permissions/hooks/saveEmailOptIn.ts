@@ -4,13 +4,16 @@ import { syncEmailSubscription } from '@/src/features/permissions/lib/syncEmailS
 
 /**
  * Record the choice locally, then sync it to the mailing list. A failed sync
- * is logged, not shown: the choice never blocks the app.
- * ponytail: no retry queue — a failed sync is not retried until the user
- * changes the choice again; add one if drift shows up.
+ * is logged, not shown: the choice never blocks the app. The choice stays
+ * owed until a sync lands; EmailSubscriptionRuntime retries it.
  */
 export function saveEmailOptIn(enabled: boolean): void {
-  useConsentStore.getState().setEmailOptIn(enabled)
-  syncEmailSubscription(enabled).catch((err) =>
-    reportError('[email] subscription sync failed:', err),
-  )
+  const store = useConsentStore.getState()
+  store.setEmailOptIn(enabled)
+  const uid = store.choicesUid
+  syncEmailSubscription(enabled)
+    .then(() => {
+      if (uid) useConsentStore.getState().settleEmailSync(uid, enabled)
+    })
+    .catch((err) => reportError('[email] subscription sync failed:', err))
 }
