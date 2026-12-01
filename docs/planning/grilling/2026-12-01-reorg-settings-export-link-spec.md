@@ -49,11 +49,18 @@ The callable composes the export ports with one `ExportLinkStore`. Storage paths
 
 ## Firebase adapter (target)
 
+Checked against Google's docs on 2026-12-01: Firebase covers every step. No other Google service is needed.
+
 - File: Cloud Storage `exports/{uid}/{exportId}.json`. `storage.rules` deny all client access.
-- Record: Firestore `dataExports/{uid}/links/{exportId}`: `{ path, createdAt, expireAt }`. Rules deny all client access (as ADR-0008/0009).
-- Link: V4 signed GET URL, valid 1 hour, `Content-Disposition: attachment; filename="feralspotter-data-YYYY-MM-DD.json"`.
-- Expiry: Firestore TTL on `expireAt`; Storage lifecycle rule deletes `exports/` objects after 1 day.
-- Erasure: `deleteAccount` and `deleteUserData` call `deleteAll(uid)`.
+- Record: Firestore `dataExports/{uid}/links/{exportId}`: `{ path, url, createdAt, expireAt }`. Rules deny all client access (as ADR-0008/0009).
+- Link: Admin SDK `file.getSignedUrl({ version: 'v4', action: 'read', expires, responseDisposition })`, valid 1 hour, `attachment; filename="feralspotter-data-YYYY-MM-DD.json"`.
+  - Cloud Functions hold no private key: the library signs through the IAM `signBlob` API. The Functions service account needs `iam.serviceAccounts.signBlob` on itself (role Service Account Token Creator) and read access to the object.
+  - Keep validity under 12 hours: `signBlob` keys rotate, and a longer URL can stop working early.
+- Expiry:
+  - Firestore TTL policy on `expireAt` (collection group `links`). TTL deletes within about 24 hours, not at once, so `current()` checks `expireAt` itself and ignores expired records.
+  - Storage Object Lifecycle rule: `Delete` when `age: 1` and `matchesPrefix: ["exports/"]`. Age counts from upload. A rule change can take up to 24 hours to apply. The repo has no lifecycle config yet; add one (for example `storage.lifecycle.json`) and apply it with `gcloud storage buckets update --lifecycle-file`.
+- Erasure: `deleteAccount` and `deleteUserData` call `deleteAll(uid)`, which deletes the `exports/{uid}/` prefix and the `dataExports/{uid}` records at once, without waiting for expiry.
+- Emulator lane: the Storage emulator does not model IAM, and `getSignedUrl` against it fails for lack of credentials. Under `FUNCTIONS_EMULATOR`, the adapter returns the emulator's object media URL instead. That branch stays inside the adapter.
 
 ## Decisions taken
 
@@ -64,6 +71,15 @@ The callable composes the export ports with one `ExportLinkStore`. Storage paths
 
 ## Open for the implementer
 
-- Signing needs the Functions service account to hold `iam.serviceAccounts.signBlob` (Service Account Token Creator on itself).
-- The Storage emulator may not serve signed URLs; the emulator lane may need a download-token URL from the adapter. Keep that inside the adapter.
 - New Firestore collection: record it in an ADR (new, or an amendment to ADR-0009).
+
+## Sources
+
+- [V4 signing with Cloud Storage tools](https://docs.cloud.google.com/storage/docs/access-control/signing-urls-with-helpers)
+- [Node.js V4 GET signed URL sample](https://docs.cloud.google.com/storage/docs/samples/storage-generate-signed-url-v4)
+- [IAM `signBlob`](https://docs.cloud.google.com/iam/docs/reference/credentials/rest/v1/projects.serviceAccounts/signBlob)
+- [Create signatures](https://docs.cloud.google.com/storage/docs/authentication/creating-signatures)
+- [Firestore TTL policies](https://firebase.google.com/docs/firestore/ttl)
+- [Object Lifecycle Management](https://docs.cloud.google.com/storage/docs/lifecycle)
+- [Storage emulator](https://firebase.google.com/docs/emulator-suite/connect_storage)
+- [nodejs-storage #2197: signing against an emulator](https://github.com/googleapis/nodejs-storage/issues/2197)
