@@ -273,7 +273,8 @@ describe('the password path', () => {
       { body: { data: { providerId: 'google' } }, hadPassword: true },
     ])
     expect(usePendingSwitchStore.getState().providerByUid).toEqual({})
-    // The account was re-read: the card shows what the server now holds.
+    // The account was re-read once: the card shows what the server holds.
+    expect(refreshUser).toHaveBeenCalledTimes(1)
     expect(screen.getByText('Signed in with email')).toBeOnTheScreen()
     expect(
       screen.getByRole('button', { name: 'Reset Password' }),
@@ -370,8 +371,8 @@ describe('each server answer when finishing', () => {
     expect(dialog()?.message).toMatch(message)
     expect(screen.queryByText('Finish switch?')).toBeNull()
     // Only a lost answer leaves the account unknown, so only it is re-read.
-    expect(refreshUser.mock.calls.length > 0).toBe(
-      code === 'UNLINK_UNCONFIRMED',
+    expect(refreshUser).toHaveBeenCalledTimes(
+      code === 'UNLINK_UNCONFIRMED' ? 1 : 0,
     )
     expect(usePendingSwitchStore.getState().providerByUid[UID]).toBe('google')
   })

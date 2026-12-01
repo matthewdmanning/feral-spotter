@@ -12,6 +12,7 @@
 
 import { authProvider } from '@/src/features/auth/lib'
 import type { FederatedProviderId } from '@/src/features/auth/lib/authProviders'
+import { reportError } from '@/src/shared/analytics/analytics'
 import { UNLINK_PROVIDER_URL } from '@/src/shared/config/constants'
 
 /** The server's own refusals the app tells apart; any other refusal is UNLINK_REFUSED. */
@@ -20,6 +21,15 @@ const SERVER_REFUSALS = [
   'no-fallback',
   'email-not-verified',
 ] as const
+
+/**
+ * Re-publish the account so screens re-read its sign-in methods. A failed
+ * re-read never changes the outcome: the server's answer stands.
+ */
+const republishAccount = () =>
+  authProvider
+    .refreshUser()
+    .catch((error) => reportError('[auth] refresh after unlink failed:', error))
 
 /**
  * Unlink `providerId` from the signed-in account. The token is refreshed so
@@ -49,7 +59,7 @@ export async function unlinkProviderOnServer(
       body: JSON.stringify({ data: { providerId } }),
     })
   } catch {
-    await authProvider.refreshUser()
+    await republishAccount()
     throw new Error('UNLINK_UNCONFIRMED')
   }
   const body = (await response.json().catch(() => null)) as {
@@ -57,7 +67,7 @@ export async function unlinkProviderOnServer(
     error?: { message?: string }
   } | null
   if (response.ok && body?.result?.unlinked) {
-    await authProvider.refreshUser()
+    await republishAccount()
     return
   }
   const refusal = SERVER_REFUSALS.find(
@@ -67,6 +77,6 @@ export async function unlinkProviderOnServer(
   // A callable error body is the server's own refusal; anything else is not.
   if (body?.error) throw new Error('UNLINK_REFUSED')
   // The answer is lost: a later read of the account shows what happened.
-  await authProvider.refreshUser()
+  await republishAccount()
   throw new Error('UNLINK_UNCONFIRMED')
 }
