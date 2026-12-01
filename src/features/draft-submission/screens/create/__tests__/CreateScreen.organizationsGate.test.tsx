@@ -68,12 +68,10 @@ afterEach(async () => {
 })
 
 it.each([
-  // build flag, analytics consent, PostHog rollout → sharing card shown
-  [false, false, true, false],
-  [true, false, false, true],
-  [false, true, true, true],
+  // build flag, analytics consent, PostHog rollout → sharing card shown.
+  // The full flag rule table lives in organizationsFlag.test.ts; the screen
+  // only follows `enabled`, so one on row and one off row cover it.
   [false, true, false, false],
-  [true, true, false, false],
   [true, true, true, true],
 ])(
   'build flag %s, analytics consent %s, rollout %s: sharing card shown is %s',

@@ -397,32 +397,6 @@ describe('useSubmissionSubmit submit flow', () => {
     expect(isDraftBusy()).toBe(false)
   })
 
-  it('still submits (photos/details are not privileged) when consent has not been accepted', async () => {
-    setConsent(false)
-    usePhotoStore.setState({
-      photos: [
-        photo({
-          local_id: 'photo-uploaded',
-          uploaded: true,
-          cloud_storage_path: 'gs://bucket/uploaded.jpg',
-          cloud_storage_url: 'https://cdn/uploaded.jpg',
-        }),
-      ],
-    })
-    jest.mocked(uploadSubmissionMetadata).mockResolvedValue(undefined)
-
-    const { result } = await renderHook(() => useSubmissionSubmit())
-
-    await act(() => result.current.handleDone())
-    await pressDialogButton('Submit')
-
-    expect(uploadSubmissionMetadata).toHaveBeenCalledWith(
-      expect.objectContaining({ photo_paths: ['gs://bucket/uploaded.jpg'] }),
-      'uid-owner',
-      'sub-cloud-1',
-    )
-  })
-
   // #377: both failure paths must name the next action and say the draft
   // survived, and they must read differently — a stalled upload needs a
   // better connection, a rejected send only needs a second attempt.

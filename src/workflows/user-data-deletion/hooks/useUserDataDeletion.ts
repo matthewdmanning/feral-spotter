@@ -28,6 +28,7 @@ import { authCopy } from '@/src/shared/config/text'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { showError, showSuccess } from '@/src/shared/hooks/useUIStore'
 import { deleteSubmissionCachesOf } from '@/src/shared/lib/submissionCache'
+import { goHome } from '@/src/shared/lib/navigation'
 import {
   AmbiguousDeletionError,
   RecentSignInRequiredError,
@@ -136,13 +137,15 @@ export function useUserDataDeletion() {
         // The server erased the data. A failed device clear must not read
         // as a failed deletion, but the message must say what is left.
         let cleared = true
+        let draftDiscarded = false
         // The erased person's distinct id is never reused: the account's new
         // analytics epoch names a new person for a user who has analytics on.
         forgetPostHogDevice()
         useConsentStore.getState().noteAnalyticsEpoch(uid, analyticsEpoch)
         resumePostHogClient(uid)
         try {
-          if (!(await discardDraft())) {
+          draftDiscarded = await discardDraft()
+          if (!draftDiscarded) {
             cleared = false
             reportError(
               '[userDataDeletion] discard draft',
@@ -161,6 +164,7 @@ export function useUserDataDeletion() {
         }
         await queryClient.invalidateQueries()
         close()
+        if (draftDiscarded) goHome()
         if (cleared) {
           showSuccess(
             userDataDeletionCopy.deletedTitle,

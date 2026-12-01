@@ -145,3 +145,8 @@ With consent, an unusable PostHog answer (error, bad body, no configuration, off
 **Tests:** `organizationsFlag.test.ts` now drives the real SDK through MSW (`src/test-utils/posthogFlags.ts`): build × consent table, a stale client after revoked consent, concurrent refresh, offline hold, no capture event, parent/child flags, missing evaluation. The Settings, Create and Runtime tests mount the same SDK.
 
 See also [2026-11-24-fix-audit-duplication.md](2026-11-24-fix-audit-duplication.md).
+
+## 2026-11-30 — fix (sharing Settings shortcut)
+
+**Purpose:** NAV-1 found that Configure Fields opened the Settings hub even though sharing controls moved to Privacy and Data.
+**Change:** the Submission sharing shortcut opens `/settings/privacy` directly. See [Settings](2026-11-30-reorg-settings.md).

@@ -65,20 +65,12 @@ export default function AccountScreen() {
                   provider: PROVIDER_NAMES[signInProvider],
                 })}
               </Text>
-              {providerSwitch.available ? (
+              {providerSwitch.available && (
                 <AppButton variant="secondary" onPress={providerSwitch.open}>
                   {providerSwitch.canFinish
                     ? settingsCopy.finishSwitch
                     : settingsCopy.switchToEmail}
                 </AppButton>
-              ) : (
-                DELETE_ACCOUNT_URL && (
-                  <Text style={styles.hint}>
-                    {formatCopy(settingsCopy.disconnectHintTemplate, {
-                      provider: PROVIDER_NAMES[signInProvider],
-                    })}
-                  </Text>
-                )
               )}
             </>
           ) : (

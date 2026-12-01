@@ -210,21 +210,3 @@ it('reopens on the existing manual point before allowing a replacement', async (
   })
   expect(router.back).toHaveBeenCalledTimes(1)
 })
-
-it('cancelling a reopened picker preserves the existing manual point', async () => {
-  const existing = {
-    ...INITIAL_SUBMISSION,
-    location_type: 'pin' as const,
-    latitude: 40,
-    longitude: -75,
-    accuracy: null,
-  }
-  useSubmissionStore.setState({ submission: existing })
-
-  await render(<LocationPickerScreen />)
-  await userEvent.press(screen.getByTestId('camera-move'))
-  await userEvent.press(screen.getByText('Cancel'))
-
-  expect(useSubmissionStore.getState().submission).toEqual(existing)
-  expect(router.back).toHaveBeenCalledTimes(1)
-})

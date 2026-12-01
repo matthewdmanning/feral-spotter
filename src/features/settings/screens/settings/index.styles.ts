@@ -19,7 +19,12 @@ export const styles = StyleSheet.create((theme, rt) => ({
   // breakpoint convention documented in config/unistyles.ts.
   inner: {
     gap: theme.spacing.lg,
-    paddingBottom: theme.spacing.xxl,
+    variants: {
+      inTab: {
+        true: { paddingBottom: theme.spacing.xxl },
+        false: { paddingBottom: rt.insets.bottom + theme.spacing.xxl },
+      },
+    },
     width: '100%',
     alignSelf: 'center',
     maxWidth: { xs: '100%', md: theme.layout.contentMaxWidth },

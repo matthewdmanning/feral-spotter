@@ -211,3 +211,10 @@ Verified: `tsc`, ESLint, full Jest (one unrelated `posthogClient.test.ts` flake 
 **Change:** the consent store persists `emailSyncOwed`, set by each email choice and cleared by `settleEmailSync` once a sync of the current choice lands. `EmailSubscriptionRuntime` retries an owed sync with a fresh token whenever the account has an address and the device is online: at start, when the address arrives, and on each return to the foreground. Test: `flow.communications.test.tsx` "still subscribes when the app restarts…", which fails on the previous runtime.
 
 Verified: `tsc`, ESLint, full Jest (849).
+
+## 2026-11-30 — fix (sync ordering and failure)
+
+**Purpose:** NAV-2 found rapid Subscribe/Unsubscribe requests could finish out of order, and revocation failures were silent.
+**Change:** saves and runtime retries use one serialized sync queue; stale queued choices are skipped. An online transient failure gets one retry, and a failed revocation shows an error while keeping the sync debt. See [Settings](2026-11-30-reorg-settings.md).
+
+**Tests:** `saveEmailOptIn.test.ts` covers interleaved choices and failed retries. Focused Jest, typecheck, and scoped ESLint passed. Live provider behavior remains unverified.

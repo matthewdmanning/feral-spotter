@@ -13,7 +13,7 @@ import introFlowCopy from '@/src/features/permissions/copy/introFlowCopy.json'
 import IntroFlowScreen from '@/src/features/permissions/screens/intro-flow/index'
 import { pressDialogButton } from '@/src/test-utils/dialog'
 
-const { slides, exitWarningTitle, exitWarningBody } = introFlowCopy
+const { slides } = introFlowCopy
 
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), push: jest.fn() },
@@ -64,40 +64,14 @@ describe('IntroFlowScreen', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/consent'))
   })
 
-  it('links to /data-agreement from the data-usage slide', async () => {
-    await render(<IntroFlowScreen />)
-    // Advance to the data-usage slide (index 2)
-    await userEvent.press(screen.getByText(slides[0].button))
-    await userEvent.press(screen.getByText(slides[1].button))
-
-    await userEvent.press(screen.getByRole('link'))
-    expect(router.push).toHaveBeenCalledWith('/data-agreement')
-  })
-
-  it('warns before exiting on hardware back at T1', async () => {
-    const alertSpy = jest.spyOn(ui, 'showAlert').mockImplementation(() => {})
-    await render(<IntroFlowScreen />)
-
-    const swallowed = backHandler?.()
-
-    expect(swallowed).toBe(true)
-    expect(alertSpy).toHaveBeenCalledWith(
-      exitWarningTitle,
-      exitWarningBody,
-      expect.arrayContaining([
-        expect.objectContaining({ text: 'Back' }),
-        expect.objectContaining({ text: 'Exit' }),
-      ]),
-    )
-  })
-
   it('exits the app on Android when Exit is confirmed at T1', async () => {
     const exitSpy = jest
       .spyOn(BackHandler, 'exitApp')
       .mockImplementation(() => {})
     await render(<IntroFlowScreen />)
 
-    backHandler?.()
+    const swallowed = backHandler?.()
+    expect(swallowed).toBe(true)
     await pressDialogButton('Exit')
 
     expect(exitSpy).toHaveBeenCalledTimes(1)

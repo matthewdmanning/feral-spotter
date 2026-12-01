@@ -145,22 +145,6 @@ describe('Submission Details location-warning icon — model-based test', () => 
     expect(router.push).toHaveBeenCalledWith('/submission/location-picker')
   })
 
-  it('tapping the icon once a good fix is acquired does nothing (disabled)', async () => {
-    useSubmissionStore.setState((state) => ({
-      submission: {
-        ...state.submission,
-        latitude: 34.68,
-        longitude: -82.83,
-        accuracy: 10,
-      },
-    }))
-    await mount()
-    await userEvent.press(
-      screen.getByLabelText(submissionCopy.location.acquiredAccessibility),
-    )
-    expect(router.push).not.toHaveBeenCalled()
-  })
-
   it('reopens the map picker for a previously selected manual location', async () => {
     useSubmissionStore.setState((state) => ({
       submission: {

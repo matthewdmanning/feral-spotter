@@ -208,6 +208,7 @@ export const COVERAGE_CENTER_FRACTION_DIGITS = 2
 export const ORGANIZATION_REFRESH_INTERVAL_MS = 30_000
 /** An organization request gives up after this, so a stalled call can be retried. */
 export const ORGANIZATION_REQUEST_TIMEOUT_MS = 15_000
+export const USER_DATA_EXPORT_TIMEOUT_MS = 15_000
 /** A shared approximate area is a 0.01° grid cell; more places add nothing. */
 export const APPROXIMATE_AREA_FRACTION_DIGITS = 2
 /** Five places is about 1 m: the precision a phone fix actually has. */

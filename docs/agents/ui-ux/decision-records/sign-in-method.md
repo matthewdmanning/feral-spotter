@@ -1,7 +1,7 @@
 ---
 topic: sign-in-method
 status: active
-last_reviewed: 2026-11-29
+last_reviewed: 2026-11-30
 governs:
   - src/features/settings/screens/settings/index.tsx
   - src/features/settings/screens/settings/PasswordResetDialog.tsx
@@ -29,7 +29,7 @@ derives_from: ['#400']
 - Email and password account: status "Signed in with email"; action "Reset Password".
 - Provider account (Google, Apple, Facebook): status "Signed in with <Provider>".
   - When the switch is available (`UNLINK_PROVIDER_URL` is set): action "Switch to Email Sign-In". No hint.
-  - When it is not: no action, and the hint "To disconnect <Provider>, delete your account." only while the Delete Account card is shown.
+  - When it is not: no action. The status still names the provider.
 - A provider account never sees "Reset Password".
 - A pending switch whose password or link is in place shows "Finish Switch" instead of "Switch to Email Sign-In".
 - Nothing ever unlinks a provider except this switch. The last sign-in method is never removed; the server refuses it too.
@@ -70,4 +70,4 @@ derives_from: ['#400']
 - Re-authentication proves the person at the screen owns the account before a sign-in method changes.
 - Naming the masked address lets the user spot a wrong address without exposing it.
 - The card follows the signed-in user, so it is right after a sign-in change.
-- The switch is hidden, not disabled, when the server endpoint is not configured, so a build without it shows the earlier hint.
+- The switch is hidden when the server endpoint is not configured. The sign-in method status remains visible.

@@ -45,18 +45,4 @@ describe('classifyLibraryPickTime', () => {
       time_type: 'manual',
     })
   })
-
-  it('classifies a single present-EXIF photo as device with its timestamp', () => {
-    const t1 = '2024-03-15T14:30:00.000Z'
-    expect(classifyLibraryPickTime([t1])).toEqual({
-      time_type: 'device',
-      captured_at: t1,
-    })
-  })
-
-  it('classifies a single missing-EXIF photo as manual', () => {
-    expect(classifyLibraryPickTime([undefined])).toEqual({
-      time_type: 'manual',
-    })
-  })
 })

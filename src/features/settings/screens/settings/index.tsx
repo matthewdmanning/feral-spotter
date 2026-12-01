@@ -55,7 +55,7 @@ export default function SettingsScreen() {
             <Pressable
               onPress={() => {
                 selectionHaptic()
-                router.push(href)
+                router.navigate(href)
               }}
               accessibilityRole="link"
               accessibilityLabel={label}

@@ -13,7 +13,9 @@ import { authProvider } from '@/src/features/auth/lib'
 import { EXPORT_USER_DATA_URL } from '@/src/shared/config/constants'
 
 /** The export as a file's text, pretty-printed for a person to read. */
-export async function fetchUserDataExport(): Promise<string> {
+export async function fetchUserDataExport(
+  signal?: AbortSignal,
+): Promise<string> {
   const url = EXPORT_USER_DATA_URL
   if (!url) throw new Error('EXPORT_USER_DATA_URL is not set')
   const token = await authProvider.getToken()
@@ -24,6 +26,7 @@ export async function fetchUserDataExport(): Promise<string> {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ data: {} }),
+    signal,
   })
   const body = (await response.json().catch(() => null)) as {
     result?: { formatVersion?: unknown }

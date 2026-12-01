@@ -10,12 +10,11 @@
 
 import { useEffect, useRef } from 'react'
 import { AppState } from 'react-native'
-import { reportError } from '@/src/shared/analytics/analytics'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { authProvider } from '@/src/features/auth/lib'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
-import { syncEmailSubscription } from '@/src/features/permissions/lib/syncEmailSubscription'
+import { enqueueEmailOptInSync } from '@/src/features/permissions/hooks/saveEmailOptIn'
 
 export function EmailSubscriptionRuntime() {
   const uid = useAuthStore((s) => s.user?.uid ?? null)
@@ -24,7 +23,7 @@ export function EmailSubscriptionRuntime() {
   const awaitingAddress = useConsentStore(
     (s) => s.emailSyncOwed && s.emailOptIn === true && s.choicesUid === uid,
   )
-  const inFlight = useRef(false)
+  const inFlight = useRef<{ uid: string; promise: Promise<void> } | null>(null)
 
   // The choice's own save syncs at once; this only retries. So it runs on
   // what makes a retry able to land — the address, the network, a restart
@@ -33,16 +32,19 @@ export function EmailSubscriptionRuntime() {
     if (!uid || !email || !isOnline) return
     const retry = () => {
       const s = useConsentStore.getState()
-      if (inFlight.current || !s.emailSyncOwed || s.choicesUid !== uid) return
+      if (
+        inFlight.current?.uid === uid ||
+        !s.emailSyncOwed ||
+        s.choicesUid !== uid
+      )
+        return
       const enabled = s.emailOptIn === true
-      inFlight.current = true
       // A fresh token: a cached one may predate the verified address.
-      syncEmailSubscription(enabled, { freshToken: true })
-        .then(() => useConsentStore.getState().settleEmailSync(uid, enabled))
-        .catch((err) => reportError('[email] subscription sync failed:', err))
-        .finally(() => {
-          inFlight.current = false
-        })
+      const promise = enqueueEmailOptInSync(enabled, uid, { freshToken: true })
+      inFlight.current = { uid, promise }
+      void promise.finally(() => {
+        if (inFlight.current?.promise === promise) inFlight.current = null
+      })
     }
     retry()
     const subscription = AppState.addEventListener('change', (state) => {

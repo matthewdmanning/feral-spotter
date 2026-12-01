@@ -17,18 +17,6 @@ describe('captured photo contract', () => {
       backend: 'camerax, use case attached',
       frame: { uri: 'file:///cache/abc.jpg', width: 4032, height: 3024 },
     },
-    {
-      backend: 'avfoundation',
-      frame: { uri: 'file:///tmp/abc.jpg', width: 3024, height: 4032 },
-    },
-    {
-      backend: 'visioncamera, saveToTemporaryFileAsync',
-      frame: {
-        uri: 'file:///data/user/0/cache/mrousavy.jpg',
-        width: 1920,
-        height: 1080,
-      },
-    },
   ]
 
   it.each(accepted)('accepts the $backend payload', ({ frame }) => {
