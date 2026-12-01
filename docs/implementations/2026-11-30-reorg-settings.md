@@ -157,7 +157,7 @@
 **Change:**
 
 - `unlinkProviderOnServer` owns the account re-read. A failed re-read is reported and no longer turns a confirmed unlink into a failure, or a lost answer into another error. `useProviderSwitch` dropped its second re-read after success and after `UNLINK_UNCONFIRMED`.
-- Removed the account deletion test for a sign-out during the token refresh: that overlap needs millisecond timing, not a real user.
+- Removed the account deletion test for a sign-out during the token refresh: that overlap needs millisecond timing, not a real user. Removed its Delete My Data twin in `userDataDeletion.test.ts` for the same reason.
 - `flow.settingsHub.test.tsx`: Account's Manage Memberships opens `/organizations` through the real route, answered by `fakeOrganizationsService`.
 
 **Tests:** `unlinkProvider.test.ts` adds two cases that failed before the fix (re-read fails after success; re-read fails after a lost answer). `flow.providerSwitch.test.tsx` asserts one re-read per switch again.
