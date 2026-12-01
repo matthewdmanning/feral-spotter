@@ -171,10 +171,11 @@ status: active
 last_reviewed: YYYY-MM-DD
 governs:
   - src/features/settings/screens/settings/PrivacyScreen.tsx
-  - src/features/settings/hooks/useUserDataExport.ts
-  - src/features/settings/lib/userDataExport.ts
+  - src/workflows/user-data-export/hooks/useUserDataExport.ts
+  - src/workflows/user-data-export/lib/exportLink.ts
   - functions/src/export/exportUserData.ts
-derives_from: []
+  - functions/src/export/exportLinkStore.ts
+derives_from: ['#545']
 ---
 
 # Download My Data Design Decision
@@ -182,28 +183,27 @@ derives_from: []
 ## Context
 
 - Privacy and Data page / `PrivacyScreen`: "Download My Data" button in the "Your Data" card.
-- Data copy / `exportUserData`: one readable file of what the service holds about the user.
+- Data copy / `exportUserData`: one readable file of what the service holds about the user, behind a short-lived link.
 
 ## Design Specifications
 
 - "Download My Data", in the secondary style, sits above "Delete My Data".
 - It shows only when the Download My Data service is configured and the user is signed in.
-- Pressing it opens the system folder picker. Cancel saves nothing and shows nothing.
-- While the copy is prepared, the button shows a busy state.
-- The copy is one file whose name carries the date. It never replaces an earlier copy in the folder; a later copy gets a number.
+- While the link is prepared, the button shows a busy state.
+- Pressing it opens the copy's link in the browser, which downloads one file whose name carries the date.
+- The link works for one hour. Pressing again within that hour opens the same copy.
 - The copy holds the account profile, consent choices and their history, each Sighting's details, and organization memberships, sharing permissions, comments and reactions.
 - The copy lists each photo by name, type and size. It does not include the images.
 - The download asks for no password or provider sign-in.
-- Success shows "Data downloaded". The message names the file and says photos are listed, not included.
-- Failure saves nothing and shows "Could not download data".
+- Failure opens nothing and shows "Could not download data".
 
 ## Reason
 
 - The user must be able to see what the service holds about them, in one readable file.
+- The browser handles the download, so the app asks for no folder or file permission, alike on Android and iOS.
 - The copy shows only what the user can already see, so it needs no identity step.
 - The user already has the photos; leaving them out keeps the download small.
-- A cancelled or failed download leaves no partial file, so the folder never holds a copy the user cannot trust.
-- Saving beside an earlier copy, never over it, keeps every copy the user made.
+- A link that soon stops working limits harm if it is shared by mistake.
 ```
 
 ## Not proposed

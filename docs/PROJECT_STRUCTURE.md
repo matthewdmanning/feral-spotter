@@ -12,7 +12,8 @@ src/
 ├── workflows/     # app-level coordination across features
 │   ├── photo-entry/        # camera/library entrypoints and source selection
 │   ├── account-deletion/   # deletion guard, server erasure call, device wipe
-│   └── user-data-deletion/  # Delete My Data: guard steps, server call (#537)
+│   ├── user-data-deletion/  # Delete My Data: guard steps, server call (#537)
+│   └── user-data-export/    # Download My Data: link request, opens it (ADR-0010)
 ├── features/
 │   ├── auth/              # sign-in, Registration, auth providers, entry gate, Consent records
 │   ├── permissions/       # onboarding, consent, photo, location, email opt-in

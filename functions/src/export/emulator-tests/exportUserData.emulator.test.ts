@@ -5,8 +5,10 @@
  * What the unit tests cannot show: the Storage listing honors the
  * trailing-slash prefix, so a uid that starts with the caller's characters
  * is not exported; metadata.json is parsed into the copy; photos are listed
- * by name and size, never with their bytes; and the consent history comes
- * from the real Firestore layout.
+ * by name and size, never with their bytes; the consent history comes
+ * from the real Firestore layout; the copy is stored under `exports/{uid}/`
+ * and served by its link; a live link is found again through its Firestore
+ * record; and erasure removes one uid's copies and records only.
  */
 
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
@@ -21,7 +23,12 @@ import {
 } from '../../submissionLayout'
 import { requireLoopback } from '../../test-utils/emulator'
 import { createDataExportPorts } from '../adapters'
-import { handleExportUserData } from '../exportUserData'
+import {
+  createFirebaseExportLinkStore,
+  exportPrefix,
+  exportRecords,
+} from '../exportLinkStore'
+import { handleExportUserData, type UserDataExport } from '../exportUserData'
 
 const bucketName = 'demo-feral-export.appspot.com'
 const run = `${process.pid}-${Date.now()}`
@@ -76,16 +83,38 @@ afterAll(async () => {
   await getStorage().bucket(bucketName).deleteFiles({ force: true })
   await getAuth().deleteUsers([callerUid, longerUid])
   const db = getFirestore()
-  for (const uid of [callerUid, longerUid])
+  for (const uid of [callerUid, longerUid]) {
     await db.recursiveDelete(db.collection('consentRecords').doc(uid))
+    await db.recursiveDelete(db.collection('dataExports').doc(uid))
+  }
   await deleteApp(app)
 })
 
-it('exports the caller’s own records, lists photos without their bytes', async () => {
-  const result = await handleExportUserData(
-    { auth: { uid: callerUid, token: {} }, data: {} },
+const exportFor = (uid: string, now = new Date()) =>
+  handleExportUserData(
+    { auth: { uid, token: {} }, data: {} },
     createDataExportPorts({ bucket: bucketName }),
+    createFirebaseExportLinkStore({ bucket: bucketName }),
+    now,
   )
+
+/** What the link serves, as the browser would download it. */
+async function download(url: string): Promise<UserDataExport> {
+  const response = await fetch(url)
+  expect(response.ok).toBe(true)
+  return (await response.json()) as UserDataExport
+}
+
+const storedExports = async (uid: string) =>
+  (
+    await getStorage()
+      .bucket(bucketName)
+      .getFiles({ prefix: exportPrefix(uid) })
+  )[0].map((file) => file.name)
+
+it('links to the caller’s own records, with photos listed but not included', async () => {
+  const link = await exportFor(callerUid)
+  const result = await download(link.url)
 
   expect(result.account).toMatchObject({
     uid: callerUid,
@@ -115,4 +144,27 @@ it('exports the caller’s own records, lists photos without their bytes', async
     comments: [],
     reactions: [],
   })
+})
+
+it('reuses a live link from its Firestore record, and erasure removes only the caller’s copies', async () => {
+  const first = await exportFor(callerUid)
+  const again = await exportFor(callerUid)
+  await exportFor(longerUid)
+
+  // One copy behind both answers; its record names the stored file.
+  expect(again).toEqual(first)
+  const records = await exportRecords(callerUid).get()
+  const paths = records.docs.map((doc) => doc.get('path'))
+  expect(await storedExports(callerUid)).toEqual(expect.arrayContaining(paths))
+  expect(records.docs.some((doc) => doc.get('url') === first.url)).toBe(true)
+
+  await createFirebaseExportLinkStore({ bucket: bucketName }).deleteAll(
+    callerUid,
+  )
+
+  expect(await storedExports(callerUid)).toEqual([])
+  expect((await exportRecords(callerUid).get()).empty).toBe(true)
+  // `exports/{uid}/` ends in '/': a uid that starts the same is untouched.
+  expect(await storedExports(longerUid)).toHaveLength(1)
+  expect((await exportRecords(longerUid).get()).size).toBe(1)
 })

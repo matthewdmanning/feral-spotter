@@ -1,5 +1,5 @@
 import { settingsCopy } from '@/src/features/settings/copy/settingsCopy'
-import { useUserDataExport } from '@/src/features/settings/hooks/useUserDataExport'
+import { useUserDataExport } from '@/src/workflows/user-data-export/hooks/useUserDataExport'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { useOrganizationsEnabled } from '@/src/features/organizations/hooks/useOrganizationsFlag'
 import { OrganizationPermissions } from '@/src/features/organizations/sharing/components/OrganizationPermissions'

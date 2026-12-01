@@ -50,11 +50,22 @@ Organization data and consent records use server-only Firestore (ADR-0008, ADR-0
   call the SDK's `unlink()` itself; only a modified client can, and it can only
   strip its own account, so there is no server-side repair. See
   [ADR-0001](../adr/0001-firebase-auth-over-google-signin.md).
-- **Download My Data**: the `exportUserData` callable returns one JSON copy
-  of the token's account: Auth profile, consent snapshot and history,
-  each Sighting's `metadata.json` with its photos listed by name, type and
-  size (no bytes), and organization memberships, sharing permissions,
-  comments and reactions. Read-only; no recent sign-in needed.
+- **Download My Data** ([ADR-0010](../adr/0010-data-export-links.md)): the
+  `exportUserData` callable stores one JSON copy of the token's account
+  (Auth profile, consent snapshot and history, each Sighting's
+  `metadata.json` with photos listed by name, type and size, organization
+  records) at `exports/{uid}/{exportId}.json` and answers a one-hour V4
+  signed link. `dataExports/{uid}/exportLinks` records each link; a live one
+  is reused. Read-only; no recent sign-in needed. The app opens the link in
+  the browser. Erasure deletes the copies and records.
+  - Signing: the Functions service account needs Service Account Token
+    Creator on itself (`signBlob`).
+  - Expiry: TTL on `exportLinks.expireAt` (`firestore.indexes.json`) and
+    `storage.lifecycle.json`, applied with
+    `gcloud storage buckets update gs://<bucket> --lifecycle-file=storage.lifecycle.json`.
+    That replaces the bucket's whole lifecycle config: merge first.
+  - Emulator: signing fails there, so the adapter returns a download-token
+    URL instead.
 - **Tester allowlist**: `gateTesterAllowlist` (`beforeUserSignedIn`) sets a
   tester claim at sign-in. `storage.rules` does not check it yet (#267).
 

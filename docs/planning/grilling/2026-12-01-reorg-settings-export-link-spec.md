@@ -52,15 +52,15 @@ The callable composes the export ports with one `ExportLinkStore`. Storage paths
 Checked against Google's docs on 2026-12-01: Firebase covers every step. No other Google service is needed.
 
 - File: Cloud Storage `exports/{uid}/{exportId}.json`. `storage.rules` deny all client access.
-- Record: Firestore `dataExports/{uid}/links/{exportId}`: `{ path, url, createdAt, expireAt }`. Rules deny all client access (as ADR-0008/0009).
+- Record: Firestore `dataExports/{uid}/exportLinks/{exportId}`: `{ path, url, createdAt, expireAt }`. Rules deny all client access (as ADR-0008/0009).
 - Link: Admin SDK `file.getSignedUrl({ version: 'v4', action: 'read', expires, responseDisposition })`, valid 1 hour, `attachment; filename="feralspotter-data-YYYY-MM-DD.json"`.
   - Cloud Functions hold no private key: the library signs through the IAM `signBlob` API. The Functions service account needs `iam.serviceAccounts.signBlob` on itself (role Service Account Token Creator) and read access to the object.
   - Keep validity under 12 hours: `signBlob` keys rotate, and a longer URL can stop working early.
 - Expiry:
-  - Firestore TTL policy on `expireAt` (collection group `links`). TTL deletes within about 24 hours, not at once, so `current()` checks `expireAt` itself and ignores expired records.
+  - Firestore TTL policy on `expireAt` (collection group `exportLinks`). TTL deletes within about 24 hours, not at once, so `current()` checks `expireAt` itself and ignores expired records.
   - Storage Object Lifecycle rule: `Delete` when `age: 1` and `matchesPrefix: ["exports/"]`. Age counts from upload. A rule change can take up to 24 hours to apply. The repo has no lifecycle config yet; add one (for example `storage.lifecycle.json`) and apply it with `gcloud storage buckets update --lifecycle-file`.
 - Erasure: `deleteAccount` and `deleteUserData` call `deleteAll(uid)`, which deletes the `exports/{uid}/` prefix and the `dataExports/{uid}` records at once, without waiting for expiry.
-- Emulator lane: the Storage emulator does not model IAM, and `getSignedUrl` against it fails for lack of credentials. Under `FUNCTIONS_EMULATOR`, the adapter returns the emulator's object media URL instead. That branch stays inside the adapter.
+- Emulator lane: the Storage emulator does not model IAM, and `getSignedUrl` against it fails for lack of credentials. When a Storage emulator host is set, the adapter sets a download token and returns a token URL. That branch stays inside the adapter; production never sets a token.
 
 ## Decisions taken
 

@@ -345,9 +345,14 @@ describe('storage.rules — deletes (#293)', () => {
 
 describe('service objects remain server-only', () => {
   it.each(['owner', 'other', 'anonymous'])(
-    'denies direct upload quota reads/writes for %s',
+    'denies direct upload quota and data export reads/writes for %s',
     async (actor) => {
-      const paths = ['upload-quota/owner/ledger.json']
+      // exports/: Download My Data copies, reached only by signed link
+      // (ADR-0010).
+      const paths = [
+        'upload-quota/owner/ledger.json',
+        'exports/owner/copy.json',
+      ]
       await testEnv.withSecurityRulesDisabled(async (context) => {
         for (const objectPath of paths)
           await uploadBytes(

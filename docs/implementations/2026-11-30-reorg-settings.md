@@ -181,3 +181,31 @@
 **Tests:** `flow.settingsBack.test.tsx` now opens Settings from that link instead of the gear; Back still returns to the Sighting.
 
 **Verification:** `npm run typecheck`; eslint; `npx jest` (170 suites, 836 tests). Unverified: device pass.
+
+## 2026-12-01 — extension (Download My Data by link, #545)
+
+**Purpose:** serve the copy as a short-lived link instead of saving it through a folder picker ([ADR-0010](../adr/0010-data-export-links.md), [spec](../planning/grilling/2026-12-01-reorg-settings-export-link-spec.md)).
+**Change:**
+
+- Server: `ExportLinkStore` port (`functions/src/export/exportLinks.ts`) with the Firebase adapter (`exportLinkStore.ts`): copy at `exports/{uid}/{exportId}.json`, record at `dataExports/{uid}/exportLinks/{exportId}`, V4 signed URL for one hour. `exportUserData` answers `{ url, expiresAt }` and reuses a link with at least 10 minutes left. Emulator lane: download-token URL.
+- Erasure: `deleteAccount` and `deleteUserData` call `exports.deleteAll(uid)`.
+- Config: TTL on `exportLinks.expireAt` (`firestore.indexes.json`, with the asc/desc indexes the live-link query needs); `storage.lifecycle.json` deletes `exports/` after a day. `storage.rules` and `firestore.rules` already deny clients.
+- App: `src/workflows/user-data-export/` (`requestExportLink`, `useUserDataExport`) replaces the settings hook and lib; Privacy and Data opens the link with `Linking.openURL`. Folder picker and success dialog removed.
+
+**Tests:**
+
+| Test file                                                                             | What it verifies                                                                                             |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `functions/src/export/__tests__/exportUserData.test.ts`                               | Token uid only; live link reused; nearly spent link replaced; failed read stores nothing.                    |
+| `functions/src/export/emulator-tests/exportUserData.emulator.test.ts`                 | Copy served by its link; record found again; `deleteAll` spares a longer uid.                                |
+| `functions/src/erasure/emulator-tests/{eraseAccount,deleteUserData}.emulator.test.ts` | Erasure removes the caller's copies and records only.                                                        |
+| `__tests__/rules/storage.test.ts`                                                     | No client reads or writes `exports/`.                                                                        |
+| `flow.userDataExport.test.tsx`                                                        | Opens the server's link; failure, non-link answer, lost answer or browser failure opens nothing and says so. |
+
+**Verification:** `npm run typecheck`; eslint (0 errors); `npx jest` (170 suites, 838 tests); `functions` jest (18 suites, 188 tests); emulator lane `src/export` + `src/erasure`; `npm run test:rules`. Unverified: signing on deployed Functions, the TTL policy and lifecycle rule live, a device pass.
+
+**Follow-ups (human):**
+
+- [ ] Grant the Functions service account Service Account Token Creator on itself.
+- [ ] Deploy `firestore.indexes.json` and the functions; apply `storage.lifecycle.json` (merge with any existing rules).
+- [ ] Set `EXPO_PUBLIC_EXPORT_USER_DATA_URL` in GitHub `production`.
