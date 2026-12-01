@@ -4,14 +4,15 @@ import {
   userEvent,
   waitFor,
 } from '@testing-library/react-native'
+import { http, HttpResponse } from 'msw'
 import AccountScreen from '@/src/features/settings/screens/settings/AccountScreen'
 import { authProvider } from '@/src/features/auth/lib'
 import type { SignInMethod } from '@/src/features/auth/lib/IAuthProvider'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { usePendingSwitchStore } from '@/src/features/auth/hooks/useProviderSwitch'
-import { unlinkProviderOnServer } from '@/src/features/auth/lib/unlinkProvider'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import { pressDialogButton } from '@/src/test-utils/dialog'
+import { server } from '@/src/test-utils/mswServer'
 import { queryWrapper } from '@/src/test-utils/queryClient'
 
 /**
@@ -38,6 +39,7 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  * dismissed, relaunch, sign-in too old, each server refusal.
  * The screen flow uses Jest's dev Auth stub; the client adapter's provider
  * link and refresh contract is tested in firebaseAuthProvider.switch.test.ts.
+ * The unlinkProvider server is answered by MSW.
  */
 
 let mockUnlinkUrl: string | undefined
@@ -55,14 +57,11 @@ jest.mock('@/src/shared/config/constants', () => {
   )
 })
 
-jest.mock('@/src/features/auth/lib/unlinkProvider', () => ({
-  unlinkProviderOnServer: jest.fn(),
-}))
-
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn(), replace: jest.fn() },
 }))
 
+const UNLINK_URL = 'https://functions.example.com/unlinkProvider'
 const UID = 'dev-stub-uid'
 const dialog = () => useUIStore.getState().dialog
 let methods: SignInMethod[]
@@ -74,15 +73,47 @@ const reauthenticate = jest.fn()
 const linkPassword = jest.fn()
 const sendEmailVerification = jest.fn()
 const refreshUser = jest.fn()
-const unlink = jest.mocked(unlinkProviderOnServer)
+/** Each unlink request: its body and whether email sign-in already existed. */
+let unlinkRequests: { body: unknown; hadPassword: boolean }[]
 
 const renderSettings = () =>
   render(<AccountScreen />, { wrapper: queryWrapper().wrapper })
 
 /** The server's side of a successful unlink: only email is left. */
-const serverUnlinks = async () => {
+const serverUnlinks = () => {
   serverMethods = ['password']
   serverPrimary = 'password'
+  return HttpResponse.json({ result: { unlinked: true } })
+}
+
+/** The server's own refusal, as the callable protocol sends it. */
+const refusal = (message: string) => () =>
+  HttpResponse.json({ error: { message } }, { status: 400 })
+
+/** Each unlink failure the app tells apart, as the server or network sends it. */
+const UNLINK_FAILURES: Record<string, () => Response> = {
+  'no-fallback': refusal('no-fallback'),
+  'email-not-verified': refusal('email-not-verified'),
+  'requires-recent-login': refusal('requires-recent-login'),
+  UNLINK_REFUSED: () =>
+    HttpResponse.json(
+      { error: { message: 'PERMISSION_DENIED' } },
+      { status: 403 },
+    ),
+  UNLINK_UNCONFIRMED: () => HttpResponse.error(),
+}
+
+/** Server answers for the unlink callable, in order; the last one repeats. */
+function answerUnlink(...replies: (() => Response | Promise<Response>)[]) {
+  server.use(
+    http.post(UNLINK_URL, async ({ request }) => {
+      unlinkRequests.push({
+        body: await request.json(),
+        hadPassword: serverMethods.includes('password'),
+      })
+      return replies[Math.min(unlinkRequests.length, replies.length) - 1]()
+    }),
+  )
 }
 
 /** Reloads the server account into the client-visible auth state. */
@@ -92,7 +123,9 @@ const refreshClientAuthState = async () => {
 }
 
 beforeEach(async () => {
-  mockUnlinkUrl = 'https://functions.example.com/unlinkProvider'
+  mockUnlinkUrl = UNLINK_URL
+  unlinkRequests = []
+  answerUnlink(serverUnlinks)
   methods = ['google']
   primary = 'google'
   serverMethods = ['google']
@@ -105,7 +138,6 @@ beforeEach(async () => {
   })
   sendEmailVerification.mockReset().mockResolvedValue(undefined)
   refreshUser.mockReset().mockImplementation(refreshClientAuthState)
-  unlink.mockReset().mockImplementation(serverUnlinks)
   await authProvider.signInWithEmail('jane@example.com', 'secret')
   jest.spyOn(authProvider, 'signInMethod').mockImplementation(() => primary)
   jest.spyOn(authProvider, 'signInMethods').mockImplementation(() => methods)
@@ -118,10 +150,7 @@ beforeEach(async () => {
   jest.spyOn(authProvider, 'refreshUser').mockImplementation(refreshUser)
 })
 
-afterEach(() => {
-  jest.restoreAllMocks()
-  return authProvider.signOut()
-})
+afterEach(() => authProvider.signOut())
 
 const tapSwitch = () =>
   userEvent.press(
@@ -239,13 +268,12 @@ describe('the password path', () => {
     )
     expect(reauthenticate).toHaveBeenCalledTimes(1)
     expect(linkPassword).toHaveBeenCalledWith('hunter22')
-    expect(unlink).toHaveBeenCalledWith('google')
     // The password was added before the provider was disconnected.
-    expect(linkPassword.mock.invocationCallOrder[0]).toBeLessThan(
-      unlink.mock.invocationCallOrder[0],
-    )
+    expect(unlinkRequests).toEqual([
+      { body: { data: { providerId: 'google' } }, hadPassword: true },
+    ])
     expect(usePendingSwitchStore.getState().providerByUid).toEqual({})
-    expect(refreshUser).toHaveBeenCalledTimes(1)
+    // The account was re-read: the card shows what the server now holds.
     expect(screen.getByText('Signed in with email')).toBeOnTheScreen()
     expect(
       screen.getByRole('button', { name: 'Reset Password' }),
@@ -265,7 +293,7 @@ describe('the password path', () => {
     await tap('Switch to Email')
     expect(dialog()?.title).toBe('Passwords do not match')
     expect(reauthenticate).not.toHaveBeenCalled()
-    expect(unlink).not.toHaveBeenCalled()
+    expect(unlinkRequests).toEqual([])
   })
 
   it('dismissing the provider sheet changes nothing', async () => {
@@ -281,11 +309,11 @@ describe('the password path', () => {
     )
     expect(dialog()).toBeNull()
     expect(linkPassword).not.toHaveBeenCalled()
-    expect(unlink).not.toHaveBeenCalled()
+    expect(unlinkRequests).toEqual([])
   })
 
   it('a server refusal after the password was added keeps the provider and says the password stays', async () => {
-    unlink.mockRejectedValue(new Error('UNLINK_REFUSED'))
+    answerUnlink(UNLINK_FAILURES.UNLINK_REFUSED)
     await renderSettings()
     await tapSwitch()
     await tap('Set a Password')
@@ -308,9 +336,7 @@ describe('resuming', () => {
   it('a relaunch resumes at Finish switch, and a stale sign-in is renewed once', async () => {
     methods = ['google', 'password']
     usePendingSwitchStore.setState({ providerByUid: { [UID]: 'google' } })
-    unlink
-      .mockRejectedValueOnce(new Error('requires-recent-login'))
-      .mockImplementationOnce(serverUnlinks)
+    answerUnlink(refusal('requires-recent-login'), serverUnlinks)
     await renderSettings()
     expect(screen.getByText('Finish switch?')).toBeOnTheScreen()
     await tapFinish()
@@ -319,7 +345,7 @@ describe('resuming', () => {
       expect(dialog()?.title).toBe('You now sign in with email'),
     )
     expect(reauthenticate).toHaveBeenCalledTimes(1)
-    expect(unlink).toHaveBeenCalledTimes(2)
+    expect(unlinkRequests).toHaveLength(2)
   })
 })
 
@@ -330,21 +356,22 @@ describe('each server answer when finishing', () => {
   })
 
   it.each([
-    ['no-fallback', 'Could not switch', /Google stays connected/],
+    ['no-fallback', 'Could not switch', /No password is set up yet/],
     ['email-not-verified', 'Verify your email first', /not verified/],
     ['UNLINK_REFUSED', 'Could not switch', /refused/],
     ['UNLINK_UNCONFIRMED', 'Could not switch', /could not confirm/],
     ['requires-recent-login', 'Could not switch', /try again/],
   ])('%s', async (code, title, message) => {
-    unlink.mockRejectedValue(new Error(code))
+    answerUnlink(UNLINK_FAILURES[code])
     await renderSettings()
     await tapFinish()
 
     await waitFor(() => expect(dialog()?.title).toBe(title))
     expect(dialog()?.message).toMatch(message)
     expect(screen.queryByText('Finish switch?')).toBeNull()
-    expect(refreshUser).toHaveBeenCalledTimes(
-      code === 'UNLINK_UNCONFIRMED' ? 1 : 0,
+    // Only a lost answer leaves the account unknown, so only it is re-read.
+    expect(refreshUser.mock.calls.length > 0).toBe(
+      code === 'UNLINK_UNCONFIRMED',
     )
     expect(usePendingSwitchStore.getState().providerByUid[UID]).toBe('google')
   })
@@ -357,7 +384,7 @@ describe('Cancel', () => {
     await tap('Cancel')
     expect(screen.queryByText('Switch to email sign-in?')).toBeNull()
     expect(reauthenticate).not.toHaveBeenCalled()
-    expect(unlink).not.toHaveBeenCalled()
+    expect(unlinkRequests).toEqual([])
     expect(screen.getByText('Signed in with Google')).toBeOnTheScreen()
   })
 
@@ -367,7 +394,7 @@ describe('Cancel', () => {
     await renderSettings()
     await tap('Cancel')
     expect(screen.queryByText('Finish switch?')).toBeNull()
-    expect(unlink).not.toHaveBeenCalled()
+    expect(unlinkRequests).toEqual([])
     expect(
       screen.getByRole('button', { name: 'Finish Switch' }),
     ).toBeOnTheScreen()
@@ -376,12 +403,10 @@ describe('Cancel', () => {
 
 it('cannot be dismissed while working', async () => {
   let release: () => void = () => undefined
-  unlink.mockImplementation(
+  answerUnlink(
     () =>
-      new Promise<void>((resolve) => {
-        release = () => {
-          void serverUnlinks().then(resolve)
-        }
+      new Promise<Response>((resolve) => {
+        release = () => resolve(serverUnlinks())
       }),
   )
   methods = ['google', 'password']

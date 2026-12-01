@@ -55,10 +55,7 @@ beforeEach(async () => {
   jest.spyOn(authProvider, 'sendPasswordReset').mockImplementation(sendReset)
 })
 
-afterEach(() => {
-  jest.restoreAllMocks()
-  return authProvider.signOut()
-})
+afterEach(() => authProvider.signOut())
 
 it('a password account sees its status and Reset Password only', async () => {
   await renderSettings()

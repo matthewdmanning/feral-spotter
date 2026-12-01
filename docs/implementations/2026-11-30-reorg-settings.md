@@ -134,3 +134,19 @@
 **Change:** `singleRow` `SegmentedControl` supports horizontal scrolling when enlarged labels exceed the row width and brings the saved choice into view after layout.
 
 **Tests:** `SegmentedControl.reflow.test.tsx` verifies large-font layout and saved-choice scrolling.
+
+## 2026-12-01 — refactor (settings test controls)
+
+**Purpose:** audit of how Settings tests drive user actions. Several stubbed app modules instead of using the libraries' test resources, so they could not catch client bugs.
+**Change:**
+
+- Hub: `renderRouter` (`expo-router/testing-library`) with the app's own route modules replaces the mocked `router.push` plus a file-exists check. Each row lands on its page; Privacy and Data opens the Data Usage Agreement.
+- Delete My Data: MSW answers `deleteUserData` (was a mocked `deleteUserDataOnServer`); the real PostHog SDK replaces the mocked `posthogClient`. Assertions read SDK state: opted out at request time, new distinct id after success.
+- Provider switch: MSW answers `unlinkProvider` (was a mocked `unlinkProviderOnServer`). Refusal mapping is now under test; the `no-fallback` case asserts its own message.
+- Communications: the blanket `console.error` silencer now fails on any error source other than the two handled failures.
+- New: Usage Analytics both ways; Theme; Haptic Feedback; policy links hidden until published and each opening its own URL (`policyLinks.test.tsx`).
+- Dropped per-file `jest.restoreAllMocks` (config sets `restoreMocks`).
+
+**Finding (not changed):** after a successful or lost unlink, `useProviderSwitch` refreshes the account again after `unlinkProviderOnServer` already did.
+
+**Verification:** `npm run typecheck`; eslint; `npx jest` (169 suites, 833 tests). Mutation checks failed the new tests as expected: a hub path typo, no PostHog stop before the request, a dropped `no-fallback` refusal, swapped policy URLs.

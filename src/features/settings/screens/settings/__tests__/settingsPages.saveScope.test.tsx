@@ -1,4 +1,8 @@
 import { render, screen, userEvent } from '@testing-library/react-native'
+import * as Haptics from 'expo-haptics'
+import { UnistylesRuntime } from 'react-native-unistyles'
+import { getThemeMode, resolveSystemTheme } from '@/src/shared/config/unistyles'
+import { getHapticsEnabled } from '@/src/shared/lib/haptics'
 import AccountScreen from '@/src/features/settings/screens/settings/AccountScreen'
 import PreferencesScreen from '@/src/features/settings/screens/settings/PreferencesScreen'
 import PrivacyScreen from '@/src/features/settings/screens/settings/PrivacyScreen'
@@ -109,17 +113,69 @@ it('hides capture priority when the experimental camera flag is off', async () =
   expect(screen.queryByText('Capture Priority')).toBeNull()
 })
 
-it('turning Usage Analytics off applies at once and queues the record', async () => {
+it('Usage Analytics applies each change at once and queues its record', async () => {
   useConsentStore.getState().bindChoicesTo('owner')
   useConsentStore.setState({ analyticsAccepted: true, pendingRecords: [] })
   await render(<PrivacyScreen />, { wrapper: queryWrapper().wrapper })
+  const toggle = () =>
+    userEvent.press(screen.getByRole('switch', { name: 'Usage Analytics' }))
 
-  await userEvent.press(screen.getByRole('switch', { name: 'Usage Analytics' }))
-
-  const { analyticsAccepted, pendingRecords } = useConsentStore.getState()
-  expect(analyticsAccepted).toBe(false)
-  expect(pendingRecords.at(-1)).toMatchObject({
+  await toggle()
+  expect(useConsentStore.getState().analyticsAccepted).toBe(false)
+  expect(useConsentStore.getState().pendingRecords.at(-1)).toMatchObject({
     kind: 'analytics',
     granted: false,
   })
+
+  // The first-run choice is reversible here, both ways.
+  await toggle()
+  expect(useConsentStore.getState().analyticsAccepted).toBe(true)
+  expect(useConsentStore.getState().pendingRecords.at(-1)).toMatchObject({
+    kind: 'analytics',
+    granted: true,
+  })
+})
+
+it('each Theme choice is saved and applied at once', async () => {
+  // Unistyles' mock runtime ignores setTheme; watch what the app asks for.
+  const applied = jest.spyOn(UnistylesRuntime, 'setTheme')
+  const user = userEvent.setup()
+  await render(<PreferencesScreen />, { wrapper: queryWrapper().wrapper })
+
+  for (const [label, mode] of [
+    ['Dark', 'dark'],
+    ['Light', 'light'],
+    ['System', 'system'],
+  ] as const) {
+    await user.press(screen.getByRole('button', { name: label }))
+    expect(getThemeMode()).toBe(mode)
+    expect(applied).toHaveBeenLastCalledWith(
+      mode === 'system' ? resolveSystemTheme() : mode,
+    )
+  }
+})
+
+it('Haptic Feedback is saved at once, and off gives no feedback', async () => {
+  const selection = jest.spyOn(Haptics, 'selectionAsync')
+  const user = userEvent.setup()
+  await render(<PreferencesScreen />, { wrapper: queryWrapper().wrapper })
+  const haptics = () =>
+    user.press(screen.getByRole('switch', { name: 'Haptic Feedback' }))
+
+  await haptics()
+  expect(getHapticsEnabled()).toBe(false)
+  expect(selection).not.toHaveBeenCalled()
+
+  await haptics()
+  expect(getHapticsEnabled()).toBe(true)
+  expect(selection).toHaveBeenCalledTimes(1)
+})
+
+it('shows no Privacy Policy or Data Policy link before they are published', async () => {
+  await render(<PrivacyScreen />, { wrapper: queryWrapper().wrapper })
+  expect(
+    screen.getByRole('link', { name: 'Data Usage Agreement' }),
+  ).toBeOnTheScreen()
+  expect(screen.queryByRole('link', { name: 'Privacy Policy' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Data Policy' })).toBeNull()
 })

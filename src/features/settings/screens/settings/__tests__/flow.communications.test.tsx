@@ -89,11 +89,22 @@ beforeEach(() => {
   })
   useConsentStore.getState().bindChoicesTo('observer')
   jest.spyOn(authProvider, 'getToken').mockResolvedValue('id-token')
+  // Handled failures are logged on purpose; any other error fails the test.
   jest.spyOn(console, 'error').mockImplementation(() => {})
 })
 
+/** Sources the flow logs when a sync or an email change fails, as designed. */
+const EXPECTED_ERRORS = [
+  '[email] subscription sync failed:',
+  '[settings] change email failed:',
+]
+
 afterEach(() => {
   flags.emailUpdates = originalEmailUpdates
+  const sources = jest
+    .mocked(console.error)
+    .mock.calls.map(([source]) => source)
+  expect(sources.filter((s) => !EXPECTED_ERRORS.includes(s))).toEqual([])
 })
 
 it('subscribes an account without an address once a valid one is verified, then unsubscribes', async () => {
