@@ -172,3 +172,12 @@
 **Tests:** `flow.settingsBack.test.tsx` (real tab layout, Android Back): Sightings → hub → Account → Back → Back lands on Sightings; location picker gear → hub → Back lands on the picker. Both failed before the fix.
 
 **Verification:** `npm run typecheck`; eslint; `npx jest` (170 suites, 836 tests). Unverified: device pass; iOS, where the hub has no Back control.
+
+## 2026-12-01 — refactor (remove the Settings gear)
+
+**Purpose:** owner decision: the gear on the location picker header added complexity and visual noise without a real need.
+**Change:** `src/app/submission/_layout.tsx` drops its `headerRight` gear and the per-step overrides that hid it; `navigationCopy.openSettings` removed. "Configure shared fields in Settings" on Submission Details is now the only way into Settings from a Sighting in progress.
+
+**Tests:** `flow.settingsBack.test.tsx` now opens Settings from that link instead of the gear; Back still returns to the Sighting.
+
+**Verification:** `npm run typecheck`; eslint; `npx jest` (170 suites, 836 tests). Unverified: device pass.

@@ -47,7 +47,6 @@ export const navigationCopy = {
   catObservations: 'Cat Observations',
   locateCat: 'Locate Cat',
   pickLocation: 'Pick Location',
-  openSettings: 'Open settings',
   openSystemSettings: 'Open Settings',
   preparingSighting: 'Preparing Your Sighting',
   goHome: 'Go Home',

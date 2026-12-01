@@ -9,18 +9,19 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
 
 /**
  * Flow: Back from the Settings hub returns to the previous screen
- * A user opens Settings from another tab, or from the gear on the Sighting
- * location picker, may visit a Settings page, then presses Android Back on
+ * A user opens Settings from another tab, or from "Configure shared fields in
+ * Settings" on Submission Details, may visit a Settings page, then presses
+ * Android Back on
  * the hub. They must land where they came from, never on a Settings page
  * and never on an unrelated Home tab. Why it matters: the tab navigator's
  * default sends Back to Home, so a user who came from Sightings or a
  * Sighting in progress loses their place.
  *
  * States:
- * - Sightings tab, or the location picker.
+ * - Sightings tab, or Submission Details.
  * - Settings hub: the three page rows.
  * - Account page: over the hub.
- * Events: switch tabs, tap the gear, tap a page row, Android Back.
+ * Events: switch tabs, tap the Settings link, tap a page row, Android Back.
  */
 
 // The gate has its own model test; here the tabs are simply open.
@@ -59,14 +60,14 @@ const routes = {
   '(home-tabs)/feral-reports': () => <Text>Sightings list</Text>,
   '(home-tabs)/settings': SettingsTab,
   'settings/account': AccountRoute,
-  // The location picker's header gear opens Settings the same way.
+  // Submission Details' sharing card opens Settings the same way
+  // (SubmissionOrganizations).
   'submission/index': () => (
     <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Open settings"
-      onPress={() => router.push('/settings')}
+      accessibilityRole="link"
+      onPress={() => router.push('/(home-tabs)/settings')}
     >
-      <Text>Location picker</Text>
+      <Text>Configure shared fields in Settings</Text>
     </Pressable>
   ),
 }
@@ -87,10 +88,12 @@ it('from another tab, Back skips the visited page and returns to that tab', asyn
   expect(screen).toHavePathname('/feral-reports')
 })
 
-it('from the location picker gear, Back returns to the picker', async () => {
+it('from Submission Details, Back returns to the Sighting', async () => {
   await render('/feral-reports')
   await act(async () => router.push('/submission'))
-  await userEvent.press(screen.getByRole('button', { name: 'Open settings' }))
+  await userEvent.press(
+    screen.getByRole('link', { name: 'Configure shared fields in Settings' }),
+  )
   expect(screen).toHavePathname('/settings')
 
   await pressBack()
