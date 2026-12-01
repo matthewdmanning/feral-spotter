@@ -141,6 +141,8 @@ derives_from: []
 - Each row has a leading icon in the accent color, a label and a trailing caret. The whole row is one target.
 - Row order: Account, Privacy and Data, Preferences.
 - A row opens its page. The page has a header with its title and Back.
+- Back from a page returns to the hub.
+- Back from the hub returns to the screen before Settings, never to a Settings page.
 - Each page has the same background and glass cards as the hub.
 - Account page, in order: Sign-In, Communications, Organizations (when organizations are offered), Account.
 - Privacy and Data page, in order: Policies, Analytics, sharing cards (when organizations are offered), Your Data.
@@ -157,6 +159,7 @@ derives_from: []
 - The user must be able to reverse the analytics choice in one place, at any time, as with email updates.
 - A link to an unpublished policy would lead nowhere, so it is hidden.
 - A rare destructive action stays away from everyday settings.
+- Leaving Settings returns the user to where they were, such as a Sighting in progress.
 ```
 
 ### `decision-records/user-data-export.md`

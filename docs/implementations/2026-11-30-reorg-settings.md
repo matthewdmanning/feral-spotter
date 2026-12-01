@@ -163,3 +163,12 @@
 **Tests:** `unlinkProvider.test.ts` adds two cases that failed before the fix (re-read fails after success; re-read fails after a lost answer). `flow.providerSwitch.test.tsx` asserts one re-read per switch again.
 
 **Verification:** `npm run typecheck`; eslint; `npx jest` (169 suites, 835 tests).
+
+## 2026-12-01 — fix (Back from the Settings hub)
+
+**Purpose:** owner rule: Back from the hub returns to the previous screen, unless that screen was a Settings page.
+**Change:** `(home-tabs)/_layout.tsx` sets `backBehavior="history"` on `NativeTabs` (default `initialRoute` sent Android Back to Home). Settings pages sit on the root stack, outside tab history, so they are skipped. Side effect: Back on any tab returns to the previously visited tab.
+
+**Tests:** `flow.settingsBack.test.tsx` (real tab layout, Android Back): Sightings → hub → Account → Back → Back lands on Sightings; location picker gear → hub → Back lands on the picker. Both failed before the fix.
+
+**Verification:** `npm run typecheck`; eslint; `npx jest` (170 suites, 836 tests). Unverified: device pass; iOS, where the hub has no Back control.
