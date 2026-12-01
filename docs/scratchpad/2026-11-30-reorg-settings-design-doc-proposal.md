@@ -1,90 +1,121 @@
 # Proposal: design-doc updates for reorg-settings
 
-Draft only. Nothing in `docs/agents/ui-ux/` is changed until the user confirms.
-Each section: file → exact old text → proposed new text. Frontmatter `last_reviewed` becomes the confirm date.
+Draft. Nothing in `docs/agents/ui-ux/` changes until the user confirms.
+Every block below is literal doc text in the template's format (`reference/design-decision-template.md`).
+On confirm, `last_reviewed` becomes the confirm date. `governs` and other frontmatter not shown stay as they are.
 
-Code state this matches: branch `reorg-settings`.
+## Edits to existing docs
 
-## 1. `current-state/email-opt-in.md`
+### `current-state/email-opt-in.md`
 
-**Frontmatter `governs`:** replace `src/features/settings/screens/settings/index.tsx` → `src/features/settings/screens/settings/AccountScreen.tsx`.
+Frontmatter `governs`: `src/features/settings/screens/settings/index.tsx` becomes `src/features/settings/screens/settings/AccountScreen.tsx`.
 
-**Context:**
+Replace the Context section with:
 
-- Old: `Settings has a "Communications" card. It shows the account address, or an email field when the account has none.`
-- New: `Settings → Account page / `AccountScreen`has a "Communications" card. It shows the account address, or an email field when the account has none.`
+```markdown
+## Context
 
-**Specifications:** no change. "Turn it off in Settings" stays true (Settings → Account).
+- First-run chain: sign-in or register, then `email-opt-in`, then `analytics-consent`.
+- Account page / `AccountScreen`: a "Communications" card. It shows the account address, or an email field when the account has none.
+```
 
-## 2. `current-state/camera-capture-priority.md`
+Design Specifications and Reason: unchanged.
 
-**Frontmatter `governs`:** replace `src/features/settings/screens/settings/index.tsx` → `src/features/settings/screens/settings/PreferencesScreen.tsx`.
+### `current-state/camera-capture-priority.md`
 
-**Context:**
+Frontmatter `governs`: `src/features/settings/screens/settings/index.tsx` becomes `src/features/settings/screens/settings/PreferencesScreen.tsx`.
 
-- Old: `Settings offers experimental controls for native camera capture.`
-- New: `Settings → Preferences page / `PreferencesScreen`, Photos card, offers experimental controls for native camera capture.`
+Replace the Context section with:
 
-## 3. `decision-records/account-deletion.md`
+```markdown
+## Context
 
-**Frontmatter `governs`:** replace `.../settings/index.tsx` → `.../settings/AccountScreen.tsx`.
+- Preferences page / `PreferencesScreen`: the "Photos" card offers experimental controls for native camera capture.
+- Capture Priority (`CapturePriority`) expresses the same speed-versus-quality choice as iOS.
+```
 
-**Context:**
+Design Specifications and Reason: unchanged.
 
-- Old: `Settings screen / `SettingsScreen`: an "Account" card with a "Delete Account" button.`
-- New: `Settings → Account page / `AccountScreen`: an "Account" card with a "Delete My Account" button.`
+### `decision-records/account-deletion.md`
 
-**Specifications:**
+Frontmatter `governs`: `src/features/settings/screens/settings/index.tsx` becomes `src/features/settings/screens/settings/AccountScreen.tsx`.
 
-- Old: `The Account card is the last card in Settings. Its only action is "Delete Account", in the danger style.`
-- New: `The Account card is the last card on the Account page. Its only action is "Delete My Account", in the danger style.`
-- Old: `The password step's action names what it deletes: "Delete Account", or "Delete Sightings and Account" when the box was checked.`
-- New: `The password step's action names what it deletes: "Delete My Account", or "Delete Sightings and Account" when the box was checked.`
+Replace the Context section with:
 
-**Open question:** the card heading "Account" repeats the page title "Account". Options: keep; or rename the heading (e.g. "Delete Account" is now redundant with the button).
+```markdown
+## Context
 
-## 4. `decision-records/user-data-deletion.md`
+- Account page / `AccountScreen`: an "Account" card with a "Delete My Account" button.
+- Deletion guard / `AccountDeletionDialogs`: the warning, the Sightings warning and the password confirmation.
+```
 
-**Frontmatter `governs`:** replace `.../settings/index.tsx` → `.../settings/PrivacyScreen.tsx`.
+In Design Specifications, replace the first and the eleventh bullet with:
 
-**Context:**
+```markdown
+- The Account card is the last card on the Account page. Its only action is "Delete My Account", in the danger style.
+```
 
-- Old: `Settings screen / `SettingsScreen`: a "Your Data" card with a "Delete My Data" button, just above the Account card.`
-- New: `Settings → Privacy and Data page / `PrivacyScreen`: a "Your Data" card with "Download My Data" and "Delete My Data" buttons.`
+```markdown
+- The password step's action names what it deletes: "Delete My Account", or "Delete Sightings and Account" when the box was checked.
+```
 
-**Specifications:**
+Reason: unchanged.
 
-- Old: `The Your Data card sits just above the Account card. Its only action is "Delete My Data", in the danger style.`
-- New: `The Your Data card is the last card on the Privacy and Data page. "Delete My Data", in the danger style, is its last action; "Download My Data" sits above it.`
-- Old: `The card shows only when the Delete My Data service is configured and the user is signed in.`
-- New: `"Delete My Data" shows only when its service is configured and the user is signed in. The card shows when either of its actions does.`
+### `decision-records/user-data-deletion.md`
 
-**Reason:** unchanged.
+Frontmatter `governs`: `src/features/settings/screens/settings/index.tsx` becomes `src/features/settings/screens/settings/PrivacyScreen.tsx`.
 
-## 5. `decision-records/sign-in-method.md`
+Replace the Context section with:
 
-**Frontmatter `governs`:** replace `.../settings/index.tsx` → `.../settings/AccountScreen.tsx`.
+```markdown
+## Context
 
-**Context:**
+- Privacy and Data page / `PrivacyScreen`: a "Your Data" card with "Download My Data" and "Delete My Data" buttons.
+- Deletion guard / `UserDataDeletionDialogs`: the warning and the identity step. The identity step is shared with account deletion (`DeletionIdentityStep`).
+```
 
-- Old: `Settings / `SettingsScreen`: a "Sign-In" card shows how the account signs in and the one matching action.`
-- New: `Settings → Account page / `AccountScreen`: a "Sign-In" card shows how the account signs in and the one matching action.`
+In Design Specifications, replace the first two bullets with:
 
-**Specifications:**
+```markdown
+- The Your Data card is the last card on the Privacy and Data page. "Delete My Data", in the danger style, is its last action.
+- "Delete My Data" shows only when the Delete My Data service is configured and the user is signed in.
+```
 
-- Old: `The "Sign-In" card sits directly above the Your Data card. It shows only when signed in.`
-- New: `The "Sign-In" card is the first card on the Account page. It shows only when signed in.`
-- Old: `... only while the Delete Account card is shown.`
-- New: `... only while the Account card (Delete My Account) is shown.`
-- Step 9 copy `Finish the switch from Settings.` stays true.
+Reason: unchanged.
 
-## 6. New: `current-state/settings-structure.md`
+### `decision-records/sign-in-method.md`
+
+Frontmatter `governs`: `src/features/settings/screens/settings/index.tsx` becomes `src/features/settings/screens/settings/AccountScreen.tsx`.
+
+In Context, replace the first bullet with:
+
+```markdown
+- Account page / `AccountScreen`: a "Sign-In" card shows how the account signs in and the one matching action.
+```
+
+Under "The card", replace the first bullet with:
+
+```markdown
+- The "Sign-In" card is the first card on the Account page. It shows only when signed in.
+```
+
+Under "The card", in the provider-account bullet, replace the "When it is not" sub-bullet with:
+
+```markdown
+- When it is not: no action, and the hint "To disconnect <Provider>, delete your account." only while the Account card is shown.
+```
+
+Reason: unchanged.
+
+## New docs
+
+### `current-state/settings-structure.md`
 
 ```markdown
 ---
 topic: settings-structure
 status: active
-last_reviewed: <confirm date>
+last_reviewed: YYYY-MM-DD
 governs:
   - src/features/settings/screens/settings/index.tsx
   - src/features/settings/screens/settings/SettingsPage.tsx
@@ -99,38 +130,42 @@ derives_from: []
 
 ## Context
 
-- Settings tab / `SettingsScreen`: the hub.
-- Settings pages: Account / `AccountScreen`, Privacy and Data / `PrivacyScreen`, Preferences / `PreferencesScreen`.
+- Settings tab / `SettingsScreen`: the hub. One row per Settings page.
+- Settings pages: Account page / `AccountScreen`, Privacy and Data page / `PrivacyScreen`, Preferences page / `PreferencesScreen`.
+- Page frame / `SettingsPage`: the title, background and scrolling shared by the hub and each page.
+- "Policies" card and "Analytics" card: on the Privacy and Data page.
 
 ## Design Specifications
 
-- The Settings tab shows the screen title, one card of three page rows, then a card with the app name and version.
-- Each row: leading icon in the accent color, label, trailing caret. The whole row is one target. Order: Account, Privacy and Data, Preferences.
-- A row opens its page over the tabs, with the shared stack header (page title, Back).
-- Every page uses the same ambient background and glass cards as the hub.
-- Account, in order: Sign-In, Communications, Organizations (when on), Account.
-- Privacy and Data, in order: Policies, Analytics, sharing cards (when Organizations is on), Your Data.
-- Preferences, in order: Look and Feel, Photos.
+- The hub shows its title, one card of three page rows, then the app name and version.
+- Each row has a leading icon in the accent color, a label and a trailing caret. The whole row is one target.
+- Row order: Account, Privacy and Data, Preferences.
+- A row opens its page. The page has a header with its title and Back.
+- Each page has the same background and glass cards as the hub.
+- Account page, in order: Sign-In, Communications, Organizations (when organizations are offered), Account.
+- Privacy and Data page, in order: Policies, Analytics, sharing cards (when organizations are offered), Your Data.
+- Preferences page, in order: Look and Feel, Photos.
 - A destructive card is the last card on its page.
-- Policies card: "Data Usage Agreement" link always; "Privacy Policy" and "Data Policy" links only once the policies are published. A published policy opens in the browser.
-- Analytics card: one "Usage Analytics" switch. It reflects the account's analytics choice; a change applies at once.
-- Every setting applies at once. No page has Save or Discard.
+- The Policies card always links to the Data Usage Agreement. It links to the Privacy Policy and the Data Policy only once each is published. A published policy opens in the browser.
+- The Analytics card has one "Usage Analytics" switch. It shows the account's analytics choice.
+- Every setting applies at once. No page has Save or Discard buttons.
 
 ## Reason
 
-- One long list mixed everyday preferences with rare account and destructive actions. Grouping by task keeps each page short.
-- Who the user is (sign-in, email, organizations) sits apart from what happens to their data (policies, analytics, sharing, download, deletion) and how the app behaves on this device.
-- The analytics choice made in first run must be reversible in one place, like email updates.
-- Unpublished policies show no link, so no link leads nowhere.
+- Grouping by task keeps each page short. Everyday preferences no longer sit beside rare account and destructive actions.
+- Who the user is, what happens to their data, and how the app behaves are three separate questions; each has its own page.
+- The user must be able to reverse the analytics choice in one place, at any time, as with email updates.
+- A link to an unpublished policy would lead nowhere, so it is hidden.
+- A rare destructive action stays away from everyday settings.
 ```
 
-## 7. New: `decision-records/user-data-export.md`
+### `decision-records/user-data-export.md`
 
 ```markdown
 ---
 topic: user-data-export
 status: active
-last_reviewed: <confirm date>
+last_reviewed: YYYY-MM-DD
 governs:
   - src/features/settings/screens/settings/PrivacyScreen.tsx
   - src/features/settings/hooks/useUserDataExport.ts
@@ -143,28 +178,36 @@ derives_from: []
 
 ## Context
 
-- Settings → Privacy and Data page / `PrivacyScreen`: "Download My Data" in the "Your Data" card.
+- Privacy and Data page / `PrivacyScreen`: "Download My Data" button in the "Your Data" card.
+- Data copy / `exportUserData`: one readable file of what the service holds about the user.
 
 ## Design Specifications
 
-- "Download My Data", secondary style, sits above "Delete My Data". It shows only when its service is configured and the user is signed in.
-- A press opens the system folder picker. Cancelling it does nothing.
+- "Download My Data", in the secondary style, sits above "Delete My Data".
+- It shows only when the Download My Data service is configured and the user is signed in.
+- Pressing it opens the system folder picker. Cancel saves nothing and shows nothing.
 - While the copy is prepared, the button shows a busy state.
-- The copy is one JSON file named for the local date. An earlier copy in the folder is never overwritten; a later one gets a number.
+- The copy is one file whose name carries the date. It never replaces an earlier copy in the folder; a later copy gets a number.
 - The copy holds the account profile, consent choices and their history, each Sighting's details, and organization memberships, sharing permissions, comments and reactions.
-- Photos are listed by name, type and size; the images are not included.
-- Success shows "Data downloaded", naming the file and saying photos are listed, not included.
+- The copy lists each photo by name, type and size. It does not include the images.
+- The download asks for no password or provider sign-in.
+- Success shows "Data downloaded". The message names the file and says photos are listed, not included.
 - Failure saves nothing and shows "Could not download data".
-- No re-authentication: the copy only shows the user what they can already see.
 
 ## Reason
 
-- The user can see what the service holds about them, in one readable file.
-- Leaving photos out keeps the download small; the user already has them on the device or can see them in the app.
-- A failed or cancelled download leaves no partial file.
+- The user must be able to see what the service holds about them, in one readable file.
+- The copy shows only what the user can already see, so it needs no identity step.
+- The user already has the photos; leaving them out keeps the download small.
+- A cancelled or failed download leaves no partial file, so the folder never holds a copy the user cannot trust.
+- Saving beside an earlier copy, never over it, keeps every copy the user made.
 ```
 
 ## Not proposed
 
 - `analytics-consent` first-run screen: unchanged.
-- No change to deletion warnings or copy beyond the button label.
+- Deletion warnings and copy: unchanged, except the button label.
+
+## Open decisions
+
+- Account page: the danger card heading "Account" repeats the page title. Keep it, or rename it.
