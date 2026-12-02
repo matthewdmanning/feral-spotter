@@ -1,8 +1,7 @@
 # Branch review: device permission history and sharing decisions
 
 Reviewed 2026-12-02 on `ccr-84637ae6-rod45i` at `d3c0295`, against base `70cb112`.
-Basis: source and published type definitions. No tests, typecheck or device run
-(`node_modules` absent).
+Basis: source and published type definitions. Fixes verified after install.
 
 ## Scope
 
@@ -23,28 +22,40 @@ Each item was checked against published type definitions
 
 ### P2
 
-1. **Local data survives erasure (confirmed).** Nothing in the Delete My Data
-   path touches the consent store. `devicePermissionStatuses`,
-   `permissionInstallationIds` and unsent `devicePermissionRecords` stay on the
-   device, keyed by the erased uid. Only a 410 response clears the queue
-   (`accountConsent.ts:154`). `PRIVACY.md` promises server-side removal only.
-2. **Domain docs are stale (confirmed; fixed).** `docs/agents/domain.md:115`
-   defined Consent record as disclosure, analytics or email only. ADR-0009 was
-   unchanged. Fixed: a Device permission observation term in `domain.md` and a
-   2026-12-02 amendment in ADR-0009.
-3. **Decline is not validated (confirmed).** A grant calls `readOrganization`
-   (`api.ts:93`). A decline checks only `validId`, so any well-formed ID is
-   accepted and counts toward the 20,000 mutation cap.
+1. **Local data survives erasure (withdrawn: finding was wrong).** Account
+   deletion calls `wipeDeviceData` (`accountDeletion.ts`), which resets
+   `useConsentStore` to its initial state and clears AsyncStorage. That covers
+   `devicePermissionStatuses`, `permissionInstallationIds` and
+   `devicePermissionRecords`. Delete My Data keeps the account, so keeping its
+   history is correct. Added `wipeDeviceData.test.ts` to pin the behavior.
+2. **Domain docs are stale (fixed).** ADR-0009 now has a 2026-12-02 amendment
+   for device permission observations. The owner asked for no `domain.md` edit,
+   so the glossary is unchanged and its Consent record entry stays as written.
+3. **Decline is not validated (fixed).** A decline now calls `readOrganization`
+   as a grant does, so an unknown organization answers 404 and writes no
+   receipt. The directory version is not checked: the decision records the
+   version the user saw. The emulator test covers the 404.
 
 ### P3
 
-4. **Camera screens bypass the gate (confirmed).** `LegacyCameraScreen` and
-   `NativeCameraScreen` record permissions themselves. Recorded values are
-   `authorized` or `denied`, so `restricted` and `not-determined` are lost on
-   that path. `LegacyCameraScreen` has a redundant `const granted = response`.
-5. **Status regex can drift (risk only).** The server regex covers every value
-   the libraries emit today. A new library value would be answered 400 and
-   dropped by the client. Share one status list to prevent this.
+4. **Camera screens bypass the gate (fixed).** `recordCameraRequest` is now the
+   one writer for the gate and both screens. The redundant variable is gone.
+   A completed request is granted or denied, so no other status applies there.
+5. **Status regex can drift (fixed).** The regex is replaced by word lists in
+   `consentRecords.ts` and `permissionHistory.ts`. Adapters build statuses with
+   `permissionStatus()`, so a new library value fails typecheck. A test compares
+   the two lists and the grammar.
+
+### Found while fixing
+
+6. **A branch test failed (fixed).** `organizationSubmission.test.tsx` expected
+   an empty outbox after "Don't share this sighting". The branch now queues a
+   decline there, so the test expects it.
+7. **Lint errors on the branch (fixed).** `permissionHistory.ts` imported the
+   adapters that import it back (`import/no-cycle`), and `auth` imported
+   `permissions` against the layering rule. `observeDevicePermissions` moved to
+   its own file, and its foreground effect moved to `DevicePermissionRuntime`
+   in `features/permissions`, mounted in `AppProviders`.
 
 ### Resolved, no action
 
@@ -59,13 +70,14 @@ Each item was checked against published type definitions
 - **Duplicate kind lists:** `ConsentKind` is already duplicated between client
   and `functions/`. The new lists follow that precedent.
 
-## Not verified
+## Verification
 
-Typecheck, Jest, emulator tests and a device run (`node_modules` absent).
+Passed: `npm run typecheck`, `functions` typecheck, app and functions Jest.
+Not run: Firestore emulator tests, lint over the whole repo, and a device run.
 
 ## Follow-up
 
-Fix items 1-4 first.
+None open.
 
 ## Sources
 

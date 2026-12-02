@@ -128,3 +128,18 @@ unavailable. An OS prompt before sign-in has no account owner. The first
 signed-in observation establishes the baseline. The recorded version
 identifies the Feral Spotter disclosure. System prompt wording is controlled
 by the OS.
+
+## 2026-12-02 — review fixes
+
+**Purpose** Close the branch review's findings on device permission history.
+
+**Change** The status grammar is one pair of word lists in
+`consentRecords.ts` and `permissionHistory.ts`, built with
+`permissionStatus()` and compared by a test, so a new library value fails
+typecheck instead of being refused and dropped. `recordCameraRequest` is the
+one writer for the camera gate and both camera screens. The observation read
+moved to `observeDevicePermissions.ts`, and its foreground effect to
+`DevicePermissionRuntime`, which removes an import cycle and an `auth` to
+`permissions` import. Account deletion already resets the consent store;
+`wipeDeviceData.test.ts` now pins that for the device permission history.
+ADR-0009 has an amendment.

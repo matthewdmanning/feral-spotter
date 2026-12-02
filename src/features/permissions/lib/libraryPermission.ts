@@ -4,7 +4,11 @@
  * useLibraryPhotoPicker's check-then-request flow (#358).
  */
 import * as ImagePicker from 'expo-image-picker'
-import { permissionOwner, recordPermission } from './permissionHistory'
+import {
+  permissionOwner,
+  permissionStatus,
+  recordPermission,
+} from './permissionHistory'
 import type { PermissionGate } from '@/src/features/permissions/lib/types'
 
 // Yes means yes, not merely absence of no (#249, extending the camera/location
@@ -32,7 +36,11 @@ function observe(
   recordPermission(
     uid,
     'device_photo_library',
-    `${response.status}:${response.accessPrivileges ?? 'unknown'}:${response.canAskAgain ? 'askable' : 'blocked'}`,
+    permissionStatus(
+      response.status,
+      response.accessPrivileges ?? 'unknown',
+      response.canAskAgain ? 'askable' : 'blocked',
+    ),
     response.granted ?? usable,
     source,
   )

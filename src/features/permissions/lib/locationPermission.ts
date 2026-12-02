@@ -11,7 +11,11 @@
  */
 import * as Location from 'expo-location'
 import { Platform } from 'react-native'
-import { permissionOwner, recordPermission } from './permissionHistory'
+import {
+  permissionOwner,
+  permissionStatus,
+  recordPermission,
+} from './permissionHistory'
 import type { PermissionGate } from '@/src/features/permissions/lib/types'
 
 // expo-location's `granted` alone isn't enough on Android: choosing
@@ -40,7 +44,12 @@ function observe(
   recordPermission(
     uid,
     'device_location',
-    `${response.status}:${response.android?.accuracy ?? response.ios?.accuracy ?? 'unknown'}:${response.ios?.scope ?? 'unknown-scope'}:${response.canAskAgain ? 'askable' : 'blocked'}`,
+    permissionStatus(
+      response.status,
+      response.android?.accuracy ?? response.ios?.accuracy ?? 'unknown',
+      response.ios?.scope ?? 'unknown-scope',
+      response.canAskAgain ? 'askable' : 'blocked',
+    ),
     response.granted ?? usable,
     source,
   )

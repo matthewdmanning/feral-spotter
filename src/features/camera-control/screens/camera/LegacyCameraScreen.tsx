@@ -1,6 +1,6 @@
 import {
   permissionOwner,
-  recordPermission,
+  recordCameraRequest,
 } from '@/src/features/permissions/lib/permissionHistory'
 import { cameraCopy, commonCopy } from '@/src/shared/config/text'
 import {
@@ -38,16 +38,9 @@ export function LegacyCameraScreen() {
     useCameraPermission()
   const requestCameraAccess = useCallback(async () => {
     const uid = permissionOwner()
-    const response = await requestPermission()
-    const granted = response
-    recordPermission(
-      uid,
-      'device_camera',
-      granted ? 'authorized' : 'denied',
-      granted,
-      'request',
-    )
-    return response
+    const granted = await requestPermission()
+    recordCameraRequest(uid, granted)
+    return granted
   }, [requestPermission])
   const {
     device,

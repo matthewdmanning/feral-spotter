@@ -7,6 +7,45 @@ import {
   type DevicePermissionKind,
 } from '@/src/shared/consent/useConsentStore'
 
+/**
+ * The status grammar the consent endpoint accepts (see
+ * functions/src/consent/consentRecords.ts, which keeps the same word lists; a test compares them).
+ * Typed words: a library value outside the lists fails typecheck here instead
+ * of being refused by the server and dropped from the queue.
+ */
+export const PERMISSION_STATUS_BASES = [
+  'authorized',
+  'granted',
+  'denied',
+  'restricted',
+  'undetermined',
+  'not-determined',
+] as const
+export const PERMISSION_STATUS_DETAILS = [
+  'fine',
+  'coarse',
+  'full',
+  'reduced',
+  'limited',
+  'all',
+  'none',
+  'unknown',
+  'unknown-scope',
+  'whenInUse',
+  'always',
+  'askable',
+  'blocked',
+] as const
+export type PermissionStatusBase = (typeof PERMISSION_STATUS_BASES)[number]
+export type PermissionStatusDetail = (typeof PERMISSION_STATUS_DETAILS)[number]
+
+export function permissionStatus(
+  base: PermissionStatusBase,
+  ...details: PermissionStatusDetail[]
+): string {
+  return [base, ...details].join(':')
+}
+
 export function permissionOwner(): string | null {
   const uid = useAuthStore.getState().user?.uid ?? null
   return hasAcceptedConsent() && useConsentStore.getState().activeUid === uid
@@ -33,20 +72,20 @@ export function recordPermission(
   })
 }
 
-/** Load platform adapters only after the account is ready. */
-export async function observeDevicePermissions(): Promise<void> {
-  await Promise.allSettled([
-    import('./cameraPermission').then(({ cameraPermission }) =>
-      cameraPermission.check(),
-    ),
-    import('./locationPermission').then(({ locationPermission }) =>
-      locationPermission.check(),
-    ),
-    import('./libraryPermission').then(({ libraryPermission }) =>
-      libraryPermission.check(),
-    ),
-    import('./gallerySavePermission').then(({ gallerySavePermission }) =>
-      gallerySavePermission.check(),
-    ),
-  ])
+/**
+ * Record the outcome of a camera permission request. The one writer for every
+ * request path (the gate and both camera screens), so each logs the same
+ * status words. The outcome of a completed request is granted or denied.
+ */
+export function recordCameraRequest(
+  uid: string | null,
+  granted: boolean,
+): void {
+  recordPermission(
+    uid,
+    'device_camera',
+    permissionStatus(granted ? 'authorized' : 'denied'),
+    granted,
+    'request',
+  )
 }
