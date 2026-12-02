@@ -6,7 +6,12 @@
  * clean call, nothing to consolidate there.
  */
 import { VisionCamera, type PermissionStatus } from 'react-native-vision-camera'
-import { permissionOwner, recordPermission } from './permissionHistory'
+import {
+  permissionOwner,
+  permissionStatus,
+  recordCameraRequest,
+  recordPermission,
+} from './permissionHistory'
 import type { PermissionGate } from '@/src/features/permissions/lib/types'
 
 // react-native-vision-camera reports a first-time "Don't allow" as
@@ -24,7 +29,12 @@ export const cameraPermission: PermissionGate = {
   async check() {
     const status = VisionCamera.cameraPermissionStatus
     const usable = isUsable(status)
-    recordPermission(permissionOwner(), 'device_camera', status, usable)
+    recordPermission(
+      permissionOwner(),
+      'device_camera',
+      permissionStatus(status),
+      usable,
+    )
     return usable
   },
   async request() {
@@ -34,13 +44,7 @@ export const cameraPermission: PermissionGate = {
     // signal is the boolean requestCameraPermission() itself resolves with.
     const uid = permissionOwner()
     const granted = await VisionCamera.requestCameraPermission()
-    recordPermission(
-      uid,
-      'device_camera',
-      granted ? 'authorized' : 'denied',
-      granted,
-      'request',
-    )
+    recordCameraRequest(uid, granted)
     return granted
   },
 }

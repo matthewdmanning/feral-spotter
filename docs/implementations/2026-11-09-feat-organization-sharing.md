@@ -97,3 +97,9 @@ changes that were never confirmed remain draft edits. Existing receipts
 contain only a timestamp, so prior decisions cannot be reconstructed.
 Account erasure removes the history through the existing organization
 cleanup.
+
+## 2026-12-02 — decline check
+
+**Change** A decline now reads the organization as a grant does, so an unknown
+or inactive organization answers 404 and writes no receipt. The decision keeps
+the catalog version the user saw. The queued client drops a refused decline.

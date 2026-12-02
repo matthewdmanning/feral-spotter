@@ -116,10 +116,6 @@ _Avoid_: onboarding (Consent is the gate, not the explanation).
 Server proof of one consent choice (disclosure, analytics or email updates), kept per account in Firestore (ADR-0009). The disclosure belongs to the device; analytics and email choices belong to the account and are restored on sign-in. After erasure only a pseudonymous tombstone remains, for three years.
 _Avoid_: consent log, audit log.
 
-**Device permission observation**:
-Server record of the OS status of one device permission (camera, foreground location, photo library, gallery save) seen while signed in, kept per account under the Consent record (ADR-0009, 2026-12-02 amendment). Source: `baseline`, `change` or `request`. Evidence of what the OS reported, not of a user's consent choice: it never changes current choices. Removed on erasure and left out of the tombstone.
-_Avoid_: permission consent, permission log, Consent record (for these events).
-
 ### Sign-in and authentication
 
 **Federated Sign-In**:

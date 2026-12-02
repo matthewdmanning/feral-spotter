@@ -518,6 +518,18 @@ test('sharing decisions keep their disclosure version after revocation and retri
   expect((await call({ ...decline, disclosureVersion: 2 }, token)).status).toBe(
     400,
   )
+  expect(
+    (
+      await call(
+        {
+          ...decline,
+          organizationId: 'unknown',
+          mutationId: 'unknown-decline',
+        },
+        token,
+      )
+    ).status,
+  ).toBe(404)
   expect((await call(decline, token)).status).toBe(200)
   expect((await call(grantRequest, token)).status).toBe(200)
   expect((await call(grantRequest, token)).status).toBe(200)

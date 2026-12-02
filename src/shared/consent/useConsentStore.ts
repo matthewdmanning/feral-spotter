@@ -49,7 +49,7 @@ export const DEVICE_PERMISSION_KINDS = [
 ] as const
 
 export type DevicePermissionKind = (typeof DEVICE_PERMISSION_KINDS)[number]
-export type PermissionObservation = {
+export interface PermissionObservation {
   id: string
   installationId: string
   source: 'baseline' | 'change' | 'request'

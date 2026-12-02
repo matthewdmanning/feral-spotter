@@ -145,7 +145,12 @@ function parseMutation(
       catalogVersion.length > 128
     )
       throw new RequestError(400, 'Invalid sharing disclosure')
-    return async () => ({ type: 'decline', organizationId, catalogVersion })
+    // The organization must exist, as for a grant. The catalog version is the
+    // one the user saw, so a newer directory does not refuse the decision.
+    return async () => {
+      await readOrganization(organizationId)
+      return { type: 'decline', organizationId, catalogVersion }
+    }
   }
   if (action === 'grant') {
     const grant = validateGrant(body.grant)

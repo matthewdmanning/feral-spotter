@@ -1,6 +1,6 @@
 import {
   permissionOwner,
-  recordPermission,
+  recordCameraRequest,
 } from '@/src/features/permissions/lib/permissionHistory'
 import { reportError } from '@/src/shared/analytics/analytics'
 import { cameraCopy } from '@/src/shared/config/text'
@@ -25,14 +25,7 @@ export function NativeCameraScreen() {
   const requestCameraAccess = useCallback(async () => {
     const uid = permissionOwner()
     const response = await requestPermission()
-    const granted = response.granted
-    recordPermission(
-      uid,
-      'device_camera',
-      granted ? 'authorized' : 'denied',
-      granted,
-      'request',
-    )
+    recordCameraRequest(uid, response.granted)
     return response
   }, [requestPermission])
   const {

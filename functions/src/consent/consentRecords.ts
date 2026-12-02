@@ -18,7 +18,7 @@ export const DEVICE_PERMISSION_KINDS = [
 ] as const
 
 export type DevicePermissionKind = (typeof DEVICE_PERMISSION_KINDS)[number]
-export type PermissionObservation = {
+export interface PermissionObservation {
   id: string
   installationId: string
   source: 'baseline' | 'change' | 'request'
@@ -143,6 +143,48 @@ function text(value: unknown): string | null {
     : null
 }
 
+/**
+ * The status grammar of a device permission observation: a base word, then up
+ * to three detail words, joined by ":". The app builds it from the same word
+ * lists (src/features/permissions/lib/permissionHistory.ts); a word added in
+ * one place and not the other fails a test, not a user's record.
+ */
+export const PERMISSION_STATUS_BASES = [
+  'authorized',
+  'granted',
+  'denied',
+  'restricted',
+  'undetermined',
+  'not-determined',
+] as const
+export const PERMISSION_STATUS_DETAILS = [
+  'fine',
+  'coarse',
+  'full',
+  'reduced',
+  'limited',
+  'all',
+  'none',
+  'unknown',
+  'unknown-scope',
+  'whenInUse',
+  'always',
+  'askable',
+  'blocked',
+] as const
+
+export function isPermissionStatus(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  const [base, ...details] = value.split(':')
+  return (
+    (PERMISSION_STATUS_BASES as readonly string[]).includes(base) &&
+    details.length <= 3 &&
+    details.every((detail) =>
+      (PERMISSION_STATUS_DETAILS as readonly string[]).includes(detail),
+    )
+  )
+}
+
 function parsePermissionObservation(
   value: unknown,
 ): PermissionObservation | undefined {
@@ -157,10 +199,7 @@ function parsePermissionObservation(
     typeof installationId === 'string' &&
     /^[a-f0-9-]{36}$/.test(installationId) &&
     (source === 'baseline' || source === 'change' || source === 'request') &&
-    typeof status === 'string' &&
-    /^(authorized|granted|denied|restricted|undetermined|not-determined)(:(fine|coarse|full|reduced|limited|all|none|unknown|unknown-scope|whenInUse|always|askable|blocked)){0,3}$/.test(
-      status,
-    )
+    isPermissionStatus(status)
   )
     return { id, installationId, source, status }
 }

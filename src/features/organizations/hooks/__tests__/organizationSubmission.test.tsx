@@ -177,7 +177,17 @@ test.each(['unchanged', 'withdrawn', 'anonymous'] as const)(
               },
             },
           ]
-        : [],
+        : choice === 'withdrawn'
+          ? [
+              {
+                action: 'decline',
+                mutationId: 'test-mutation',
+                organizationId: 'rescue',
+                catalogVersion: 'v1',
+                disclosureVersion: 1,
+              },
+            ]
+          : [],
     )
     expect(await getSubmissionCache('local-history')).toMatchObject({
       status: 'Submitted',
