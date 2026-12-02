@@ -64,3 +64,29 @@ Typecheck, Jest, emulator tests and a device run (`node_modules` absent).
 ## Follow-up
 
 Fix items 1-4 first.
+
+## Sources
+
+Settings-storage research, outside sources only:
+
+- [Expo storage best practices](https://www.mintlify.com/Thereallo1026/expo-native-storage/guides/best-practices):
+  small values, namespaced keys.
+- [Android Developers Blog: prefer DataStore](https://android-developers.googleblog.com/2020/09/prefer-storing-data-with-jetpack.html):
+  SharedPreferences blocks the UI thread. DataStore is off-thread and transactional.
+- [State-sync persistence migration](https://777genius.github.io/state-sync/examples/persistence-migration):
+  schema version, chained migrations, default fallback.
+- [OpenProject local preferences wiki](https://community.openproject.org/projects/MOB/wiki/local-preferences-storage):
+  per-user and app-wide scope, keyed by user ID.
+- [Android backup guide](https://developer.android.com/identity/data/backup):
+  settings restore on a new device.
+
+Gaps: no source found on cross-device conflict resolution, Apple UserDefaults
+or iCloud key-value storage.
+
+Type definitions checked (npm packages, read locally):
+
+- `expo-location@58.0.20`, `build/Location.types.d.ts`:
+  `PermissionDetailsLocationIOS`, `PermissionDetailsLocationAndroid`.
+- `expo-image-picker@58.0.10`, `build/ImagePicker.types.d.ts`: `accessPrivileges`.
+- `react-native-vision-camera@5.2.5`,
+  `lib/specs/common-types/PermissionStatus.d.ts`: `PermissionStatus`.
