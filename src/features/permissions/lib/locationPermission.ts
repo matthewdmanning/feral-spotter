@@ -11,6 +11,7 @@
  */
 import * as Location from 'expo-location'
 import { Platform } from 'react-native'
+import { permissionOwner, recordPermission } from './permissionHistory'
 import type { PermissionGate } from '@/src/features/permissions/lib/types'
 
 // expo-location's `granted` alone isn't enough on Android: choosing
@@ -30,12 +31,35 @@ export function isUsable(
   )
 }
 
+function observe(
+  uid: string | null,
+  response: Awaited<ReturnType<typeof Location.getForegroundPermissionsAsync>>,
+  source?: 'request',
+): boolean {
+  const usable = isUsable(response)
+  recordPermission(
+    uid,
+    'device_location',
+    `${response.status}:${response.android?.accuracy ?? response.ios?.accuracy ?? 'unknown'}:${response.ios?.scope ?? 'unknown-scope'}:${response.canAskAgain ? 'askable' : 'blocked'}`,
+    response.granted ?? usable,
+    source,
+  )
+  return usable
+}
+
 export const locationPermission: PermissionGate = {
   async check() {
-    return isUsable(await Location.getForegroundPermissionsAsync())
+    const uid = permissionOwner()
+    return observe(uid, await Location.getForegroundPermissionsAsync())
   },
   async request() {
-    if (isUsable(await Location.getForegroundPermissionsAsync())) return true
-    return isUsable(await Location.requestForegroundPermissionsAsync())
+    const uid = permissionOwner()
+    if (observe(uid, await Location.getForegroundPermissionsAsync()))
+      return true
+    return observe(
+      uid,
+      await Location.requestForegroundPermissionsAsync(),
+      'request',
+    )
   },
 }

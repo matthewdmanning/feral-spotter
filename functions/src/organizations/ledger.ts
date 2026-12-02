@@ -1,7 +1,10 @@
 import type { Permission, PermissionLedger } from './domain'
 import { RequestError } from './errors'
 
+export const SHARING_DISCLOSURE_VERSION = 1
+
 export type LedgerMutation =
+  | { type: 'decline'; organizationId: string; catalogVersion: string }
   | { type: 'blockOrganization'; organizationId: string; token: string }
   | { type: 'unblockOrganization'; organizationId: string; token: string }
   | {
@@ -39,6 +42,8 @@ export function mutateLedger(
         p.organizationId === organizationId && p.submissionId === submissionId,
     )
   switch (mutation.type) {
+    case 'decline':
+      break
     case 'blockOrganization':
       if (blocked[organizationId] && blocked[organizationId] !== mutation.token)
         throw RequestError.confirmAgain(

@@ -104,3 +104,27 @@ Mutation check: removing the choice reset in `bindChoicesTo` fails the inheritan
 
 **Purpose:** Consent could follow the wrong owner or the wrong clock: legacy choices adopted by whoever signed in, a cached grant surviving a revocation elsewhere, device time ordering current choices, and a stalled request blocking the queue.
 **Change:** Server orders current choices by a revision it controls; a revocation always wins and a grant replaces one only if its device had seen it (`nextCurrentChoice`, `basedOnRevision`); POST answers the new revision. Persisted store v2 drops ownerless legacy choices and keeps the disclosure. Every session refreshes choices; analytics waits for that (`verifiedUid`, `analyticsAcceptedFor`). Requests have a 10 s deadline; failed sends and refreshes retry with backoff. Tests: `accountConsent.test.ts` (upgrade, revocation elsewhere, revision, stalled and transient failures), `consentRecords.test.ts` (`nextCurrentChoice`), emulator clock-skew case. Mutations: no server override, no deadline.
+
+## 2026-12-02 — extension
+
+**Purpose** Record the versioned device permission history visible to the app.
+
+**Change** Disclosure v3 explains the account-linked history. The client
+records camera, foreground location, photo library and gallery-save requests
+and observations. It checks on sign-in, foreground entry and ordinary
+permission checks. Events include the disclosure version, native status or
+request result, platform, app version, observation time, and a random
+installation identifier scoped to the account. The existing consent endpoint
+adds the server receipt time and appends these events without changing the
+account's current consent snapshot. Pending device observations stay scoped
+to their owner across sign-out. Account erasure removes device observations
+along with the active consent records. Device observations are excluded from
+the retained consent proof.
+
+The history starts with the first observed status. It can record a changed
+status after returning from system Settings. The OS exposes the current
+status, so transitions that occur and reverse between observations are
+unavailable. An OS prompt before sign-in has no account owner. The first
+signed-in observation establishes the baseline. The recorded version
+identifies the Feral Spotter disclosure. System prompt wording is controlled
+by the OS.

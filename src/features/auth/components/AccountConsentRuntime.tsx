@@ -6,6 +6,7 @@
  * route on restored answers. Concurrent callers share a restore attempt.
  */
 
+import { observeDevicePermissions } from '@/src/features/permissions/lib/permissionHistory'
 import { useEffect } from 'react'
 import { AppState } from 'react-native'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
@@ -33,7 +34,12 @@ export function AccountConsentRuntime() {
   const uid = useAuthStore((s) => s.user?.uid ?? null)
   const authReady = useAuthStore((s) => s.isReady)
   const consentHydrated = useConsentHydrated()
-  const pending = useConsentStore((s) => s.pendingRecords.length)
+  const pending = useConsentStore(
+    (s) =>
+      s.pendingRecords.length +
+      (uid ? (s.devicePermissionRecords[uid]?.length ?? 0) : 0),
+  )
+  const disclosureAccepted = useConsentStore((s) => s.accepted)
   const isOnline = useUIStore((s) => s.isOnline)
   const boundUid = useConsentStore((s) => s.choicesUid)
 
@@ -52,6 +58,19 @@ export function AccountConsentRuntime() {
     })
     return () => subscription.remove()
   }, [uid, boundUid, pending, isOnline])
+
+  useEffect(() => {
+    if (!uid || boundUid !== uid || !disclosureAccepted) return
+    const observe = () => {
+      if (AppState.currentState !== 'active') return
+      void observeDevicePermissions()
+    }
+    observe()
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') observe()
+    })
+    return () => subscription.remove()
+  }, [uid, boundUid, disclosureAccepted])
 
   // Another device's Delete My Data moves the account to a new analytics
   // epoch; a session here must learn it, not keep sending under an erased

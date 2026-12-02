@@ -1,3 +1,4 @@
+import { SHARING_DISCLOSURE_VERSION } from '@/src/features/organizations/lib/permissions'
 import { useEffect } from 'react'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import {
@@ -17,6 +18,7 @@ import { reconcileSharingDraft } from '@/src/features/organizations/lib/draft'
 import { useOrganizationDirectory } from '@/src/features/organizations/hooks/useOrganizationDirectory'
 import {
   useOrganizationSharingStore,
+  persistOrganizationSharing,
   EMPTY_ORGANIZATION_ACCOUNT,
 } from '@/src/features/organizations/hooks/useOrganizationSharingStore'
 import { useOrganizationsFlag } from '@/src/features/organizations/hooks/useOrganizationsFlag'
@@ -187,7 +189,26 @@ export function SubmissionOrganizations() {
               })
             }
           />
-          <TextButton onPress={() => patch({ selectedIds: [] })}>
+          <TextButton
+            onPress={() => {
+              if (!draft) return
+              const sharing = useOrganizationSharingStore.getState()
+              for (const organizationId of draft.selectedIds) {
+                sharing.enqueue(user.uid, {
+                  action: 'decline',
+                  organizationId,
+                  catalogVersion: draft.catalogVersion,
+                  disclosureVersion: SHARING_DISCLOSURE_VERSION,
+                })
+              }
+              patch({ selectedIds: [] })
+              void persistOrganizationSharing()
+                .then(() => sharing.sync(user.uid))
+                .catch(() => {
+                  // The sharing outbox remains available for the next sync.
+                })
+            }}
+          >
             {copy.declineSharing}
           </TextButton>
         </>

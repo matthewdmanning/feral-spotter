@@ -79,3 +79,21 @@ Type checking, targeted ESLint, Prettier and whitespace checks passed.
 **Tests:** `SharedSightingsScreen.test.tsx` checks readable cat details, the singular label and one-at-a-time photo requests. `flow.organization.test.tsx` checks that opening an organization reuses the list's query; it failed before the fix.
 
 **Verification:** `npm run typecheck`, ESLint (0 errors), Prettier and `npx jest` (137 suites, 612 tests) passed. Map framing, pan stability, scroll pausing, both themes and glass remain unverified on a device: no emulator or adb here.
+
+## 2026-12-02 — extension
+
+**Purpose** Preserve a versioned history of sharing decisions when effective
+permissions change.
+
+**Change** Successful grants, explicit declines, individual revocations,
+organization-wide revocations and replacement decisions create immutable
+entries in the existing mutation collection. The receipt and effective
+permission update commit together. A retried mutation creates one entry.
+Entries record the sharing disclosure version and include catalog versions
+and selected field names when relevant. They omit the actual contact values,
+coordinates and Sighting contents. Explicit declines use the durable
+organization outbox and do not grant or revoke access. Draft checkbox
+changes that were never confirmed remain draft edits. Existing receipts
+contain only a timestamp, so prior decisions cannot be reconstructed.
+Account erasure removes the history through the existing organization
+cleanup.

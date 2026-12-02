@@ -6,6 +6,7 @@
  * clean call, nothing to consolidate there.
  */
 import { VisionCamera, type PermissionStatus } from 'react-native-vision-camera'
+import { permissionOwner, recordPermission } from './permissionHistory'
 import type { PermissionGate } from '@/src/features/permissions/lib/types'
 
 // react-native-vision-camera reports a first-time "Don't allow" as
@@ -21,13 +22,25 @@ export function isUsable(status: PermissionStatus): boolean {
 
 export const cameraPermission: PermissionGate = {
   async check() {
-    return isUsable(VisionCamera.cameraPermissionStatus)
+    const status = VisionCamera.cameraPermissionStatus
+    const usable = isUsable(status)
+    recordPermission(permissionOwner(), 'device_camera', status, usable)
+    return usable
   },
   async request() {
     // No check-first shortcut here, unlike the other adapters: the
     // synchronous cameraPermissionStatus getter is documented (and tested)
     // as unreliable around a request in flight, so the only trustworthy
     // signal is the boolean requestCameraPermission() itself resolves with.
-    return VisionCamera.requestCameraPermission()
+    const uid = permissionOwner()
+    const granted = await VisionCamera.requestCameraPermission()
+    recordPermission(
+      uid,
+      'device_camera',
+      granted ? 'authorized' : 'denied',
+      granted,
+      'request',
+    )
+    return granted
   },
 }
