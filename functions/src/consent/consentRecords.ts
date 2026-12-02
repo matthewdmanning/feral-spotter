@@ -10,12 +10,28 @@
 
 import { createHash } from 'node:crypto'
 
+export const DEVICE_PERMISSION_KINDS = [
+  'device_camera',
+  'device_location',
+  'device_photo_library',
+  'device_gallery_save',
+] as const
+
+export type DevicePermissionKind = (typeof DEVICE_PERMISSION_KINDS)[number]
+export type PermissionObservation = {
+  id: string
+  installationId: string
+  source: 'baseline' | 'change' | 'request'
+  status: string
+}
+
 export const CONSENT_KINDS = [
   'data_collection',
   'analytics',
   'email_updates',
 ] as const
-export type ConsentKind = (typeof CONSENT_KINDS)[number]
+type AccountConsentKind = (typeof CONSENT_KINDS)[number]
+export type ConsentKind = AccountConsentKind | DevicePermissionKind
 
 /** Three years: a common limitation period for a consent dispute. */
 export const CONSENT_TOMBSTONE_RETENTION_DAYS = 3 * 365
@@ -35,6 +51,7 @@ export interface ConsentChoice {
    * choices without trusting device clocks (see nextCurrentChoice).
    */
   basedOnRevision: number
+  observation?: PermissionObservation
 }
 
 /** A stored choice: the client's report plus the server's receipt time. */
@@ -54,7 +71,9 @@ export type CurrentChoice = Pick<
  * not a choice and never raises the revision: it counts the account's
  * deletions of its analytics data (0 when none).
  */
-export type ConsentSnapshot = Partial<Record<ConsentKind, CurrentChoice>> & {
+export type ConsentSnapshot = Partial<
+  Record<AccountConsentKind, CurrentChoice>
+> & {
   revision?: number
   analyticsEpoch?: number
 }
@@ -124,15 +143,42 @@ function text(value: unknown): string | null {
     : null
 }
 
+function parsePermissionObservation(
+  value: unknown,
+): PermissionObservation | undefined {
+  if (!value || typeof value !== 'object') return
+  const { id, installationId, source, status } = value as Record<
+    string,
+    unknown
+  >
+  if (
+    typeof id === 'string' &&
+    /^[a-f0-9-]{36}$/.test(id) &&
+    typeof installationId === 'string' &&
+    /^[a-f0-9-]{36}$/.test(installationId) &&
+    (source === 'baseline' || source === 'change' || source === 'request') &&
+    typeof status === 'string' &&
+    /^(authorized|granted|denied|restricted|undetermined|not-determined)(:(fine|coarse|full|reduced|limited|all|none|unknown|unknown-scope|whenInUse|always|askable|blocked)){0,3}$/.test(
+      status,
+    )
+  )
+    return { id, installationId, source, status }
+}
+
 /** The request body as a choice, or null when any field is invalid. */
 export function parseConsentChoice(body: unknown): ConsentChoice | null {
   const b = (body ?? {}) as Record<string, unknown>
-  const kind = CONSENT_KINDS.find((k) => k === b.kind)
+  const deviceKind = DEVICE_PERMISSION_KINDS.find((kind) => kind === b.kind)
+  const kind = deviceKind ?? CONSENT_KINDS.find((kind) => kind === b.kind)
+  const observation = deviceKind
+    ? parsePermissionObservation(b.observation)
+    : undefined
   const chosenAt = text(b.chosenAt)
   const platform = text(b.platform)
   const appVersion = text(b.appVersion)
   if (
     !kind ||
+    (deviceKind && !observation) ||
     typeof b.granted !== 'boolean' ||
     typeof b.version !== 'number' ||
     !Number.isInteger(b.version) ||
@@ -155,6 +201,7 @@ export function parseConsentChoice(body: unknown): ConsentChoice | null {
     platform,
     appVersion,
     basedOnRevision: b.basedOnRevision,
+    ...(observation && { observation }),
   }
 }
 
@@ -220,12 +267,14 @@ export async function retireConsentRecords(
   await db.retire(uid, key, {
     ...marker,
     expireAt: retentionDeadline,
-    events: events.map(({ kind, granted, version, chosenAt, recordedAt }) => ({
-      kind,
-      granted,
-      version,
-      chosenAt,
-      recordedAt,
-    })),
+    events: events
+      .filter((event) => !event.observation)
+      .map(({ kind, granted, version, chosenAt, recordedAt }) => ({
+        kind,
+        granted,
+        version,
+        chosenAt,
+        recordedAt,
+      })),
   })
 }

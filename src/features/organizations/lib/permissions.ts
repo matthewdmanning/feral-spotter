@@ -5,6 +5,8 @@ import {
 } from '@/src/shared/types/Organizations'
 
 /** The one place a grant is assembled from the user's current choices. */
+export const SHARING_DISCLOSURE_VERSION = 1
+
 export function buildGrant(input: {
   submissionId: string
   organizationId: string
@@ -23,6 +25,6 @@ export function buildGrant(input: {
     anonymous: input.anonymous,
     settings,
     contactEmail: settings.fields.email ? (input.email ?? null) : null,
-    disclosureVersion: 1,
+    disclosureVersion: SHARING_DISCLOSURE_VERSION,
   }
 }

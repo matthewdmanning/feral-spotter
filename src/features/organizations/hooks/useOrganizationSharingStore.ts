@@ -24,6 +24,11 @@ export type PendingOrganizationAction = {
   requiresConfirmation?: boolean
 } & (
   | { action: 'grant'; grant: GrantRequest }
+  | {
+      action: 'decline'
+      catalogVersion: string
+      disclosureVersion: GrantRequest['disclosureVersion']
+    }
   | { action: 'revoke'; submissionId: string }
   | { action: 'revokeOrganization' }
 )
@@ -93,6 +98,12 @@ const requestBody = (item: PendingOrganizationAction) => ({
   action: item.action,
   mutationId: item.mutationId,
   organizationId: item.organizationId,
+  ...(item.action === 'decline'
+    ? {
+        catalogVersion: item.catalogVersion,
+        disclosureVersion: item.disclosureVersion,
+      }
+    : {}),
   ...(item.action === 'grant' ? { grant: item.grant } : {}),
   ...(item.action === 'revoke' ? { submissionId: item.submissionId } : {}),
 })
@@ -294,7 +305,7 @@ export const useOrganizationSharingStore = create<SharingState>()(
                     continue
                   }
                   if (
-                    item.action !== 'grant' ||
+                    (item.action !== 'grant' && item.action !== 'decline') ||
                     ![400, 404, 429].includes(error.status)
                   )
                     break

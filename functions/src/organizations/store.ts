@@ -4,7 +4,11 @@ import {
   getFirestore,
   type Transaction,
 } from 'firebase-admin/firestore'
-import { mutateLedger, type LedgerMutation } from './ledger'
+import {
+  SHARING_DISCLOSURE_VERSION,
+  mutateLedger,
+  type LedgerMutation,
+} from './ledger'
 import {
   parseCatalog,
   type Catalog,
@@ -230,6 +234,25 @@ export async function updateLedger(
     const receipt = await transaction.get(marker)
     if (receipt.exists) return
     const account = await checkedAccount(transaction, uid)
+    const sequence = (account.mutationCount ?? 0) + 1
+    if (mutation.type === 'decline') {
+      if ((account.mutationCount ?? 0) >= 20000)
+        throw new RequestError(429, 'Permission limit reached')
+      transaction.set(accountRef(uid), {
+        ...account,
+        mutationCount: sequence,
+      })
+      transaction.create(marker, {
+        appliedAt: new Date().toISOString(),
+        action: mutation.type,
+        sequence,
+        organizationId: mutation.organizationId,
+        catalogVersion: mutation.catalogVersion,
+        disclosureVersion: SHARING_DISCLOSURE_VERSION,
+      })
+      return
+    }
+
     const scope = stateRef(uid, mutation.organizationId)
     const state =
       ((await transaction.get(scope)).data() as PermissionState | undefined) ??
@@ -356,9 +379,36 @@ export async function updateLedger(
     transaction.set(accountRef(uid), {
       ...account,
       permissionCount: (account.permissionCount ?? 0) + Number(newGrant),
-      mutationCount: (account.mutationCount ?? 0) + 1,
+      mutationCount: sequence,
     })
-    transaction.create(marker, { appliedAt: now })
+    // The immutable receipt is also the decision event. Keep only what the
+    // user chose, without copying the Sighting, coordinates, or contact values.
+    const permissionChoice = (permission: Permission) => ({
+      submissionId: permission.submissionId,
+      disclosureVersion: permission.disclosureVersion,
+      catalogVersion: permission.catalogVersion,
+      anonymous: permission.anonymous,
+      fields: permission.fields,
+    })
+    const { type, organizationId } = mutation
+    const decision =
+      type === 'blockOrganization' || type === 'unblockOrganization'
+        ? {}
+        : {
+            action: type,
+            sequence,
+            organizationId,
+            disclosureVersion: SHARING_DISCLOSURE_VERSION,
+            ...(type === 'grant' && {
+              choice: permissionChoice(mutation.permission),
+            }),
+            ...(type === 'revoke' && { submissionId: mutation.submissionId }),
+            ...(type === 'replaceOrganization' && {
+              choices: mutation.permissions.map(permissionChoice),
+            }),
+            epoch: next.epochs[organizationId] ?? 0,
+          }
+    transaction.create(marker, { appliedAt: now, ...decision })
   })
   return readLedger(uid)
 }

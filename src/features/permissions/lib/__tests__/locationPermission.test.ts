@@ -1,9 +1,25 @@
 import {
   PermissionStatus,
+  getForegroundPermissionsAsync,
+  requestForegroundPermissionsAsync,
   type LocationPermissionResponse,
 } from 'expo-location'
 import { Platform } from 'react-native'
-import { isUsable } from '@/src/features/permissions/lib/locationPermission'
+import {
+  isUsable,
+  locationPermission,
+} from '@/src/features/permissions/lib/locationPermission'
+import { useAuthStore } from '@/src/features/auth/lib/authStore'
+import {
+  CONSENT_VERSION,
+  useConsentStore,
+} from '@/src/shared/consent/useConsentStore'
+
+jest.mock('expo-location', () => ({
+  ...jest.requireActual('expo-location'),
+  getForegroundPermissionsAsync: jest.fn(),
+  requestForegroundPermissionsAsync: jest.fn(),
+}))
 
 /** A complete expo-location response; tests override only what they test. */
 const response = (
@@ -52,4 +68,42 @@ describe('locationPermission.isUsable (#358)', () => {
       ),
     ).toBe(true)
   })
+})
+
+it('records native accuracy changes and request outcomes under the active disclosure', async () => {
+  const uid = 'permission-owner'
+  useAuthStore.setState({ user: { uid, email: null } })
+  useConsentStore.getState().markAccepted()
+  useConsentStore.getState().bindChoicesTo(uid)
+  const fine = response({ granted: true, android: { accuracy: 'fine' } })
+  const coarse = response({ granted: true, android: { accuracy: 'coarse' } })
+  jest
+    .mocked(getForegroundPermissionsAsync)
+    .mockResolvedValueOnce(fine)
+    .mockResolvedValueOnce(fine)
+    .mockResolvedValue(coarse)
+  jest.mocked(requestForegroundPermissionsAsync).mockResolvedValue(fine)
+  const originalOS = Platform.OS
+  Platform.OS = 'android'
+  try {
+    await expect(locationPermission.check()).resolves.toBe(true)
+    await expect(locationPermission.check()).resolves.toBe(true)
+    await expect(locationPermission.check()).resolves.toBe(false)
+    await expect(locationPermission.request()).resolves.toBe(true)
+
+    const records = useConsentStore.getState().devicePermissionRecords[uid]
+    expect(
+      records.map(({ version, observation }) => [
+        version,
+        observation.source,
+        observation.status,
+      ]),
+    ).toEqual([
+      [CONSENT_VERSION, 'baseline', 'granted:fine:unknown-scope:askable'],
+      [CONSENT_VERSION, 'change', 'granted:coarse:unknown-scope:askable'],
+      [CONSENT_VERSION, 'request', 'granted:fine:unknown-scope:askable'],
+    ])
+  } finally {
+    Platform.OS = originalOS
+  }
 })

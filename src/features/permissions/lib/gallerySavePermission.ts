@@ -13,18 +13,37 @@ import {
   requestPermissionsAsync,
   type PermissionResponse,
 } from 'expo-media-library'
+import { permissionOwner, recordPermission } from './permissionHistory'
 import type { PermissionGate } from '@/src/features/permissions/lib/types'
 
 export function isUsable(response: PermissionResponse): boolean {
   return response.status === PermissionStatus.GRANTED
 }
 
+function observe(
+  uid: string | null,
+  response: Awaited<ReturnType<typeof getPermissionsAsync>>,
+  source?: 'request',
+): boolean {
+  const usable = isUsable(response)
+  recordPermission(
+    uid,
+    'device_gallery_save',
+    `${response.status}:${response.canAskAgain ? 'askable' : 'blocked'}`,
+    response.granted ?? usable,
+    source,
+  )
+  return usable
+}
+
 export const gallerySavePermission: PermissionGate = {
   async check() {
-    return isUsable(await getPermissionsAsync(true))
+    const uid = permissionOwner()
+    return observe(uid, await getPermissionsAsync(true))
   },
   async request() {
-    if (isUsable(await getPermissionsAsync(true))) return true
-    return isUsable(await requestPermissionsAsync(true))
+    const uid = permissionOwner()
+    if (observe(uid, await getPermissionsAsync(true))) return true
+    return observe(uid, await requestPermissionsAsync(true), 'request')
   },
 }

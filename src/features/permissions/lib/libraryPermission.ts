@@ -4,6 +4,7 @@
  * useLibraryPhotoPicker's check-then-request flow (#358).
  */
 import * as ImagePicker from 'expo-image-picker'
+import { permissionOwner, recordPermission } from './permissionHistory'
 import type { PermissionGate } from '@/src/features/permissions/lib/types'
 
 // Yes means yes, not merely absence of no (#249, extending the camera/location
@@ -20,14 +21,37 @@ export function isUsable(
   )
 }
 
+function observe(
+  uid: string | null,
+  response: Awaited<
+    ReturnType<typeof ImagePicker.getMediaLibraryPermissionsAsync>
+  >,
+  source?: 'request',
+): boolean {
+  const usable = isUsable(response)
+  recordPermission(
+    uid,
+    'device_photo_library',
+    `${response.status}:${response.accessPrivileges ?? 'unknown'}:${response.canAskAgain ? 'askable' : 'blocked'}`,
+    response.granted ?? usable,
+    source,
+  )
+  return usable
+}
+
 export const libraryPermission: PermissionGate = {
   async check() {
-    return isUsable(await ImagePicker.getMediaLibraryPermissionsAsync())
+    const uid = permissionOwner()
+    return observe(uid, await ImagePicker.getMediaLibraryPermissionsAsync())
   },
   async request() {
-    if (isUsable(await ImagePicker.getMediaLibraryPermissionsAsync())) {
+    const uid = permissionOwner()
+    if (observe(uid, await ImagePicker.getMediaLibraryPermissionsAsync()))
       return true
-    }
-    return isUsable(await ImagePicker.requestMediaLibraryPermissionsAsync())
+    return observe(
+      uid,
+      await ImagePicker.requestMediaLibraryPermissionsAsync(),
+      'request',
+    )
   },
 }

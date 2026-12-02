@@ -1,3 +1,7 @@
+import {
+  permissionOwner,
+  recordPermission,
+} from '@/src/features/permissions/lib/permissionHistory'
 import { reportError } from '@/src/shared/analytics/analytics'
 import { cameraCopy } from '@/src/shared/config/text'
 import { NativeIdentificationCameraView } from '@/modules/native-identification-camera'
@@ -18,6 +22,19 @@ import { styles } from './index.styles'
 
 export function NativeCameraScreen() {
   const [permission, requestPermission] = ImagePicker.useCameraPermissions()
+  const requestCameraAccess = useCallback(async () => {
+    const uid = permissionOwner()
+    const response = await requestPermission()
+    const granted = response.granted
+    recordPermission(
+      uid,
+      'device_camera',
+      granted ? 'authorized' : 'denied',
+      granted,
+      'request',
+    )
+    return response
+  }, [requestPermission])
   const {
     cameraRef,
     listRef,
@@ -97,7 +114,7 @@ export function NativeCameraScreen() {
             permission.status === ImagePicker.PermissionStatus.UNDETERMINED
           }
           canAsk={permission.canAskAgain}
-          onRequestPermission={requestPermission}
+          onRequestPermission={requestCameraAccess}
         />
       </>
     )

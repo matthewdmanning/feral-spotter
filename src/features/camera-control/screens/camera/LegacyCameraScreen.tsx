@@ -1,3 +1,7 @@
+import {
+  permissionOwner,
+  recordPermission,
+} from '@/src/features/permissions/lib/permissionHistory'
 import { cameraCopy, commonCopy } from '@/src/shared/config/text'
 import {
   useCameraCapture,
@@ -6,7 +10,7 @@ import {
 import { SegmentedControl } from '@/src/shared/ui/atoms/SegmentedControl'
 import { GateScreen } from '@/src/shared/ui/molecules/GateScreen'
 import { Stack } from 'expo-router'
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { StyleSheet as RNStyleSheet, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { Camera, useCameraPermission } from 'react-native-vision-camera'
@@ -32,6 +36,19 @@ function shutterLabelFor(captureMode: CaptureMode, isTakingPhoto: boolean) {
 export function LegacyCameraScreen() {
   const { hasPermission, requestPermission, status, canRequestPermission } =
     useCameraPermission()
+  const requestCameraAccess = useCallback(async () => {
+    const uid = permissionOwner()
+    const response = await requestPermission()
+    const granted = response
+    recordPermission(
+      uid,
+      'device_camera',
+      granted ? 'authorized' : 'denied',
+      granted,
+      'request',
+    )
+    return response
+  }, [requestPermission])
   const {
     device,
     cameraRef,
@@ -75,7 +92,7 @@ export function LegacyCameraScreen() {
         <CameraPermissionGate
           askOnOpen={status === 'not-determined'}
           canAsk={canRequestPermission}
-          onRequestPermission={requestPermission}
+          onRequestPermission={requestCameraAccess}
         />
       </>
     )
