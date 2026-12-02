@@ -28,8 +28,10 @@ Each item was checked against published type definitions
    `permissionInstallationIds` and unsent `devicePermissionRecords` stay on the
    device, keyed by the erased uid. Only a 410 response clears the queue
    (`accountConsent.ts:154`). `PRIVACY.md` promises server-side removal only.
-2. **Domain docs are stale (confirmed).** `docs/agents/domain.md:115` defines
-   Consent record as disclosure, analytics or email only. ADR-0009 is unchanged.
+2. **Domain docs are stale (confirmed; fixed).** `docs/agents/domain.md:115`
+   defined Consent record as disclosure, analytics or email only. ADR-0009 was
+   unchanged. Fixed: a Device permission observation term in `domain.md` and a
+   2026-12-02 amendment in ADR-0009.
 3. **Decline is not validated (confirmed).** A grant calls `readOrganization`
    (`api.ts:93`). A decline checks only `validId`, so any well-formed ID is
    accepted and counts toward the 20,000 mutation cap.
