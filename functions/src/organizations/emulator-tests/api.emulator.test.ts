@@ -511,6 +511,7 @@ test('sharing decisions keep their disclosure version after revocation and retri
     action: 'decline',
     mutationId: 'history-decline',
     organizationId: 'second',
+    submissionId: 'sighting',
     catalogVersion: catalog.version,
     disclosureVersion: 1,
   }
@@ -526,6 +527,22 @@ test('sharing decisions keep their disclosure version after revocation and retri
           organizationId: 'unknown',
           mutationId: 'unknown-decline',
         },
+        token,
+      )
+    ).status,
+  ).toBe(404)
+  expect(
+    (
+      await call(
+        { ...decline, submissionId: undefined, mutationId: 'no-sighting' },
+        token,
+      )
+    ).status,
+  ).toBe(400)
+  expect(
+    (
+      await call(
+        { ...decline, submissionId: 'missing', mutationId: 'missing-sighting' },
         token,
       )
     ).status,
@@ -550,6 +567,7 @@ test('sharing decisions keep their disclosure version after revocation and retri
       expect.objectContaining({
         action: 'decline',
         organizationId: 'second',
+        submissionId: 'sighting',
         disclosureVersion: 1,
       }),
       expect.objectContaining({

@@ -139,17 +139,20 @@ function parseMutation(
   if (action === 'decline') {
     const { catalogVersion, disclosureVersion } = body
     if (
+      !validId(submissionId) ||
       disclosureVersion !== SHARING_DISCLOSURE_VERSION ||
       typeof catalogVersion !== 'string' ||
       catalogVersion.length === 0 ||
       catalogVersion.length > 128
     )
       throw new RequestError(400, 'Invalid sharing disclosure')
-    // The organization must exist, as for a grant. The catalog version is the
-    // one the user saw, so a newer directory does not refuse the decision.
+    // The organization and the Sighting must exist, as for a grant. The
+    // catalog version is the one the user saw, so a newer directory does not
+    // refuse the decision.
     return async () => {
       await readOrganization(organizationId)
-      return { type: 'decline', organizationId, catalogVersion }
+      await readSubmission(uid, submissionId)
+      return { type: 'decline', organizationId, submissionId, catalogVersion }
     }
   }
   if (action === 'grant') {

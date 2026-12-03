@@ -247,6 +247,7 @@ export async function updateLedger(
         action: mutation.type,
         sequence,
         organizationId: mutation.organizationId,
+        submissionId: mutation.submissionId,
         catalogVersion: mutation.catalogVersion,
         disclosureVersion: SHARING_DISCLOSURE_VERSION,
       })

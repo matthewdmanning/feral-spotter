@@ -10,12 +10,19 @@ import { useEffect } from 'react'
 import { AppState } from 'react-native'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { observeDevicePermissions } from '@/src/features/permissions/lib/observeDevicePermissions'
-import { useConsentStore } from '@/src/shared/consent/useConsentStore'
+import {
+  CONSENT_VERSION,
+  useConsentStore,
+} from '@/src/shared/consent/useConsentStore'
 
 export function DevicePermissionRuntime() {
   const uid = useAuthStore((s) => s.user?.uid ?? null)
   const boundUid = useConsentStore((s) => s.choicesUid)
-  const disclosureAccepted = useConsentStore((s) => s.accepted)
+  // The current version, not just any: a cached older acceptance records
+  // nothing, and the baseline must run when the user accepts the new one.
+  const disclosureAccepted = useConsentStore(
+    (s) => s.accepted && s.acceptedVersion === CONSENT_VERSION,
+  )
 
   useEffect(() => {
     if (!uid || boundUid !== uid || !disclosureAccepted) return

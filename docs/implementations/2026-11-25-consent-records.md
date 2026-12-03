@@ -143,3 +143,10 @@ moved to `observeDevicePermissions.ts`, and its foreground effect to
 `permissions` import. Account deletion already resets the consent store;
 `wipeDeviceData.test.ts` now pins that for the device permission history.
 ADR-0009 has an amendment.
+
+## 2026-12-03 — baseline after accepting the current disclosure
+
+**Change** `DevicePermissionRuntime` depends on acceptance of the current
+disclosure version, not on `accepted` alone. A signed-in user with a cached v2
+acceptance records nothing until accepting v3, and the first reading now runs
+at that moment. Test: `DevicePermissionRuntime.test.tsx`.

@@ -29,7 +29,8 @@ import { fakeOrganizationsService } from '@/src/test-utils/organizationsService'
  * Anonymous, requires confirming again. A restart never reuses a
  * confirmation silently. A fresh Sighting starts with no choices made.
  *
- * - Decline: explicitly choosing to share with nobody records the disclosure version.
+ * - Decline: explicitly choosing to share with nobody stays with the draft and
+ *   is sent with the Sighting, so the receipt names it.
  * - Revocation: only revoking an organization that was picked withdraws
  *   the confirmation.
  * - Accounts: the list shows only organizations covering this Sighting;
@@ -245,28 +246,33 @@ test('a failed refresh keeps the saved directory usable; a corrupt cache is igno
   expect(await organizationsDirectory.cached()).toBeNull()
 })
 
-test('an explicit decline clears the draft and sends a versioned decision without a grant', async () => {
+test('an explicit decline stays with the draft and is reachable after every box is cleared', async () => {
   const service = await fakeOrganizationsService(({ action }) =>
     action === 'catalog' ? catalog : { epochs: {}, permissions: [] },
   )
   const user = userEvent.setup()
   await render(<SubmissionOrganizations />)
-  await user.press(
-    await screen.findByRole('checkbox', { name: 'First rescue' }),
-  )
-  await user.press(shareBox())
+  const first = await screen.findByRole('checkbox', { name: 'First rescue' })
+  await user.press(first)
+  await user.press(first)
+  expect(useSubmissionStore.getState().organizationSharing).toMatchObject({
+    selectedIds: [],
+  })
+
   await user.press(screen.getByText('Don’t share this sighting'))
 
+  expect(useSubmissionStore.getState().organizationSharing).toMatchObject({
+    selectedIds: [],
+    declinedIds: expect.arrayContaining(['a']),
+  })
   expect(confirmedSharing('owner')).toBeNull()
-  await waitFor(() =>
-    expect(service.requests).toContainEqual(
-      expect.objectContaining({
-        action: 'decline',
-        organizationId: 'a',
-        catalogVersion: catalog.version,
-        disclosureVersion: 1,
-      }),
-    ),
-  )
+  // Nothing is sent until the Sighting is, so no receipt lacks its Sighting.
+  expect(service.actions()).not.toContain('decline')
   expect(service.actions()).not.toContain('grant')
+
+  // Picking an organization again withdraws its decline.
+  await user.press(first)
+  expect(
+    useSubmissionStore.getState().organizationSharing?.declinedIds,
+  ).not.toContain('a')
 })

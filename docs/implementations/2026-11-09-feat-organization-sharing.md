@@ -103,3 +103,18 @@ cleanup.
 **Change** A decline now reads the organization as a grant does, so an unknown
 or inactive organization answers 404 and writes no receipt. The decision keeps
 the catalog version the user saw. The queued client drops a refused decline.
+
+## 2026-12-03 — decline bound to the Sighting
+
+**Purpose** A decline receipt must say which Sighting it covers.
+
+**Change** "Don't share this sighting" no longer sends at once. It stores
+`declinedIds` in the draft (all organizations offered) and clears the
+selection. The button shows whenever organizations are offered, also after
+every box is cleared. The decline is queued with the Sighting at send time
+(`enqueueDeclines` in `send.ts`), with the Sighting's cloud id. The service
+requires a valid Sighting id and reads the Sighting, as well as the
+organization, before it writes the receipt, which stores the id. Selecting an
+organization again withdraws its decline. A draft that is never sent records no
+decline: the decision belongs to the Sighting. This corrects the 2026-12-02
+note, which queued declines from the draft screen.
