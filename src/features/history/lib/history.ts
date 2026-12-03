@@ -25,7 +25,7 @@ export interface SightingSpot extends SpotCoordinates {
   id: string
   /** Cats across every Sighting at the spot — the pin's badge number. */
   catCount: number
-  /** Newest first. A pin press opens sightingIds[0]. */
+  /** Newest first, for the pin's Sighting chooser. */
   sightingIds: string[]
 }
 

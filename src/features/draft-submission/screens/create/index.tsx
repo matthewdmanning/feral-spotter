@@ -155,7 +155,11 @@ export default function CreateSubmissionScreen() {
               />
             )}
             <Text style={styles.statusItemText}>
-              {submissionCopy.location.label}
+              {showLocationWarning
+                ? submissionCopy.location.choose
+                : canEditLocation
+                  ? submissionCopy.location.edit
+                  : submissionCopy.location.label}
             </Text>
           </Pressable>
 

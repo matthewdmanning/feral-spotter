@@ -174,3 +174,8 @@ Second-pass validation: application/server/test typechecks and changed-file
 ESLint passed. The two new measured-width tests fail when width-based stacking
 is removed and pass with the restored condition. Final complete-suite results
 and native validation limits are recorded in the linked review.
+
+## 2026-12-03 — fix: audit feedback and action hierarchy
+
+**Purpose:** Keep action context visible during loading and make location recovery and organization refresh easier to identify.
+**Change:** Shared buttons retain their labels during loading, the sighting summary names its available location action, and organization refresh uses a secondary button. See [history map](2026-10-26-feat-reports-history-map.md) for its related chooser and reflow changes.

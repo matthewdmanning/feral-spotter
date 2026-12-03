@@ -117,6 +117,18 @@ describe('Feral Reports screen', () => {
     )
     expect(router.navigate).toHaveBeenLastCalledWith('/submission/create')
 
+    const mapProps = () => jest.mocked(SightingsMap).mock.calls.at(-1)![0]
+    await act(() =>
+      mapProps().onSpotPress({
+        id: 'draft',
+        latitude: 34,
+        longitude: -82,
+        catCount: 1,
+        sightingIds: ['draft'],
+      }),
+    )
+    expect(router.navigate).toHaveBeenLastCalledWith('/submission/create')
+
     // The cache array stays identical: only the resume target changes.
     // A memoized card/list must still stop offering the abandoned draft.
     showCaches(caches)
@@ -126,7 +138,6 @@ describe('Feral Reports screen', () => {
     ).toBeNull()
     expect(screen.getByText('Cats: 1')).toBeOnTheScreen()
 
-    const mapProps = () => jest.mocked(SightingsMap).mock.calls.at(-1)![0]
     await act(() => mapProps().onTouchActiveChange?.(true))
     expect(
       screen.container.queryAll(
@@ -145,12 +156,19 @@ describe('Feral Reports screen', () => {
         latitude: 34,
         longitude: -82,
         catCount: 3,
-        sightingIds: ['newest', 'older'],
+        sightingIds: ['draft', 'sent'],
       }),
+    )
+    expect(screen.getByText(historyCopy.spotSightings)).toBeOnTheScreen()
+    // The previously abandoned draft stays non-interactive in the chooser.
+    expect(screen.getAllByText('Cats: 1')).toHaveLength(2)
+    await user.press(
+      screen.getAllByRole('button', { name: /Sighting, Submitted/ }).at(0)!,
     )
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/sighting/[id]',
-      params: { id: 'newest' },
+      params: { id: 'sent' },
     })
+    expect(screen.queryByText(historyCopy.spotSightings)).toBeNull()
   })
 })
