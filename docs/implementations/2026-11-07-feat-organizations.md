@@ -145,3 +145,21 @@ With consent, an unusable PostHog answer (error, bad body, no configuration, off
 **Tests:** `organizationsFlag.test.ts` now drives the real SDK through MSW (`src/test-utils/posthogFlags.ts`): build × consent table, a stale client after revoked consent, concurrent refresh, offline hold, no capture event, parent/child flags, missing evaluation. The Settings, Create and Runtime tests mount the same SDK.
 
 See also [2026-11-24-fix-audit-duplication.md](2026-11-24-fix-audit-duplication.md).
+
+## 2026-12-03 — extension: mocked Organizations API for development builds (#548)
+
+**Purpose:** A development build had no Organizations API, so every request failed with 503 and no Organizations screen could be seen on a device.
+**Change:**
+
+- `lib/organizationsMock.ts` answers every action at the `fetch` boundary. `organizationRequest` sends through it when `__DEV__` and `EXPO_PUBLIC_ORGANIZATIONS_MOCK=true`; the token, timeout, account checks and status mapping still run. Like the real function, it answers 401 without a Bearer token.
+- Data comes from `config/organizationsMock.json`, bundled by Metro, so an edit and a reload change it without a native rebuild. `failures` maps an action to an HTTP status; `latencyMs` delays each reply.
+- Ledger writes reuse `mutateLedger` from `functions/src/organizations/ledger.ts`. Leaving, comments and reactions keep simple in-memory state. Membership, coverage and roster rules are not checked.
+- Setup steps: [test-driving.md](../agents/test-driving.md#organizations-with-a-mocked-api).
+
+**Tests:** `lib/__tests__/organizationsMock.test.ts`:
+
+- With `__DEV__` false and the mock switch on, a request without an API URL fails with 503, and one with a URL reaches the network. Removing the `__DEV__` check fails this test.
+- A development build answers the catalog from the scenario file; a grant then a revoke show in the next `list`.
+- A status set under `failures` reaches the app as an `OrganizationSyncError` with that status.
+
+**Verification:** typecheck, lint, organizations Jest suites. No device drive: the screens showing mock data on a device is unverified.
