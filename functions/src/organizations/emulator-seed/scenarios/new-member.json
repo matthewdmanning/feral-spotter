@@ -1,0 +1,21 @@
+{
+  "extends": "default",
+  "accounts": [
+    {
+      "key": "me",
+      "email": "me@example.test",
+      "password": "password",
+      "displayName": "You",
+      "sightings": [
+        {
+          "id": "my-sighting",
+          "latitude": 34.0,
+          "longitude": -117.4,
+          "photos": 1
+        }
+      ]
+    }
+  ],
+  "comments": [],
+  "reactions": []
+}

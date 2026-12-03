@@ -1,4 +1,4 @@
-import scenario from '@/src/features/organizations/config/organizationsMock.json'
+import { ORGANIZATIONS_MOCK_SCENARIOS } from '@/src/features/organizations/config/organizationsMockScenarios'
 import {
   mutateLedger,
   SHARING_DISCLOSURE_VERSION,
@@ -21,8 +21,8 @@ import {
 
 /**
  * The data a development build's mocked Organizations API answers with. The
- * developer edits `config/organizationsMock.json`; a reload starts again from
- * that file. Writes change only the in-memory copy.
+ * developer edits a scenario in `config/organizations-mock/`; a reload starts
+ * again from that file. Writes change only the in-memory copy.
  */
 export interface OrganizationsMockData {
   /** Delay before each reply, so loading states stay visible. */
@@ -254,16 +254,66 @@ export function createOrganizationsMock(seed: OrganizationsMockData) {
 /** Never fetched: the mock answers before any network call. */
 export const ORGANIZATIONS_MOCK_URL = 'mock://organizations'
 
-/** On only in a development build with EXPO_PUBLIC_ORGANIZATIONS_MOCK=true. */
+/**
+ * The scenario named by EXPO_PUBLIC_ORGANIZATIONS_MOCK, or null when the mock
+ * is off. `true` names `default`. Always null in a release build.
+ */
+export function organizationsMockScenario(): string | null {
+  const value = process.env.EXPO_PUBLIC_ORGANIZATIONS_MOCK
+  if (!__DEV__ || !value || value === 'false') return null
+  return value === 'true' ? 'default' : value
+}
 export const organizationsMockEnabled = () =>
-  __DEV__ && process.env.EXPO_PUBLIC_ORGANIZATIONS_MOCK === 'true'
+  organizationsMockScenario() !== null
 
-let instance: ReturnType<typeof createOrganizationsMock> | null = null
-/** The app's mock, seeded once per JS reload from the scenario file. */
+const EMPTY: OrganizationsMockData = {
+  latencyMs: 0,
+  failures: {},
+  catalog: { version: 'mock', cacheRadiusKm: 50, organizations: [] },
+  ledger: { epochs: {}, permissions: [] },
+  memberships: [],
+  members: {},
+  sharedSightings: {},
+  photo: '',
+  comments: {},
+  reactions: {},
+}
+
+/**
+ * A scenario's data: its file over the scenario it `extends`, over empty
+ * defaults. Each top-level key replaces the inherited value whole.
+ */
+export function resolveOrganizationsMockScenario(
+  name: string,
+  scenarios: Record<string, unknown> = ORGANIZATIONS_MOCK_SCENARIOS,
+  seen: string[] = [],
+): OrganizationsMockData {
+  if (seen.includes(name))
+    throw new Error(`Organizations mock: "${name}" extends itself`)
+  const file = scenarios[name] as
+    (Partial<OrganizationsMockData> & { extends?: string }) | undefined
+  if (!file)
+    throw new Error(
+      `Organizations mock: no scenario "${name}". Add it to ORGANIZATIONS_MOCK_SCENARIOS.`,
+    )
+  const { extends: parent, ...own } = file
+  const base = parent
+    ? resolveOrganizationsMockScenario(parent, scenarios, [...seen, name])
+    : EMPTY
+  return { ...base, ...own }
+}
+
+let instance: {
+  name: string
+  fetch: ReturnType<typeof createOrganizationsMock>
+} | null = null
+/** The app's mock, seeded once per JS reload from the selected scenario. */
 export function organizationsMockFetch() {
-  // JSON cannot type coverage tuples or status unions; the file is trusted dev data.
-  instance ??= createOrganizationsMock(
-    scenario as unknown as OrganizationsMockData,
-  )
-  return instance
+  const name = organizationsMockScenario() ?? 'default'
+  if (instance?.name !== name)
+    instance = {
+      name,
+      fetch: createOrganizationsMock(resolveOrganizationsMockScenario(name)),
+    }
+  return instance.fetch
 }
