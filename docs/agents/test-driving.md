@@ -44,35 +44,76 @@ Android permissions needed by the scenario.
 
 ## Organizations with a mocked API
 
-A development build can answer every Organizations request from an in-app
-mock. No Organizations API or emulator is needed. A release build ignores the
-mock: the switch is checked together with `__DEV__`.
+There are two ways to drive Organizations without a deployed backend:
+
+- **In-app mock:** answers from JSON inside the app. No backend at all.
+- **Emulator seed:** the real Organizations API runs in the Firebase emulators
+  over seeded data. Use it to see real server rules and refusals.
+
+### In-app mock
+
+A release build ignores the mock: the switch is checked together with
+`__DEV__`.
 
 1. Put these in `.env.local`:
 
    ```bash
    EXPO_PUBLIC_ORGANIZATIONS=true
-   EXPO_PUBLIC_ORGANIZATIONS_MOCK=true
+   EXPO_PUBLIC_ORGANIZATIONS_MOCK=default
    ```
 
-   Use `EXPO_PUBLIC_AUTH_MOCK=true` too if the build has no Firebase sign-in.
-   The mock needs a signed-in account, because the app sends a Bearer token.
+   The value names a scenario; `true` also means `default`. Use
+   `EXPO_PUBLIC_AUTH_MOCK=true` too if the build has no Firebase sign-in. The
+   mock needs a signed-in account, because the app sends a Bearer token.
 
 2. Restart Metro: `EXPO_PUBLIC_*` values are read at bundle time. No native
    rebuild is needed.
-3. Edit `src/features/organizations/config/organizationsMock.json` to set the
-   data: the catalog, the permission ledger, memberships, rosters, shared
-   Sightings, comments and reactions. Save, then reload the app. Each reload
-   starts again from the file.
-4. To see an error state, map the action to an HTTP status under `failures`,
+3. Scenarios are the JSON files in
+   `src/features/organizations/config/organizations-mock/`. Shipped ones:
+   - `default`: two organizations, one active and one pending membership, and
+     one shared Sighting with a comment and reactions.
+   - `new-member`: the same organizations, with no memberships or shares.
+   - `service-down`: every read fails with 503.
+4. To add a scenario, add a JSON file there and register it in
+   `config/organizationsMockScenarios.ts`. Metro bundles only static imports,
+   so an unregistered file is not found. A test fails if a file is missing
+   from the registry.
+5. `"extends": "<name>"` starts from another scenario. Each top-level key you
+   set replaces the inherited value whole. Unset keys default to empty.
+6. To see an error state, map the action to an HTTP status under `failures`,
    for example `"failures": { "memberships": 503 }`. Action names are the
    `action` values the app sends, such as `catalog`, `list`, `grant` and
    `sharedSightings`.
-5. Use `latencyMs` to hold loading states on screen. Use `0` for no delay.
+7. Use `latencyMs` to hold loading states on screen. Use `0` for no delay.
 
 Writes (grants, revocations, leaving, comments and reactions) change only the
-in-memory copy. The mock checks no membership or coverage rules, so it cannot
-show those refusals unless `failures` sets them.
+in-memory copy. Each reload starts again from the file. The mock checks no
+membership or coverage rules, so it cannot show those refusals unless
+`failures` sets them.
+
+### Emulator seed
+
+1. Start the emulators: `npm run emulators`.
+2. In a second shell, seed a scenario: `npm run organizations:seed -- default`.
+   - It clears the Firestore and Auth emulators, then writes the scenario
+     through the real server code.
+   - It refuses any host that is not loopback.
+   - It prints the sign-in accounts and the API URL.
+3. Scenarios are the JSON files in
+   `functions/src/organizations/emulator-seed/scenarios/` (`default`,
+   `new-member`). `"extends"` works as in the in-app mock. A path to any
+   `.json` file also works. No registry is needed.
+4. Set the emulator variables from
+   [the emulator table](backend.md#test-drive-posture-emulator-by-default),
+   including `EXPO_PUBLIC_ORGANIZATIONS_API_URL`. Set
+   `EXPO_PUBLIC_ORGANIZATIONS=true` and clear `EXPO_PUBLIC_ORGANIZATIONS_MOCK`
+   and `EXPO_PUBLIC_AUTH_MOCK`.
+5. Sign in as `me@example.test` with password `password`.
+6. Seed again at any time to reset the data. Sign in again afterwards,
+   because the seed clears the Auth emulator.
+
+A seed account has the uid `seed-{key}`. Its Sightings are under
+`submissions/seed-{key}/` in the Storage emulator.
 
 ## Before every physical-device/emulator run: enable Firebase debug logging
 

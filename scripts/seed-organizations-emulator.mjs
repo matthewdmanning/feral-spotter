@@ -19,22 +19,6 @@ const firebaseJson = JSON.parse(readFileSync(new URL('firebase.json', root)))
 const [argument = 'default', ...extra] = process.argv.slice(2)
 if (extra.length)
   throw new Error('Usage: npm run organizations:seed -- [SCENARIO | FILE]')
-const scenarioUrl = (name) =>
-  name.endsWith('.json')
-    ? new URL(name, `file://${process.cwd()}/`)
-    : new URL(
-        `functions/src/organizations/emulator-seed/scenarios/${name}.json`,
-        root,
-      )
-/** The file over the scenario it `extends`; each top-level key replaces whole. */
-function loadSeed(name, seen = []) {
-  if (seen.includes(name)) throw new Error(`Seed "${name}" extends itself`)
-  const url = scenarioUrl(name)
-  if (!existsSync(url)) throw new Error(`No seed scenario: ${name}`)
-  const { extends: parent, ...own } = JSON.parse(readFileSync(url, 'utf8'))
-  return parent ? { ...loadSeed(parent, [...seen, name]), ...own } : own
-}
-const seed = loadSeed(argument)
 
 // The app's own project and bucket, as `npm run emulators` starts them.
 const servicesUrl = new URL('google-services.json', root)
@@ -77,6 +61,17 @@ const build = spawnSync('npm', ['--prefix', 'functions', 'run', 'build'], {
 })
 if (build.status !== 0) process.exit(build.status ?? 1)
 
+const { initializeApp } = functionsRequire('firebase-admin/app')
+const { getStorage } = functionsRequire('firebase-admin/storage')
+// Required after the build, so the loader matches the current source.
+const { loadSeed, seedOrganizations, seedUid } = functionsRequire(
+  './lib/organizations/emulator-seed/seed.js',
+)
+// Load before clearing: a bad name must not wipe the last scenario.
+// A relative .json path resolves from the working directory (under
+// `npm run`, the repository root).
+const seed = loadSeed(argument)
+
 // Emulator-only REST endpoints: wipe the previous scenario.
 for (const url of [
   `http://${firestore}/emulator/v1/projects/${projectId}/databases/(default)/documents`,
@@ -89,11 +84,6 @@ for (const url of [
     )
 }
 
-const { initializeApp } = functionsRequire('firebase-admin/app')
-const { getStorage } = functionsRequire('firebase-admin/storage')
-const { seedOrganizations, seedUid } = functionsRequire(
-  './lib/organizations/emulator-seed/seed.js',
-)
 initializeApp({ projectId, storageBucket })
 await getStorage().bucket().deleteFiles({ prefix: 'submissions/seed-' })
 await seedOrganizations(seed)
