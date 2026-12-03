@@ -183,6 +183,7 @@ test.each(['unchanged', 'withdrawn', 'anonymous'] as const)(
                 action: 'decline',
                 mutationId: 'test-mutation',
                 organizationId: 'rescue',
+                submissionId: 'cloud-sighting',
                 catalogVersion: 'v1',
                 disclosureVersion: 1,
               },

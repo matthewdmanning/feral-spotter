@@ -26,6 +26,7 @@ export type PendingOrganizationAction = {
   | { action: 'grant'; grant: GrantRequest }
   | {
       action: 'decline'
+      submissionId: string
       catalogVersion: string
       disclosureVersion: GrantRequest['disclosureVersion']
     }
@@ -100,6 +101,7 @@ const requestBody = (item: PendingOrganizationAction) => ({
   organizationId: item.organizationId,
   ...(item.action === 'decline'
     ? {
+        submissionId: item.submissionId,
         catalogVersion: item.catalogVersion,
         disclosureVersion: item.disclosureVersion,
       }

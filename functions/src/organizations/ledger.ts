@@ -4,7 +4,12 @@ import { RequestError } from './errors'
 export const SHARING_DISCLOSURE_VERSION = 1
 
 export type LedgerMutation =
-  | { type: 'decline'; organizationId: string; catalogVersion: string }
+  | {
+      type: 'decline'
+      organizationId: string
+      submissionId: string
+      catalogVersion: string
+    }
   | { type: 'blockOrganization'; organizationId: string; token: string }
   | { type: 'unblockOrganization'; organizationId: string; token: string }
   | {

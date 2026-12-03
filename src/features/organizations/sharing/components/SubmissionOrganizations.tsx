@@ -1,4 +1,3 @@
-import { SHARING_DISCLOSURE_VERSION } from '@/src/features/organizations/lib/permissions'
 import { useEffect } from 'react'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import {
@@ -18,7 +17,6 @@ import { reconcileSharingDraft } from '@/src/features/organizations/lib/draft'
 import { useOrganizationDirectory } from '@/src/features/organizations/hooks/useOrganizationDirectory'
 import {
   useOrganizationSharingStore,
-  persistOrganizationSharing,
   EMPTY_ORGANIZATION_ACCOUNT,
 } from '@/src/features/organizations/hooks/useOrganizationSharingStore'
 import { useOrganizationsFlag } from '@/src/features/organizations/hooks/useOrganizationsFlag'
@@ -139,6 +137,8 @@ export function SubmissionOrganizations() {
                   selectedIds: checked
                     ? [...(draft?.selectedIds ?? []), org.id]
                     : (draft?.selectedIds.filter((id) => id !== org.id) ?? []),
+                  declinedIds:
+                    draft?.declinedIds?.filter((id) => id !== org.id) ?? [],
                 })
               }
             />
@@ -189,29 +189,22 @@ export function SubmissionOrganizations() {
               })
             }
           />
-          <TextButton
-            onPress={() => {
-              if (!draft) return
-              const sharing = useOrganizationSharingStore.getState()
-              for (const organizationId of draft.selectedIds) {
-                sharing.enqueue(user.uid, {
-                  action: 'decline',
-                  organizationId,
-                  catalogVersion: draft.catalogVersion,
-                  disclosureVersion: SHARING_DISCLOSURE_VERSION,
-                })
-              }
-              patch({ selectedIds: [] })
-              void persistOrganizationSharing()
-                .then(() => sharing.sync(user.uid))
-                .catch(() => {
-                  // The sharing outbox remains available for the next sync.
-                })
-            }}
-          >
-            {copy.declineSharing}
-          </TextButton>
         </>
+      )}
+      {!!draft && !!directory.organizations.length && (
+        // Always reachable while organizations are offered, also after every
+        // box is cleared. The decline is sent with the Sighting (send.ts), so
+        // each receipt names the Sighting it covers.
+        <TextButton
+          onPress={() =>
+            patch({
+              selectedIds: [],
+              declinedIds: directory.organizations.map((org) => org.id),
+            })
+          }
+        >
+          {copy.declineSharing}
+        </TextButton>
       )}
       <TextButton onPress={() => router.push('/(home-tabs)/settings')}>
         {copy.configureFields}

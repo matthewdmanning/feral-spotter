@@ -57,6 +57,19 @@ Each item was checked against published type definitions
    its own file, and its foreground effect moved to `DevicePermissionRuntime`
    in `features/permissions`, mounted in `AppProviders`.
 
+### Follow-up review of `daff38f` (PR comment, 2026-12-03)
+
+8. **A decline named no Sighting (fixed).** The receipt, wire body and
+   handler carried no Submission id, and clearing every box hid the button.
+   The decline now lives in the draft and is sent with the Sighting, with its
+   cloud id. The button stays visible while organizations are offered. The
+   service requires a valid, existing Sighting. A stateful flow test covers the
+   cleared-boxes path, `organizationSubmission.test.tsx` covers the send, and
+   the emulator test covers the 400 and 404 cases.
+9. **No baseline after accepting v3 (fixed).** `DevicePermissionRuntime`
+   watched `accepted` only. It now watches acceptance of the current version.
+   The new test fails under the old condition.
+
 ### Resolved, no action
 
 - **`response.ios?.accuracy`:** exists as `'full' | 'reduced'`. The typecheck
@@ -72,8 +85,9 @@ Each item was checked against published type definitions
 
 ## Verification
 
-Passed: `npm run typecheck`, `functions` typecheck, app and functions Jest.
-Not run: Firestore emulator tests, lint over the whole repo, and a device run.
+Passed: `npm run typecheck`, `functions` typecheck, app and functions Jest,
+and the Firebase emulator suites (`npm run test:organizations:emulator`).
+Not run: lint over the whole repo, and a device run.
 
 ## Follow-up
 
