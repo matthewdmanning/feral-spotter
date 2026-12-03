@@ -42,6 +42,38 @@ Android permissions needed by the scenario.
 - Ask the user when a prompt needs their credentials or a choice outside
   the test scenario.
 
+## Organizations with a mocked API
+
+A development build can answer every Organizations request from an in-app
+mock. No Organizations API or emulator is needed. A release build ignores the
+mock: the switch is checked together with `__DEV__`.
+
+1. Put these in `.env.local`:
+
+   ```bash
+   EXPO_PUBLIC_ORGANIZATIONS=true
+   EXPO_PUBLIC_ORGANIZATIONS_MOCK=true
+   ```
+
+   Use `EXPO_PUBLIC_AUTH_MOCK=true` too if the build has no Firebase sign-in.
+   The mock needs a signed-in account, because the app sends a Bearer token.
+
+2. Restart Metro: `EXPO_PUBLIC_*` values are read at bundle time. No native
+   rebuild is needed.
+3. Edit `src/features/organizations/config/organizationsMock.json` to set the
+   data: the catalog, the permission ledger, memberships, rosters, shared
+   Sightings, comments and reactions. Save, then reload the app. Each reload
+   starts again from the file.
+4. To see an error state, map the action to an HTTP status under `failures`,
+   for example `"failures": { "memberships": 503 }`. Action names are the
+   `action` values the app sends, such as `catalog`, `list`, `grant` and
+   `sharedSightings`.
+5. Use `latencyMs` to hold loading states on screen. Use `0` for no delay.
+
+Writes (grants, revocations, leaving, comments and reactions) change only the
+in-memory copy. The mock checks no membership or coverage rules, so it cannot
+show those refusals unless `failures` sets them.
+
 ## Before every physical-device/emulator run: enable Firebase debug logging
 
 Native Firebase SDK logs (Storage, Auth) are silent by default — a failed

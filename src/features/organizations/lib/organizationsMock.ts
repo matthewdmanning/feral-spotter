@@ -1,0 +1,269 @@
+import scenario from '@/src/features/organizations/config/organizationsMock.json'
+import {
+  mutateLedger,
+  SHARING_DISCLOSURE_VERSION,
+  type LedgerMutation,
+} from '@/functions/src/organizations/ledger'
+import { RequestError } from '@/functions/src/organizations/errors'
+import type {
+  Catalog,
+  GrantRequest,
+  Permission,
+  PermissionLedger,
+  SharedSighting,
+} from '@/src/shared/types/Organizations'
+import type { MembershipSummary } from '@/functions/src/organizations/membership/domain'
+import {
+  REACTIONS,
+  type PinComment,
+  type PinReactionCount,
+} from '@/functions/src/organizations/interactions/domain'
+
+/**
+ * The data a development build's mocked Organizations API answers with. The
+ * developer edits `config/organizationsMock.json`; a reload starts again from
+ * that file. Writes change only the in-memory copy.
+ */
+export interface OrganizationsMockData {
+  /** Delay before each reply, so loading states stay visible. */
+  latencyMs?: number
+  /** Action name to HTTP status: that action fails with this status. */
+  failures?: Record<string, number>
+  catalog: Catalog & { cacheRadiusKm: number }
+  ledger: PermissionLedger
+  memberships: MembershipSummary[]
+  /** Organization id to roster display names. */
+  members: Record<string, string[]>
+  /** Organization id to the Sightings its members can see. */
+  sharedSightings: Record<string, SharedSighting[]>
+  /** Data URI returned for every shared photo. */
+  photo: string
+  /** Pin id to its comments, newest first. */
+  comments: Record<string, PinComment[]>
+  /** Pin id to reaction counts; keys left out count zero. */
+  reactions: Record<string, Partial<Record<string, number>>>
+}
+
+type Body = Record<string, unknown> & { action?: unknown }
+interface Reply {
+  status: number
+  body?: unknown
+}
+
+const ok = (body: unknown): Reply => ({ status: 200, body })
+const fail = (status: number): Reply => ({ status })
+const str = (value: unknown) => (typeof value === 'string' ? value : '')
+
+/** Builds the stored Permission the real API derives from a grant. */
+function permissionFor(
+  grant: GrantRequest,
+  organizationName: string,
+): Permission {
+  return {
+    submissionId: grant.submissionId,
+    organizationId: grant.organizationId,
+    organizationName,
+    catalogVersion: grant.catalogVersion,
+    epoch: grant.epoch,
+    confirmedAt: new Date().toISOString(),
+    anonymous: grant.anonymous,
+    fields: grant.settings.fields,
+    injured: false,
+    disclosureVersion: SHARING_DISCLOSURE_VERSION,
+    data: {
+      catCount: 1,
+      generalLocation: { south: 0, west: 0, north: 0, east: 0 },
+    },
+  }
+}
+
+/**
+ * A stand-in for the organizations Cloud Function at the `fetch` boundary.
+ * The app's request wrapper still runs: auth token, timeout, account checks
+ * and status mapping. Like the real function it answers 401 without a Bearer
+ * token. It checks no other authorization and validates little input.
+ */
+export function createOrganizationsMock(seed: OrganizationsMockData) {
+  const data: OrganizationsMockData = structuredClone(seed)
+  const publicLedger = () => ({
+    epochs: data.ledger.epochs,
+    permissions: data.ledger.permissions,
+  })
+  const reactionsFor = (pinId: string): PinReactionCount[] =>
+    REACTIONS.map(({ key }) => ({
+      key,
+      count: data.reactions[pinId]?.[key] ?? 0,
+      mine: false,
+    }))
+  const mutate = (mutation: LedgerMutation): Reply => {
+    data.ledger = mutateLedger(data.ledger, mutation, new Date().toISOString())
+    return ok(publicLedger())
+  }
+  const setStatus = (
+    organizationId: string,
+    status: MembershipSummary['status'],
+  ) => {
+    data.memberships = data.memberships.map((m) =>
+      m.organizationId === organizationId ? { ...m, status } : m,
+    )
+  }
+
+  function answer(body: Body): Reply {
+    const action = str(body.action)
+    const failure = data.failures?.[action]
+    if (failure) return fail(failure)
+    const organizationId = str(body.organizationId)
+    const pinId = str(body.id)
+    switch (action) {
+      case 'catalog':
+        return ok(data.catalog)
+      case 'list':
+        return ok(publicLedger())
+      case 'grant': {
+        const grant = body.grant as GrantRequest
+        const name =
+          data.catalog.organizations.find((o) => o.id === organizationId)
+            ?.name ?? organizationId
+        return mutate({
+          type: 'grant',
+          organizationId,
+          permission: permissionFor(grant, name),
+        })
+      }
+      case 'decline':
+        return mutate({
+          type: 'decline',
+          organizationId,
+          submissionId: str(body.submissionId),
+          catalogVersion: str(body.catalogVersion),
+        })
+      case 'revoke':
+        return mutate({
+          type: 'revoke',
+          organizationId,
+          submissionId: str(body.submissionId),
+        })
+      case 'revokeOrganization':
+        return mutate({ type: 'revokeOrganization', organizationId })
+      case 'memberships':
+        return ok({
+          memberships: data.memberships,
+          ...(body.includePermissions === true ? { ledger: data.ledger } : {}),
+        })
+      case 'joinOrganization':
+        return ok({ memberships: data.memberships })
+      case 'organizationMembers':
+        return ok({
+          members: (data.members[organizationId] ?? []).map((displayName) => ({
+            displayName,
+          })),
+          cursor: null,
+        })
+      case 'reviewLeaving':
+        return ok({
+          catalogVersion: data.catalog.version,
+          epoch: data.ledger.epochs[organizationId] ?? 0,
+          shareCount: data.ledger.permissions.filter(
+            (p) => p.organizationId === organizationId && !p.revokedAt,
+          ).length,
+        })
+      case 'leaveOrganization': {
+        const choice = body.choice as { mode?: string } | undefined
+        if (choice?.mode === 'revoke')
+          mutate({ type: 'revokeOrganization', organizationId })
+        setStatus(organizationId, 'left')
+        return ok({ memberships: data.memberships, ledger: data.ledger })
+      }
+      case 'resumeLeaving':
+        return ok({ memberships: data.memberships, ledger: data.ledger })
+      case 'sharedSightings':
+        return ok({
+          sightings: data.sharedSightings[organizationId] ?? [],
+          cursor: null,
+        })
+      case 'sharedPhoto':
+        return ok({ image: data.photo })
+      case 'pinComments':
+        return ok({ comments: data.comments[pinId] ?? [], cursor: null })
+      case 'pinReactions':
+        return ok({ reactions: reactionsFor(pinId) })
+      case 'addPinComment': {
+        const comment: PinComment = {
+          id: str(body.mutationId),
+          body: str(body.body).trim(),
+          createdAt: new Date().toISOString(),
+          author: 'You',
+          mine: true,
+        }
+        data.comments[pinId] = [comment, ...(data.comments[pinId] ?? [])]
+        return ok({ comment })
+      }
+      case 'deletePinComment':
+        data.comments[pinId] = (data.comments[pinId] ?? []).filter(
+          (c) => c.id !== body.commentId,
+        )
+        return ok({ deleted: true })
+      case 'setPinReaction': {
+        const key = str(body.reaction)
+        const counts = (data.reactions[pinId] ??= {})
+        counts[key] = Math.max(0, (counts[key] ?? 0) + (body.active ? 1 : -1))
+        return ok({
+          reactions: reactionsFor(pinId).map((r) =>
+            r.key === key ? { ...r, mine: body.active === true } : r,
+          ),
+        })
+      }
+      default:
+        return fail(400)
+    }
+  }
+
+  return async function organizationsMockFetch(
+    _url: string,
+    init: RequestInit = {},
+  ): Promise<Response> {
+    const { signal } = init
+    await new Promise<void>((resolve, reject) => {
+      const aborted = () =>
+        reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }))
+      if (signal?.aborted) return aborted()
+      const timer = setTimeout(resolve, data.latencyMs ?? 0)
+      signal?.addEventListener('abort', () => {
+        clearTimeout(timer)
+        aborted()
+      })
+    })
+    const headers = new Headers(init.headers)
+    if (!/^Bearer \S+$/.test(headers.get('Authorization') ?? ''))
+      return new Response(null, { status: 401 })
+    let reply: Reply
+    try {
+      reply = answer(JSON.parse(String(init.body)) as Body)
+    } catch (error) {
+      reply = fail(error instanceof RequestError ? error.status : 400)
+    }
+    return reply.body === undefined
+      ? new Response(null, { status: reply.status })
+      : new Response(JSON.stringify(reply.body), {
+          status: reply.status,
+          headers: { 'Content-Type': 'application/json' },
+        })
+  }
+}
+
+/** Never fetched: the mock answers before any network call. */
+export const ORGANIZATIONS_MOCK_URL = 'mock://organizations'
+
+/** On only in a development build with EXPO_PUBLIC_ORGANIZATIONS_MOCK=true. */
+export const organizationsMockEnabled = () =>
+  __DEV__ && process.env.EXPO_PUBLIC_ORGANIZATIONS_MOCK === 'true'
+
+let instance: ReturnType<typeof createOrganizationsMock> | null = null
+/** The app's mock, seeded once per JS reload from the scenario file. */
+export function organizationsMockFetch() {
+  // JSON cannot type coverage tuples or status unions; the file is trusted dev data.
+  instance ??= createOrganizationsMock(
+    scenario as unknown as OrganizationsMockData,
+  )
+  return instance
+}

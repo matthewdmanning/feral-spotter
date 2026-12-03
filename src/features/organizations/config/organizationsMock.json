@@ -1,0 +1,113 @@
+{
+  "latencyMs": 400,
+  "failures": {},
+  "catalog": {
+    "version": "mock-1",
+    "cacheRadiusKm": 50,
+    "organizations": [
+      {
+        "id": "riverside-rescue",
+        "name": "Riverside Cat Rescue",
+        "active": true,
+        "location": "Riverside",
+        "coverage": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-180, -85],
+              [180, -85],
+              [180, 85],
+              [-180, 85],
+              [-180, -85]
+            ]
+          ]
+        }
+      },
+      {
+        "id": "hillside-tnr",
+        "name": "Hillside TNR Volunteers",
+        "active": true,
+        "location": "Hillside",
+        "coverage": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-180, -85],
+              [180, -85],
+              [180, 85],
+              [-180, 85],
+              [-180, -85]
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "ledger": {
+    "epochs": {},
+    "permissions": []
+  },
+  "memberships": [
+    {
+      "organizationId": "riverside-rescue",
+      "organizationName": "Riverside Cat Rescue",
+      "status": "active",
+      "leaving": false,
+      "memberCount": 3,
+      "location": {
+        "label": "Riverside",
+        "center": { "latitude": 34.0, "longitude": -117.4 }
+      }
+    },
+    {
+      "organizationId": "hillside-tnr",
+      "organizationName": "Hillside TNR Volunteers",
+      "status": "pending",
+      "leaving": false,
+      "memberCount": 5,
+      "location": {
+        "label": "Hillside",
+        "center": { "latitude": 34.1, "longitude": -117.3 }
+      }
+    }
+  ],
+  "members": {
+    "riverside-rescue": ["Alex", "Sam", "You"],
+    "hillside-tnr": ["Jordan", "Riley", "Casey", "Morgan", "Taylor"]
+  },
+  "sharedSightings": {
+    "riverside-rescue": [
+      {
+        "id": "0000000000000000000000000000000000000000000000000000000000000001",
+        "catCount": 2,
+        "generalLocation": {
+          "south": 33.98,
+          "west": -117.42,
+          "north": 34.02,
+          "east": -117.38
+        },
+        "preciseLocation": { "latitude": 34.0, "longitude": -117.4 },
+        "cats": [{ "coat": "Tabby" }, { "coat": "Black" }],
+        "photoCount": 1
+      }
+    ]
+  },
+  "photo": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==",
+  "comments": {
+    "0000000000000000000000000000000000000000000000000000000000000001": [
+      {
+        "id": "c1",
+        "body": "Seen near the creek most mornings.",
+        "createdAt": "2026-12-01T15:00:00.000Z",
+        "author": "Sam",
+        "mine": false
+      }
+    ]
+  },
+  "reactions": {
+    "0000000000000000000000000000000000000000000000000000000000000001": {
+      "heart": 2,
+      "eyes": 1
+    }
+  }
+}
