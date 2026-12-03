@@ -1,0 +1,9 @@
+{
+  "extends": "default",
+  "failures": {
+    "catalog": 503,
+    "list": 503,
+    "memberships": 503,
+    "sharedSightings": 503
+  }
+}

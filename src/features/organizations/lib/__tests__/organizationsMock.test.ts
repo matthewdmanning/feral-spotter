@@ -1,24 +1,31 @@
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { authProvider } from '@/src/features/auth/lib'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import {
   organizationRequest,
   OrganizationSyncError,
 } from '@/src/features/organizations/lib/api'
-import scenario from '@/src/features/organizations/config/organizationsMock.json'
+import scenario from '@/src/features/organizations/config/organizations-mock/default.json'
 import { fakeOrganizationsService } from '@/src/test-utils/organizationsService'
+import { resolveOrganizationsMockScenario } from '@/src/features/organizations/lib/organizationsMock'
+import { ORGANIZATIONS_MOCK_SCENARIOS } from '@/src/features/organizations/config/organizationsMockScenarios'
 import type {
   Catalog,
   PermissionLedger,
 } from '@/src/shared/types/Organizations'
 
 // The shipped scenario, with one failure set as a developer would set it.
-jest.mock('@/src/features/organizations/config/organizationsMock.json', () => ({
-  ...jest.requireActual(
-    '@/src/features/organizations/config/organizationsMock.json',
-  ),
-  latencyMs: 0,
-  failures: { memberships: 403 },
-}))
+jest.mock(
+  '@/src/features/organizations/config/organizations-mock/default.json',
+  () => ({
+    ...jest.requireActual(
+      '@/src/features/organizations/config/organizations-mock/default.json',
+    ),
+    latencyMs: 0,
+    failures: { memberships: 403 },
+  }),
+)
 
 const globals = globalThis as unknown as { __DEV__: boolean }
 
@@ -112,4 +119,28 @@ test('a failure set in the scenario reaches the app as that status', async () =>
   ).catch((caught: unknown) => caught)
   expect(error).toBeInstanceOf(OrganizationSyncError)
   expect(error).toMatchObject({ status: 403, message: expect.any(String) })
+})
+
+test('EXPO_PUBLIC_ORGANIZATIONS_MOCK selects a scenario by name', async () => {
+  process.env.EXPO_PUBLIC_ORGANIZATIONS_MOCK = 'service-down'
+  await expect(
+    organizationRequest({ action: 'catalog' }, 'owner'),
+  ).rejects.toMatchObject({ status: 503 })
+  process.env.EXPO_PUBLIC_ORGANIZATIONS_MOCK = 'no-such-scenario'
+  await expect(
+    organizationRequest({ action: 'catalog' }, 'owner'),
+  ).rejects.toThrow('no scenario "no-such-scenario"')
+})
+
+test('every scenario file is registered and resolves', () => {
+  const folder = join(__dirname, '../../config/organizations-mock')
+  const files = readdirSync(folder)
+    .filter((file) => file.endsWith('.json'))
+    .map((file) => file.replace(/\.json$/, ''))
+  expect(Object.keys(ORGANIZATIONS_MOCK_SCENARIOS).sort()).toEqual(files.sort())
+  for (const name of files) {
+    const data = resolveOrganizationsMockScenario(name)
+    expect(Array.isArray(data.catalog.organizations)).toBe(true)
+    expect(Array.isArray(data.memberships)).toBe(true)
+  }
 })
