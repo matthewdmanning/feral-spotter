@@ -163,3 +163,21 @@ See also [2026-11-24-fix-audit-duplication.md](2026-11-24-fix-audit-duplication.
 - A status set under `failures` reaches the app as an `OrganizationSyncError` with that status.
 
 **Verification:** typecheck, lint, organizations Jest suites. No device drive: the screens showing mock data on a device is unverified.
+
+## 2026-12-03 — extension: named mock scenarios and an emulator seed (#548)
+
+**Purpose:** One mock file could show only one state. Developers also needed the real Organizations API, with its rules, over known data in the Firebase emulators.
+**Change:**
+
+- In-app mock: `EXPO_PUBLIC_ORGANIZATIONS_MOCK=<name>` picks a JSON scenario in `config/organizations-mock/` (`default`, `new-member`, `service-down`); `true` means `default`. `config/organizationsMockScenarios.ts` imports each file statically, because Metro bundles only static imports. `"extends"` inherits another scenario; each top-level key replaces the inherited value whole. An unknown name throws, naming the registry.
+- Emulator seed: `functions/src/organizations/emulator-seed/seed.ts` writes a scenario through the real service and store code (`writeCatalog`, invites, joins and moderation, `updateLedger` with `makePermission`, comments, reactions). Accounts get uid `seed-{key}`. It is compiled into `functions/lib` but not exported from `index.ts`, so it is never deployed.
+- `npm run organizations:seed -- [NAME|FILE]` (`scripts/seed-organizations-emulator.mjs`) refuses non-loopback hosts, builds Functions, loads the scenario, clears the Firestore and Auth emulators, deletes `submissions/seed-*`, then seeds. A bad name fails before anything is cleared.
+- Findings: the catalog validator refuses a ring spanning -180..180, and the server refuses a Sighting with no cats, so the seed defaults to one cat. The Functions emulator reads bucket `PROJECT.appspot.com` for a `demo-` project.
+- Setup steps: [test-driving.md](../agents/test-driving.md#organizations-with-a-mocked-api).
+
+**Tests:**
+
+- `lib/__tests__/organizationsMock.test.ts`: selection by name, an unknown name, and every JSON file registered and resolving.
+- `functions/src/organizations/emulator-tests/seed.emulator.test.ts` (emulator lane): each scenario file seeds, and its accounts, memberships, active shares, comments and reactions read back as declared. It erases only `seed-*` accounts.
+
+**Verification:** organizations emulator lane (67 tests) passed. `npm run organizations:seed` ran against emulators for `new-member`, then `default` over it. Earlier, the real `organizationsApi` in the Functions emulator served seeded memberships, the ledger, shared Sightings, the roster, comments, reactions and a shared photo. No device drive.
