@@ -101,8 +101,8 @@ lands in both.
   `PhotoStore` (MediaStore, pending flag on API 29+, legacy path on 24-28),
   `PhotoSharer` (FileProvider, `ACTION_SEND` or `ACTION_SEND_MULTIPLE` with the
   DNG), `CaptureStorage` and `CacheSweep`, `PhotoFileNames`, `SubjectBox`.
-- Build: Gradle 9.4.1 wrapper, AGP 9.2.1, compileSdk 37, minSdk 24, CameraX
-  1.7.0, Compose BOM 2026.08.00. App ID `com.mmanning.feralcamera`.
+- Build: Gradle 9.4.1 wrapper, AGP 9.2.1, compileSdk 37, targetSdk 37, minSdk 24,
+  Kotlin 2.4.20, CameraX 1.7.0, Compose BOM 2026.08.00. App ID `com.mmanning.feralcamera`.
 - CI: `.github/workflows/standalone-camera-app.yml`;
   `scripts/check-camera-core-purity.sh`, also run by `npm run test:android-unit`.
 - Docs: ADR 0010, `PROJECT_STRUCTURE.md`, `native-code.md`, `builds.md`.
@@ -129,17 +129,18 @@ lands in both.
 - [x] Formatting of changed docs and YAML: prettier
 - [x] Native camera app unit tests and debug APK build: `./gradlew :core:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug`
 - [x] CI checks on `9e26755d` (including `Android unit tests/android-unit` and `Standalone camera app/build`)
+- [x] Native camera app emulator drive (`Pixel_7_-_37.0`, API 37, `emulator-5554`): permission prompt, preview, flash cycle, front/back lens switch, tap-to-focus, long-press subject metering, all Field conditions (`None`, `Low light`, `Distant motion`, `Fine detail`), capture + `RawJpegSettlement` JPEG fallback, MediaStore save (`Pictures/FeralCamera`, `image/jpeg`), Android share chooser + Back + Done, Discard + cache cleanup, `DiagnosticsOverlay` overflow fix. See [run note](../test-drives/run-notes/2026-12-04-feral-camera-android-emulator.md).
 
-**Needs test drive (no device/emulator run yet):**
+**Needs physical-device / remaining test drive:**
 
 - Expo app regression drive (plan Phase 1): compare `session_bound` and
   `capture_saved` diagnostics before and after on the Pixel 7, and confirm a
   Field condition capture still returns `rawUri`.
-- Native camera app drive: preview, both lenses, all flash modes, pinch, tap and
-  long-press focus, every Field condition, a RAW+JPEG capture, Save (JPEG and
-  DNG appear in Google Photos), Share to Gmail or Drive, Discard.
-- That MediaStore accepts `image/x-adobe-dng` in the Images collection on
-  the test devices.
+- Physical Pixel 7 verification for two-finger pinch zoom (`pinch_ended` /
+  `zoomLabel`) and full RAW+DNG sidecar attachment (`DNG attached`,
+  `image/x-adobe-dng` in `MediaStore`, multi-item share): the emulator virtual
+  camera fails `DngCreator` (`Missing metadata fields for tag CalibrationIlluminant1`)
+  and unrooted Play Store AVDs block `sendevent` multitouch injection.
 
 ## Graveyard: pivots and corrections
 
@@ -202,6 +203,25 @@ lands in both.
   build keeps `srcDir`, because it uses KGP, not built-in Kotlin.
 - Verified: `:core:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug`
   pass locally. Not driven on a device.
+
+## 2026-12-04 — fix (SDK 37 and Kotlin 2.4.20 alignment)
+
+**Purpose:** Align Android `compileSdk`/`targetSdk` to 37 and Kotlin to 2.4.20 across both Android builds.
+
+**Change:**
+
+- Added `plugins/withSdkVersion.js` (registered in `app.json`) so `expo prebuild` sets `compileSdkVersion = 37` and `targetSdkVersion = 37` on `rootProject.ext` in `android/build.gradle` for all Expo Android builds.
+- Updated `apps/feral-camera-android/gradle/libs.versions.toml` to `targetSdk = "37"` and `kotlin = "2.4.20"` (upgrading AGP 9.2.1's KGP/compiler classpath to 2.4.20) and updated `docs/agents/builds.md`.
+- Verified: `expo prebuild --clean --platform android`, `:native-identification-camera:testDebugUnitTest` (under `android/`), and `:core:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug` (under `apps/feral-camera-android/`) pass locally on JDK 17. Not driven on a device.
+
+## 2026-12-04 — fix (DiagnosticsOverlay overflow and emulator test drive)
+
+**Purpose:** Prevent long diagnostics logs from pushing `BottomBar` off screen, and verify the standalone app on the API 37 Android emulator (`Pixel_7_-_37.0`).
+
+**Change:**
+
+- Moved `DiagnosticsOverlay` and `ErrorBanner` in `CameraScreen.kt` inside `Column(Modifier.weight(1f).fillMaxWidth())`, gave `DiagnosticsOverlay` `Modifier.weight(1f, fill = false)` and `.verticalScroll(rememberScrollState())`, so `BottomBar` remains pinned at the bottom even with 8 wrapped diagnostic lines.
+- Verified: `:core:testDebugUnitTest`, `:app:testDebugUnitTest`, `:app:installDebug`, and an end-to-end drive on `Pixel_7_-_37.0` (`emulator-5554`, API 37). See [the emulator run note](../test-drives/run-notes/2026-12-04-feral-camera-android-emulator.md).
 
 ## 2026-12-04 — refactor (#553)
 

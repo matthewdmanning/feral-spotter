@@ -9,6 +9,7 @@
 
 # Logs
 *.log
+test-drives/logs/
 
 # Session handoffs and reference notes — working files, not history
 scratchpad/
