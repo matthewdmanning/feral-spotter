@@ -101,8 +101,10 @@ class PhotoStore(private val context: Context) {
   @Suppress("DEPRECATION")
   private fun insertLegacy(source: File, displayName: String, mimeType: String): Written {
     val target = File(legacyAlbum(), displayName)
+    var copied = false
     try {
       source.copyTo(target, overwrite = false)
+      copied = true
       val values = ContentValues().apply {
         put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
         put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
@@ -112,7 +114,7 @@ class PhotoStore(private val context: Context) {
         ?: throw IOException("MediaStore refused $displayName")
       return Written(uri, target)
     } catch (error: Throwable) {
-      target.delete()
+      if (copied || error !is FileAlreadyExistsException) target.delete()
       throw error as? IOException ?: IOException(error)
     }
   }

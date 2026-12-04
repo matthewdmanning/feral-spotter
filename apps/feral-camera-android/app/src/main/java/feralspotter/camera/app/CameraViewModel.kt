@@ -39,7 +39,7 @@ data class CameraUiState(
 )
 
 /**
- * Screen state for the standalone camera. It holds no Context-bound camera
+ * Screen state for the native camera app. It holds no Context-bound camera
  * object: the activity owns the CameraSessionController, because the
  * controller holds views and must not outlive the activity.
  */
@@ -123,9 +123,10 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
     if (review == null || review.photo != photo) it else it.copy(screen = review.copy(saveState = saveState))
   }
 
-  /** Deletes the cached files and returns to the camera. */
+  /** Deletes the cached files and returns to the camera. Ignored while a save is running. */
   fun discard() {
     val review = _state.value.screen as? Screen.Review ?: return
+    if (review.saveState == SaveState.Saving) return
     viewModelScope.launch(Dispatchers.IO) {
       review.photo.jpegFile.delete()
       review.photo.rawFile?.delete()

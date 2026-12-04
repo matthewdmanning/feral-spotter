@@ -126,7 +126,11 @@ fun ReviewScreen(
         OutlinedButton(onClick = onShare, modifier = Modifier.weight(1f)) {
           Text(stringResource(R.string.share), textAlign = TextAlign.Center)
         }
-        OutlinedButton(onClick = onDiscard, modifier = Modifier.weight(1f)) {
+        OutlinedButton(
+          onClick = onDiscard,
+          enabled = review.saveState != SaveState.Saving,
+          modifier = Modifier.weight(1f)
+        ) {
           Text(stringResource(R.string.discard), textAlign = TextAlign.Center)
         }
       }
@@ -173,8 +177,12 @@ private fun decodeUpright(file: File, maxEdge: Int): ImageBitmap? {
     ExifInterface.ORIENTATION_TRANSVERSE -> { matrix.postRotate(270f); matrix.postScale(-1f, 1f) }
     else -> return decoded.asImageBitmap()
   }
-  val upright: Bitmap =
+  val upright = try {
     Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+  } catch (error: Throwable) {
+    decoded.recycle()
+    return null
+  }
   if (upright !== decoded) decoded.recycle()
   return upright.asImageBitmap()
 }

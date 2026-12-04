@@ -63,7 +63,7 @@ private const val SECTION_RESOLVE = "FeralCam:resolveDimensions"
 private const val COUNTER_FRAME_INTERVAL = "FeralCam:frameIntervalUs"
 
 /** The cache subfolder RAW+JPEG captures write their DNGs to by default. */
-const val RAW_SIDECAR_DIR = "raw-sidecars"
+private const val RAW_SIDECAR_DIR = "raw-sidecars"
 
 /** Milliseconds since this process was forked, the zero point of a cold start. */
 private fun msSinceProcessStart(): Long =

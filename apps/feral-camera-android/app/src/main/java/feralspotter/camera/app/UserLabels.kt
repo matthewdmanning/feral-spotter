@@ -8,7 +8,7 @@ import feralspotter.camera.core.FieldCondition
  * What the user is told when the camera or a capture fails. The core's raw
  * text goes to logcat, never to the screen.
  */
-enum class UserError(@StringRes val message: Int) {
+enum class UserError(@get:StringRes val message: Int) {
   CAMERA_UNAVAILABLE(R.string.error_camera_unavailable),
   NOT_READY(R.string.error_not_ready),
   CAPTURE_FAILED(R.string.error_capture_failed);

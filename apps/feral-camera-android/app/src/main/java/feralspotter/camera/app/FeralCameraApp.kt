@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,7 +50,13 @@ fun FeralCameraApp(viewModel: CameraViewModel, controller: CameraSessionControll
     Surface(modifier = Modifier.fillMaxSize()) {
       val context = LocalContext.current
       var cameraGranted by remember { mutableStateOf(hasPermission(context, Manifest.permission.CAMERA)) }
-      var askedOnce by remember { mutableStateOf(false) }
+      var storageGranted by remember {
+        mutableStateOf(
+          Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
+            hasPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        )
+      }
+      var askedOnce by rememberSaveable { mutableStateOf(false) }
       val cameraPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
       ) { granted ->
@@ -60,6 +67,9 @@ fun FeralCameraApp(viewModel: CameraViewModel, controller: CameraSessionControll
       // so check again each time the app returns to the foreground.
       LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         cameraGranted = hasPermission(context, Manifest.permission.CAMERA)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+          storageGranted = hasPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        }
       }
 
       if (!cameraGranted) {
@@ -95,8 +105,7 @@ fun FeralCameraApp(viewModel: CameraViewModel, controller: CameraSessionControll
             onDiscard = { viewModel.discard() },
             onStorageDenied = { viewModel.onStorageDenied() },
             onDone = { viewModel.backToCamera() },
-            needsLegacyStoragePermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
-              !hasPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            needsLegacyStoragePermission = !storageGranted
           )
         }
       }

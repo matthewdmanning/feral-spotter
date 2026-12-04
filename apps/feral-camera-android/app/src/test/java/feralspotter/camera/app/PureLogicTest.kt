@@ -67,6 +67,8 @@ class CameraSettingsTest {
     assertEquals(null, settings.fieldCondition)
     assertEquals(true, settings.maxDetail)
     assertEquals(true, settings.motionPriority)
+    assertEquals(false, settings.subjectMetering)
+    assertEquals(false, settings.diagnostics)
   }
 }
 

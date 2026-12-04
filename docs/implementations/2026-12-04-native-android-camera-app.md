@@ -3,7 +3,7 @@
 **Scope:** feature + refactor
 **Issues/spec:** [plan](../planning/2026-12-04-native-android-camera-app.md), [ADR 0010](../adr/0010-shared-android-camera-core.md)
 **Date:** 2026-12-04
-**Branch/PR:** `claude/native-android-camera-app-0mse14`
+**Branch/PR:** `claude/native-android-camera-app-0mse14` (#552)
 
 ## Scope
 
@@ -41,7 +41,7 @@ lands in both.
   `modules/native-identification-camera/android/core/` and both Gradle builds
   add it to their `kotlin` source set.
 - **Reason:** `android/` is generated and autolinking makes one Gradle project
-  per module, so a subproject would need a config plugin. A copy would drift.
+  per module folder, so a subproject would need a config plugin. A copy would drift.
   See ADR 0010.
 
 ### The controller is a move, not a rewrite
@@ -109,11 +109,12 @@ lands in both.
 
 ## Tests
 
-| Test file                                                         | What it verifies                                                                                                     |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `modules/…/android/core/src/test/…/PhotoDimensionsTest.kt` (new)  | EXIF quarter turns swap axes; other orientations keep them.                                                          |
-| `modules/…/android/core/src/test/…/*Test.kt` (moved, unchanged)   | Existing tuning, field config, RAW settlement, focus, zoom tests.                                                    |
-| `apps/feral-camera-android/app/src/test/…/PureLogicTest.kt` (new) | File names, cache sweep age rule, flash cycle, lens flip, settings defaults, subject box clamping, diagnostic lines. |
+| Test file                                                              | What it verifies                                                                                                     |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `modules/…/android/core/src/test/…/PhotoDimensionsTest.kt` (new)       | EXIF quarter turns swap axes; other orientations keep them.                                                          |
+| `modules/…/android/core/src/test/…/*Test.kt` (moved, unchanged)        | Existing tuning, field config, RAW settlement, focus, zoom tests.                                                    |
+| `apps/feral-camera-android/app/src/test/…/PureLogicTest.kt` (new)      | File names, cache sweep age rule, flash cycle, lens flip, settings defaults, subject box clamping, diagnostic lines. |
+| `apps/feral-camera-android/app/src/test/…/ReviewFindingsTest.kt` (new) | Zoom-mapped subject box, collision-free legacy naming, bounded review decode sampling, user error mapping.           |
 
 **Not tested:**
 
@@ -126,18 +127,11 @@ lands in both.
 
 - [x] Core purity check: `bash scripts/check-camera-core-purity.sh`
 - [x] Formatting of changed docs and YAML: prettier
+- [x] Native camera app unit tests and debug APK build: `./gradlew :core:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug`
+- [x] CI checks on `9e26755d` (including `Android unit tests/android-unit` and `Standalone camera app/build`)
 
-**Unverified (the user asked that no build be run):**
+**Needs test drive (no device/emulator run yet):**
 
-- No Kotlin compile in either build, and no Gradle unit-test run. Status:
-  **needs build and test drive.**
-- The library versions in `gradle/libs.versions.toml` were read from Maven
-  metadata, not resolved by a build. Compose BOM, activity, lifecycle and
-  core-ktx may need a bump or a drop if Gradle reports a compileSdk or Kotlin
-  metadata mismatch.
-- The `kotlin.srcDir` line in the Expo module's `build.gradle` is unbuilt.
-  If the Expo build opts out of built-in Kotlin, the folder may need to go on
-  the `java` set instead.
 - Expo app regression drive (plan Phase 1): compare `session_bound` and
   `capture_saved` diagnostics before and after on the Pixel 7, and confirm a
   Field condition capture still returns `rawUri`.
@@ -160,7 +154,7 @@ lands in both.
 
 **Change:**
 
-- CI on `ab68e19` passed all nine checks. The Expo build compiles the core
+- CI on `ab68e19` and `9e26755` passed all nine checks. The Expo build compiles the core
   through `kotlin.srcDir`; prebuild sets `android.builtInKotlin=false`, so it
   uses KGP. The open item on the `kotlin.srcDir` line above is closed.
 - All phases shipped as one PR (#552), not one per phase.
@@ -180,3 +174,17 @@ lands in both.
 - The Gradle wrapper is the verified 9.4.1 jar and scripts.
 - Deferred: ViewModel tests, a Maestro smoke flow, a light theme, front-camera
   mirroring, Back on an unsaved photo, action SHA pins.
+
+## 2026-12-04 — fix (second review pass)
+
+**Purpose:** Address remaining PR #552 review items and concurrency/UI edge cases found on inspection.
+
+**Change:**
+
+- Made `RAW_SIDECAR_DIR` private in `CameraSessionController.kt`.
+- Disabled Discard in `ReviewScreen` while a save is running and guarded `CameraViewModel.discard()` against concurrent file deletion.
+- Added `enableEdgeToEdge` with dark system bar styles in `MainActivity`.
+- Preserved `askedOnce` with `rememberSaveable` and refreshed legacy storage permission state on resume in `FeralCameraApp`.
+- Enforced `heightIn(min = 48.dp)` on settings dialog radio and toggle rows.
+- Guarded `PhotoStore.insertLegacy` catch cleanup against deleting a pre-existing file on `FileAlreadyExistsException`, and guarded `Bitmap.createBitmap` in `ReviewScreen.decodeUpright`.
+- Fixed Kotlin 2.2 `@get:StringRes` annotation-target warning on `UserError.message`, and pinned `subjectMetering`/`diagnostics` defaults in `PureLogicTest`.
