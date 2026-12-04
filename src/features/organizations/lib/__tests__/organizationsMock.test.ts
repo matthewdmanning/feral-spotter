@@ -164,6 +164,27 @@ test('pin writes remain idempotent when the app retries a request', async () => 
   })
 })
 
+test('a scenario invite code adds a pending membership once', async () => {
+  process.env.EXPO_PUBLIC_ORGANIZATIONS_MOCK = 'new-member'
+  const join = (code: string) =>
+    organizationRequest<{ memberships: { status: string }[] }>(
+      { action: 'joinOrganization', code },
+      'owner',
+    )
+  const code = Object.keys(scenario.invites)[0]
+  const pending = {
+    ...scenario.invites[code as keyof typeof scenario.invites],
+    status: 'pending',
+    leaving: false,
+  }
+  await expect(join(` ${code} `)).resolves.toEqual({ memberships: [pending] })
+  // A retried or repeated join leaves the request as it is.
+  await expect(join(code)).resolves.toEqual({ memberships: [pending] })
+
+  await expect(join('x'.repeat(32))).rejects.toMatchObject({ status: 404 })
+  await expect(join('too-short')).rejects.toMatchObject({ status: 400 })
+})
+
 test('EXPO_PUBLIC_ORGANIZATIONS_MOCK selects a scenario by name', async () => {
   process.env.EXPO_PUBLIC_ORGANIZATIONS_MOCK = 'service-down'
   await expect(
