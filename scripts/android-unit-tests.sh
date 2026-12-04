@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the camera module's JVM unit tests (modules/native-identification-camera/
-# android/src/test). They cover pure Kotlin only: no device, no emulator.
+# android/core/src/test). They cover pure Kotlin only: no device, no emulator.
 # Usage: npm run test:android-unit
 set -euo pipefail
 
@@ -9,6 +9,8 @@ set -euo pipefail
 if [ ! -d android ]; then
   npx expo prebuild --platform android
 fi
+
+bash scripts/check-camera-core-purity.sh
 
 cd android
 
