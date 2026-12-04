@@ -20,6 +20,26 @@ changes in the [native source or config plugins](native-code.md#1-where-native-c
 See [device setup](test-driving.md#before-launching-the-app) for Metro access
 over USB.
 
+## Native camera app
+
+`apps/feral-camera-android` is a separate Gradle project, not an Expo build.
+It needs no Node, no prebuild and no `google-services.json`. Run these from
+that folder, on JDK 17, with `ANDROID_HOME` (or `local.properties`) pointing
+at an SDK that has platform 37:
+
+| Task           | Command                                                    |
+| -------------- | ---------------------------------------------------------- |
+| Unit tests     | `./gradlew :core:testDebugUnitTest :app:testDebugUnitTest` |
+| Debug APK      | `./gradlew :app:assembleDebug`                             |
+| Install on USB | `./gradlew :app:installDebug`                              |
+
+Its app ID is `com.mmanning.feralcamera`, so it installs beside the Expo app.
+Its `gradle/libs.versions.toml` pins React Native's AGP, minSdk and compileSdk,
+and the camera module's CameraX version, because both builds compile the same
+camera core ([ADR 0010](../adr/0010-shared-android-camera-core.md)). After an
+Expo or React Native upgrade, update that catalog to match. CI builds it in
+`.github/workflows/standalone-camera-app.yml`.
+
 ## Emulator builds
 
 Both emulator builds make a debug APK for an Android emulator. They build only

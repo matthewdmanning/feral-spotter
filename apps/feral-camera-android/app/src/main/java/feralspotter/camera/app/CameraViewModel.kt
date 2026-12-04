@@ -1,0 +1,140 @@
+package feralspotter.camera.app
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import feralspotter.camera.core.CapturedPhoto
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** What the app shows: the live camera, or one capture under review. */
+sealed interface Screen {
+  data object Camera : Screen
+
+  data class Review(
+    val photo: CapturedPhoto,
+    val saveState: SaveState = SaveState.NotSaved
+  ) : Screen
+}
+
+enum class SaveState { NotSaved, Saving, Saved, Failed }
+
+data class CameraUiState(
+  val settings: CameraSettings = CameraSettings(),
+  val screen: Screen = Screen.Camera,
+  /** True from the shutter press until the capture settles; blocks a second press. */
+  val capturing: Boolean = false,
+  val cameraReady: Boolean = false,
+  /** The last camera or capture error, shown until the next success. */
+  val error: String? = null,
+  /** The most recent diagnostic events, newest last. */
+  val diagnostics: List<String> = emptyList(),
+  val settingsOpen: Boolean = false
+)
+
+/**
+ * Screen state for the standalone camera. It holds no Context-bound camera
+ * object: the activity owns the CameraSessionController, because the
+ * controller holds views and must not outlive the activity.
+ */
+class CameraViewModel(application: Application) : AndroidViewModel(application) {
+  private val storage = CaptureStorage(application)
+  private val photoStore = PhotoStore(application)
+
+  private val _state = MutableStateFlow(CameraUiState())
+  val state: StateFlow<CameraUiState> = _state.asStateFlow()
+
+  init {
+    viewModelScope.launch(Dispatchers.IO) { storage.sweep() }
+  }
+
+  fun updateSettings(change: (CameraSettings) -> CameraSettings) {
+    _state.update { it.copy(settings = change(it.settings)) }
+  }
+
+  fun cycleFlash() = updateSettings { it.copy(flash = it.flash.next()) }
+
+  fun flipLens() = updateSettings { it.copy(lens = it.lens.flipped()) }
+
+  fun setSettingsOpen(open: Boolean) = _state.update { it.copy(settingsOpen = open) }
+
+  fun onCameraReady() = _state.update { it.copy(cameraReady = true, error = null) }
+
+  fun onCameraError(message: String) = _state.update { it.copy(cameraReady = false, error = message) }
+
+  fun onDiagnostic(fields: Map<String, Any>) = _state.update {
+    val line = DiagnosticLine.format(fields)
+    it.copy(diagnostics = (it.diagnostics + line).takeLast(DiagnosticLine.KEEP))
+  }
+
+  /** Returns false when a capture is already running; the caller then does nothing. */
+  fun beginCapture(): Boolean {
+    var started = false
+    _state.update {
+      if (it.capturing || it.screen != Screen.Camera) {
+        it
+      } else {
+        started = true
+        it.copy(capturing = true)
+      }
+    }
+    return started
+  }
+
+  fun onCaptured(photo: CapturedPhoto) = _state.update {
+    it.copy(capturing = false, error = null, screen = Screen.Review(photo))
+  }
+
+  fun onCaptureFailed(message: String) = _state.update {
+    it.copy(capturing = false, error = message)
+  }
+
+  fun save() {
+    val review = _state.value.screen as? Screen.Review ?: return
+    if (review.saveState == SaveState.Saving || review.saveState == SaveState.Saved) return
+    setSaveState(review.photo, SaveState.Saving)
+    viewModelScope.launch {
+      val result = withContext(Dispatchers.IO) {
+        runCatching { photoStore.save(review.photo) }
+      }
+      setSaveState(review.photo, if (result.isSuccess) SaveState.Saved else SaveState.Failed)
+    }
+  }
+
+  private fun setSaveState(photo: CapturedPhoto, saveState: SaveState) = _state.update {
+    val review = it.screen as? Screen.Review
+    if (review == null || review.photo != photo) it else it.copy(screen = review.copy(saveState = saveState))
+  }
+
+  /** Deletes the cached files and returns to the camera. */
+  fun discard() {
+    val review = _state.value.screen as? Screen.Review ?: return
+    viewModelScope.launch(Dispatchers.IO) {
+      review.photo.jpegFile.delete()
+      review.photo.rawFile?.delete()
+    }
+    _state.update { it.copy(screen = Screen.Camera) }
+  }
+
+  /**
+   * Returns to the camera and keeps the cached files, because a share may
+   * still be reading them. The cache sweep deletes them later.
+   */
+  fun backToCamera() = _state.update { it.copy(screen = Screen.Camera) }
+}
+
+/** One diagnostic event as a short line for the on-screen overlay. Pure. */
+object DiagnosticLine {
+  const val KEEP = 8
+
+  fun format(fields: Map<String, Any>): String {
+    val event = fields["event"]?.toString() ?: "event"
+    val rest = fields.filterKeys { it != "event" }.entries.joinToString(" ") { "${it.key}=${it.value}" }
+    return if (rest.isEmpty()) event else "$event $rest"
+  }
+}

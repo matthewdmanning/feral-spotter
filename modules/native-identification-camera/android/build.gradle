@@ -15,6 +15,16 @@ android {
   lintOptions {
     abortOnError false
   }
+  // The Expo-free camera core. The standalone Android camera app
+  // (apps/feral-camera-android) compiles the same folder, so both apps run one
+  // CameraX session. Nothing under core/ may import expo.* or React Native;
+  // scripts/check-camera-core-purity.sh enforces that.
+  // The folders go on the `kotlin` source set: with AGP 9's built-in Kotlin,
+  // that is the only place an added Kotlin folder is compiled from.
+  sourceSets {
+    main.kotlin.srcDir 'core/src/main/java'
+    test.kotlin.srcDir 'core/src/test/java'
+  }
 }
 
 dependencies {

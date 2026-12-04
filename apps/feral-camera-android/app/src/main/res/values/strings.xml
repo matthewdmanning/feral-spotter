@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Feral Camera</string>
+  <string name="permission_title">Camera access needed</string>
+  <string name="permission_body">Feral Camera needs the camera to take photos.</string>
+  <string name="permission_grant">Allow camera</string>
+  <string name="permission_settings">Open settings</string>
+  <string name="shutter">Take photo</string>
+  <string name="switch_lens">Switch camera</string>
+  <string name="settings">Capture settings</string>
+  <string name="flash_off">Flash off</string>
+  <string name="flash_auto">Flash auto</string>
+  <string name="flash_on">Flash on</string>
+  <string name="save">Save</string>
+  <string name="share">Share</string>
+  <string name="discard">Discard</string>
+  <string name="saved">Saved to Pictures/FeralCamera</string>
+  <string name="save_failed">Could not save. Try again.</string>
+  <string name="share_chooser">Share photo</string>
+  <string name="field_condition">Field condition</string>
+  <string name="field_condition_none">None</string>
+  <string name="max_detail">Max detail</string>
+  <string name="motion_priority">Motion priority</string>
+  <string name="subject_metering">Subject metering (long-press)</string>
+  <string name="diagnostics">Show diagnostics</string>
+  <string name="done">Done</string>
+  <string name="raw_attached">DNG attached</string>
+</resources>

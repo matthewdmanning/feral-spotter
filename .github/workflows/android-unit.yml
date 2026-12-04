@@ -10,6 +10,7 @@ on:
     paths:
       - 'modules/native-identification-camera/**'
       - 'scripts/android-unit-tests.sh'
+      - 'scripts/check-camera-core-purity.sh'
       - 'app.json'
       - 'app.config.js'
       - 'plugins/**'

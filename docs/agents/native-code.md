@@ -11,16 +11,18 @@ fail on a Kotlin or Swift mistake. A compile is the only check you have.
 
 ## 1. Where native code lives
 
-| Path                                                                | Tracked            | Edit it?                                           |
-| ------------------------------------------------------------------- | ------------------ | -------------------------------------------------- |
-| `modules/native-identification-camera/android/src/main/java/…/*.kt` | yes                | yes — this is the source                           |
-| `modules/native-identification-camera/ios/*.swift`                  | yes                | yes — this is the source                           |
-| `modules/ios-camera-optimizer/ios/*.swift`                          | yes                | yes — this is the source                           |
-| `modules/*/android/build.gradle`, `modules/*/ios/*.podspec`         | yes                | yes, with care                                     |
-| `modules/*/src/*.ts`                                                | yes                | yes — the shared contract both platforms implement |
-| `android/`                                                          | **no**, gitignored | **never** — `expo prebuild` regenerates it         |
-| `ios/`                                                              | **no**, gitignored | **never** — `expo prebuild` regenerates it         |
-| `modules/*/android/build/`                                          | no                 | never — Gradle output                              |
+| Path                                                                     | Tracked            | Edit it?                                            |
+| ------------------------------------------------------------------------ | ------------------ | --------------------------------------------------- |
+| `modules/native-identification-camera/android/core/src/main/java/…/*.kt` | yes                | yes — the shared CameraX core; no Expo or RN import |
+| `modules/native-identification-camera/android/src/main/java/…/*.kt`      | yes                | yes — the Expo adapter over the core                |
+| `apps/feral-camera-android/**`                                           | yes                | yes — the standalone native camera app              |
+| `modules/native-identification-camera/ios/*.swift`                       | yes                | yes — this is the source                            |
+| `modules/ios-camera-optimizer/ios/*.swift`                               | yes                | yes — this is the source                            |
+| `modules/*/android/build.gradle`, `modules/*/ios/*.podspec`              | yes                | yes, with care                                      |
+| `modules/*/src/*.ts`                                                     | yes                | yes — the shared contract both platforms implement  |
+| `android/`                                                               | **no**, gitignored | **never** — `expo prebuild` regenerates it          |
+| `ios/`                                                                   | **no**, gitignored | **never** — `expo prebuild` regenerates it          |
+| `modules/*/android/build/`                                               | no                 | never — Gradle output                               |
 
 `android/` and `ios/` are build output, not source. An edit there is lost at the
 next prebuild and cannot be committed. If a change seems to belong in `android/`,
@@ -89,14 +91,21 @@ else will surface them.
 `npm test` runs Jest over JavaScript only. No instrumentation test or XCTest
 target exists.
 
-The camera module has JVM unit tests for its pure Kotlin
-(`modules/native-identification-camera/android/src/test/`): `ViewZoomTest`,
-`FieldCaptureConfigTest`, `RawJpegSettlementTest`. Run them with
-`npm run test:android-unit` (prebuilds `android/` if missing, then Gradle
-`:native-identification-camera:testDebugUnitTest`). CI does not run them. They
-cannot reach the view or the module: anything touching CameraX, a `Context`
-or Expo needs a device. To test new logic there, extract it into a pure class
-first, as `ViewZoom` and `RawJpegSettlement` are.
+The camera core has JVM unit tests for its pure Kotlin
+(`modules/native-identification-camera/android/core/src/test/`), such as
+`ViewZoomTest`, `FieldCaptureConfigTest`, `RawJpegSettlementTest` and
+`PhotoDimensionsTest`. Run them with `npm run test:android-unit` (prebuilds
+`android/` if missing, then Gradle
+`:native-identification-camera:testDebugUnitTest`), or without Node from
+`apps/feral-camera-android` (see [builds.md](builds.md#native-camera-app)).
+CI runs them in `android-unit.yml` and `standalone-camera-app.yml`. They
+cannot reach the controller, the view or the module: anything touching
+CameraX, a `Context` or Expo needs a device. To test new logic there, extract
+it into a pure class first, as `ViewZoom` and `RawJpegSettlement` are.
+
+The core is shared with the standalone camera app
+([ADR 0010](../adr/0010-shared-android-camera-core.md)). A core change must
+compile in both builds, and must be driven in both apps.
 
 So a native change is verified in exactly two ways, and you must say which one
 you did:
