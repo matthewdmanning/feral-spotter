@@ -1,6 +1,10 @@
 package feralspotter.camera.app
 
+import androidx.annotation.OptIn
+import androidx.camera.core.ExperimentalZeroShutterLag
+import androidx.camera.core.ImageCapture
 import feralspotter.camera.core.CaptureErrorCodes
+import feralspotter.camera.core.CaptureTuning
 import feralspotter.camera.core.ViewZoom
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -71,5 +75,21 @@ class UserErrorTest {
     assertEquals(UserError.CAPTURE_FAILED, UserError.fromCaptureCode(CaptureErrorCodes.CAPTURE_FAILED))
     assertEquals(UserError.CAPTURE_FAILED, UserError.fromCaptureCode(CaptureErrorCodes.NO_DIMENSIONS))
     assertEquals(UserError.CAPTURE_FAILED, UserError.fromCaptureCode("ERR_SOMETHING_NEW"))
+  }
+}
+
+class CaptureModeLabelTest {
+  // UserLabels matches the core's mode names as strings. A renamed core name
+  // would fall through to the default label, so two modes would share one.
+  @OptIn(ExperimentalZeroShutterLag::class)
+  @Test
+  fun eachCoreCaptureModeHasItsOwnLabel() {
+    val modes = listOf(
+      ImageCapture.CAPTURE_MODE_ZERO_SHUTTER_LAG,
+      ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY,
+      ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY
+    )
+    val labels = modes.map { UserLabels.captureMode(CaptureTuning.captureModeName(it)) }
+    assertEquals(modes.size, labels.toSet().size)
   }
 }

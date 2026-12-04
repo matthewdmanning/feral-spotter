@@ -23,10 +23,10 @@ android {
   // With built-in Kotlin, an added Kotlin folder must go on the kotlin set.
   sourceSets {
     getByName("main") {
-      kotlin.srcDir(sharedCore.resolve("main/java"))
+      kotlin.directories += sharedCore.resolve("main/java").path
     }
     getByName("test") {
-      kotlin.srcDir(sharedCore.resolve("test/java"))
+      kotlin.directories += sharedCore.resolve("test/java").path
     }
   }
 }

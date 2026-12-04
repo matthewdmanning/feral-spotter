@@ -188,3 +188,17 @@ lands in both.
 - Enforced `heightIn(min = 48.dp)` on settings dialog radio and toggle rows.
 - Guarded `PhotoStore.insertLegacy` catch cleanup against deleting a pre-existing file on `FileAlreadyExistsException`, and guarded `Bitmap.createBitmap` in `ReviewScreen.decodeUpright`.
 - Fixed Kotlin 2.2 `@get:StringRes` annotation-target warning on `UserError.message`, and pinned `subjectMetering`/`diagnostics` defaults in `PureLogicTest`.
+
+## 2026-12-04 — fix (third review pass)
+
+**Purpose:** Close two review items that the earlier passes left open.
+
+**Change:**
+
+- Added `CaptureModeLabelTest`. `UserLabels.captureMode` matches the core's
+  mode names as strings, so a renamed core name now fails a test.
+- Replaced the deprecated `kotlin.srcDir` with `kotlin.directories` in
+  `apps/feral-camera-android/core/build.gradle.kts`. The Expo module's Groovy
+  build keeps `srcDir`, because it uses KGP, not built-in Kotlin.
+- Verified: `:core:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug`
+  pass locally. Not driven on a device.
