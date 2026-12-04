@@ -181,3 +181,16 @@ See also [2026-11-24-fix-audit-duplication.md](2026-11-24-fix-audit-duplication.
 - `functions/src/organizations/emulator-tests/seed.emulator.test.ts` (emulator lane): each scenario file seeds, and its accounts, memberships, active shares, comments and reactions read back as declared. It erases only `seed-*` accounts.
 
 **Verification:** organizations emulator lane (67 tests) passed. `npm run organizations:seed` ran against emulators for `new-member`, then `default` over it. Earlier, the real `organizationsApi` in the Functions emulator served seeded memberships, the ledger, shared Sightings, the roster, comments, reactions and a shared photo. No device drive.
+
+## 2026-12-04 — extension: joining through the in-app mock (#548)
+
+**Purpose:** In the mock, `joinOrganization` returned the membership list unchanged, so the join flow could not be tried without the emulators (PR #550 review question).
+**Change:**
+
+- A scenario's `invites` maps an invite code to the membership card a join adds. Like the server, the mock trims the code, refuses a malformed one with 400 and an unknown one with 404, keeps an active or pending membership as it is, refuses a join while leaving with 409, and otherwise adds a pending membership.
+- `default` has one code per organization; `new-member` inherits them.
+- Earlier on this date, pin writes in the mock became idempotent: a repeated reaction or a comment retried with the same `mutationId` counts once.
+
+**Tests:** `lib/__tests__/organizationsMock.test.ts`: in `new-member`, a code adds one pending membership, a repeat leaves it, and bad codes fail with 404 and 400.
+
+**Verification:** organizations Jest suites (64 tests), typecheck and lint passed. No device drive.

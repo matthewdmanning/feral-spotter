@@ -85,11 +85,16 @@ A release build ignores the mock: the switch is checked together with
    `action` values the app sends, such as `catalog`, `list`, `grant` and
    `sharedSightings`.
 7. Use `latencyMs` to hold loading states on screen. Use `0` for no delay.
+8. To try joining, enter a code from `invites` on the Memberships screen.
+   Each code maps to the membership card a join adds, as pending. Codes are
+   32 letters, digits, `_` or `-`. `default` has one code per organization;
+   use them in `new-member`, which starts with no memberships.
 
-Writes (grants, revocations, leaving, comments and reactions) change only the
-in-memory copy. Each reload starts again from the file. The mock checks no
-membership or coverage rules, so it cannot show those refusals unless
-`failures` sets them.
+Writes (grants, revocations, joins, leaving, comments and reactions) change
+only the in-memory copy. Each reload starts again from the file. The mock
+checks no coverage or roster rules, so it cannot show those refusals unless
+`failures` sets them. Joining does follow the server: a malformed code fails
+with 400, an unknown code with 404, and a repeated join changes nothing.
 
 ### Emulator seed
 

@@ -5,12 +5,13 @@ import {
   type LedgerMutation,
 } from '@/functions/src/organizations/ledger'
 import { RequestError } from '@/functions/src/organizations/errors'
-import type {
-  Catalog,
-  GrantRequest,
-  Permission,
-  PermissionLedger,
-  SharedSighting,
+import {
+  INVITE_CODE_LENGTH,
+  type Catalog,
+  type GrantRequest,
+  type Permission,
+  type PermissionLedger,
+  type SharedSighting,
 } from '@/src/shared/types/Organizations'
 import type { MembershipSummary } from '@/functions/src/organizations/membership/domain'
 import {
@@ -42,7 +43,14 @@ export interface OrganizationsMockData {
   comments: Record<string, PinComment[]>
   /** Pin id to reaction counts; keys left out count zero. */
   reactions: Record<string, Partial<Record<string, number>>>
+  /**
+   * Invite code to the membership a join adds, as pending. A code is
+   * INVITE_CODE_LENGTH letters, digits, `_` or `-`, as on the server.
+   */
+  invites?: Record<string, Omit<MembershipSummary, 'status' | 'leaving'>>
 }
+
+const INVITE_CODE_PATTERN = new RegExp(`^[a-zA-Z0-9_-]{${INVITE_CODE_LENGTH}}$`)
 
 type Body = Record<string, unknown> & { action?: unknown }
 interface Reply {
@@ -111,6 +119,24 @@ export function createOrganizationsMock(seed: OrganizationsMockData) {
     )
   }
 
+  /** Mirrors the server: adds a pending request unless already a member. */
+  const joinOrganization = (code: string) => {
+    if (!INVITE_CODE_PATTERN.test(code))
+      throw new RequestError(400, 'Invalid invite code')
+    const invite = data.invites?.[code]
+    if (!invite) throw new RequestError(404, 'Invalid invite code')
+    const previous = data.memberships.find(
+      (m) => m.organizationId === invite.organizationId,
+    )
+    if (previous?.leaving)
+      throw RequestError.confirmAgain('Finish leaving before joining again')
+    if (previous?.status === 'active' || previous?.status === 'pending') return
+    data.memberships = [
+      ...data.memberships.filter((m) => m !== previous),
+      { ...invite, status: 'pending', leaving: false },
+    ]
+  }
+
   function answer(body: Body): Reply {
     const action = str(body.action)
     const failure = data.failures?.[action]
@@ -154,6 +180,7 @@ export function createOrganizationsMock(seed: OrganizationsMockData) {
           ...(body.includePermissions === true ? { ledger: data.ledger } : {}),
         })
       case 'joinOrganization':
+        joinOrganization(str(body.code).trim())
         return ok({ memberships: data.memberships })
       case 'organizationMembers':
         return ok({
@@ -290,6 +317,7 @@ const EMPTY: OrganizationsMockData = {
   photo: '',
   comments: {},
   reactions: {},
+  invites: {},
 }
 
 /**

@@ -109,5 +109,25 @@
       "heart": 2,
       "eyes": 1
     }
+  },
+  "invites": {
+    "riverside-rescue-invite-code-001": {
+      "organizationId": "riverside-rescue",
+      "organizationName": "Riverside Cat Rescue",
+      "memberCount": 3,
+      "location": {
+        "label": "Riverside",
+        "center": { "latitude": 34.0, "longitude": -117.4 }
+      }
+    },
+    "hillside-tnr-invite-code-0000001": {
+      "organizationId": "hillside-tnr",
+      "organizationName": "Hillside TNR Volunteers",
+      "memberCount": 5,
+      "location": {
+        "label": "Hillside",
+        "center": { "latitude": 34.1, "longitude": -117.3 }
+      }
+    }
   }
 }
