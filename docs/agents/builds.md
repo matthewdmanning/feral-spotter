@@ -53,6 +53,17 @@ cannot reach live Firebase.
 the env values turn on. Consent and sign-in come from the app's saved state on
 the emulator, so the build does not set them.
 
+A debug build reads `EXPO_PUBLIC_*` values from Metro, not from the APK.
+`npm run start:online-emulator` runs the settings check, then starts Metro
+with `EXPO_PUBLIC_ALL_FEATURES=true`. That switch opens every gate in
+[`FEATURE_FLAGS`](../../src/shared/config/constants.ts) except Apple and
+Facebook sign-in, whose providers do not exist yet. A PostHog rollout cannot
+close Organizations or pin interactions while it is on. Release builds ignore
+it.
+
+On an emulator, a debug build uses a fixed stub location, not the emulator's
+GPS. See `src/core/location/liveFix.ts`.
+
 1. Put the app's real `google-services.json` in the repo root. The script
    stops if the file is missing or is the demo placeholder.
 2. Run `npm run env:pull -- development`. Put `ANDROID_GEOLOCATOR` in
@@ -62,7 +73,8 @@ the emulator, so the build does not set them.
    settings. It stops when `EXPO_PUBLIC_USE_FIREBASE_EMULATOR`,
    `EXPO_PUBLIC_AUTH_MOCK` or `EXPO_PUBLIC_UPLOADS_MOCK` is `true`, or when a
    feature URL points at an emulator host.
-4. Run `npx expo start` from the same shell, so Metro reads the same values.
+4. Run `npm run start:online-emulator` from the same shell, so Metro reads
+   the same values.
 5. Install the APK with `adb install -r` to keep the app's saved state.
 
 ## Build settings and environment files

@@ -29,6 +29,7 @@
     "clean-debug": "bash scripts/android-build.sh",
     "android:emulator-build": "bash scripts/android-emulator-build.sh local",
     "android:emulator-build:online": "bash scripts/android-emulator-build.sh online",
+    "start:online-emulator": "node scripts/start-online-emulator.mjs",
     "test:android-unit": "bash scripts/android-unit-tests.sh",
     "device-monitor": "bash scripts/device-monitor.sh",
     "gradle:debug": "expo prebuild --clean && cd android && .\\gradlew assembleDebug",
