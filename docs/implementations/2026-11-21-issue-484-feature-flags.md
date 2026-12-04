@@ -67,3 +67,16 @@ with no version got `0.0.0` and lost Google sign-in. An RC version such as
 | `src/features/auth/lib/__tests__/authProviders.test.ts` | The default flags release only Google. Each provider is released only by its own flag. |
 
 **Not tested:** no device drive. The tutorial gate is a direct flag read.
+
+## 2026-12-04 — extension
+
+**Purpose:** The online emulator build must run with every feature gate open.
+In a debug build, `emailUpdates` was off and `organizations` depended on
+`EXPO_PUBLIC_ORGANIZATIONS` and a PostHog rollout.
+**Change:** `EXPO_PUBLIC_ALL_FEATURES=true` in a debug bundle sets
+`FEATURE_FLAGS.allFeaturesOpen`. It opens `emailUpdates` and `organizations`.
+`appleSignIn` and `facebookSignIn` stay off until their providers exist.
+`npm run start:online-emulator` sets it for Metro. Release builds ignore it.
+`src/shared/config/__tests__/allFeaturesOpen.invariant.test.ts` reads every
+flag, so a new flag the switch leaves closed fails. Organizations side:
+[2026-11-07-feat-organizations.md](2026-11-07-feat-organizations.md).

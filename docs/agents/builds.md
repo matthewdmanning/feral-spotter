@@ -10,6 +10,8 @@ For device verification, use the [test-drive guide](test-driving.md).
 | ------------------ | --------------------------------------------------- | ----- |
 | Android debug      | `npm run android -- --device <serial>`              | Yes   |
 | Android standalone | `npm run android -- --variant release --no-bundler` | No    |
+| Android emulator   | `npm run android:emulator-build`                    | Yes   |
+| Emulator, online   | `npm run android:emulator-build:online`             | Yes   |
 | iOS debug (macOS)  | `npm run ios`                                       | Yes   |
 
 Use Expo CLI for local builds. Run `npx expo prebuild --clean` when native
@@ -17,6 +19,63 @@ configuration or dependencies need to be regenerated. Keep persistent native
 changes in the [native source or config plugins](native-code.md#1-where-native-code-lives).
 See [device setup](test-driving.md#before-launching-the-app) for Metro access
 over USB.
+
+## Emulator builds
+
+Both emulator builds make a debug APK for an Android emulator. They build only
+`x86_64` and compile and target Android 17 (API 37) with the
+[API 37 init script](../../scripts/gradle/target-sdk-37.gradle). The release
+build keeps the React Native default target. Android 17 has no 32-bit `x86`
+system images. Both builds keep the app ID and the debug signing key, so
+`adb install -r` keeps the app's saved state.
+
+### Local emulator build
+
+`npm run android:emulator-build` uses the `demo-feral-spotter` Firebase
+project. A `demo-` project exists only in the Firebase emulators, so the build
+cannot reach live Firebase.
+
+1. Move any real `google-services.json` out of the repo root. The script
+   stops if it finds one. It writes a placeholder when none exists.
+2. Run `npm run android:emulator-build`. It runs `expo prebuild --clean`, then
+   `assembleDebug`.
+3. Start the emulators for the demo project:
+   `npx firebase emulators:start --project demo-feral-spotter --only auth,storage,functions`.
+4. Export the [emulator settings](backend.md#test-drive-posture-emulator-by-default)
+   with host `10.0.2.2` and project `demo-feral-spotter`. Then run
+   `npx expo start`.
+5. Install `android/app/build/outputs/apk/debug/app-debug.apk` on an Android 17
+   `x86_64` emulator.
+
+### Online emulator build
+
+`npm run android:emulator-build:online` uses live Firebase and every feature
+the env values turn on. Consent and sign-in come from the app's saved state on
+the emulator, so the build does not set them.
+
+A debug build reads `EXPO_PUBLIC_*` values from Metro, not from the APK.
+`npm run start:online-emulator` runs the settings check, then starts Metro
+with `EXPO_PUBLIC_ALL_FEATURES=true`. That switch opens every gate in
+[`FEATURE_FLAGS`](../../src/shared/config/constants.ts) except Apple and
+Facebook sign-in, whose providers do not exist yet. A PostHog rollout cannot
+close Organizations or pin interactions while it is on. Release builds ignore
+it.
+
+On an emulator, a debug build uses a fixed stub location, not the emulator's
+GPS. See `src/core/location/liveFix.ts`.
+
+1. Put the app's real `google-services.json` in the repo root. The script
+   stops if the file is missing or is the demo placeholder.
+2. Run `npm run env:pull -- development`. Put `ANDROID_GEOLOCATOR` in
+   `.env.local`; it is a GitHub secret, so the pull skips it.
+3. Run `npm run android:emulator-build:online`. The
+   [settings check](../../scripts/check-online-env.mjs) lists unset feature
+   settings. It stops when `EXPO_PUBLIC_USE_FIREBASE_EMULATOR`,
+   `EXPO_PUBLIC_AUTH_MOCK` or `EXPO_PUBLIC_UPLOADS_MOCK` is `true`, or when a
+   feature URL points at an emulator host.
+4. Run `npm run start:online-emulator` from the same shell, so Metro reads
+   the same values.
+5. Install the APK with `adb install -r` to keep the app's saved state.
 
 ## Build settings and environment files
 

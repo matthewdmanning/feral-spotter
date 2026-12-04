@@ -145,3 +145,12 @@ With consent, an unusable PostHog answer (error, bad body, no configuration, off
 **Tests:** `organizationsFlag.test.ts` now drives the real SDK through MSW (`src/test-utils/posthogFlags.ts`): build × consent table, a stale client after revoked consent, concurrent refresh, offline hold, no capture event, parent/child flags, missing evaluation. The Settings, Create and Runtime tests mount the same SDK.
 
 See also [2026-11-24-fix-audit-duplication.md](2026-11-24-fix-audit-duplication.md).
+
+## 2026-12-04 — extension
+
+**Purpose:** With every feature gate open for the online emulator build, a
+PostHog rollout must not close Organizations.
+**Change:** With `FEATURE_FLAGS.allFeaturesOpen`, `useOrganizationsFlag` does
+not ask PostHog, and Organizations and pin interactions stay on. A new case in
+`organizationsFlag.test.ts` sends an off rollout and checks both stay on. The
+switch: [2026-11-21-issue-484-feature-flags.md](2026-11-21-issue-484-feature-flags.md).
