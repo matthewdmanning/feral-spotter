@@ -121,6 +121,49 @@ test('a failure set in the scenario reaches the app as that status', async () =>
   expect(error).toMatchObject({ status: 403, message: expect.any(String) })
 })
 
+test('pin writes remain idempotent when the app retries a request', async () => {
+  const organizationId = 'riverside-rescue'
+  const id = scenario.sharedSightings[organizationId][0].id
+  const request = (body: Record<string, unknown>) =>
+    organizationRequest<Record<string, unknown>>(
+      { ...body, organizationId, id },
+      'owner',
+    )
+
+  await request({ action: 'setPinReaction', reaction: 'heart', active: true })
+  await request({ action: 'setPinReaction', reaction: 'heart', active: true })
+  const afterAdd = await request({ action: 'pinReactions' })
+  expect(afterAdd.reactions).toContainEqual({
+    key: 'heart',
+    count: 3,
+    mine: true,
+  })
+
+  const input = {
+    action: 'addPinComment',
+    mutationId: 'same-write',
+    body: 'Hello',
+  }
+  const first = await request(input)
+  const retry = await request(input)
+  expect(retry.comment).toEqual(first.comment)
+  const comments = await request({ action: 'pinComments' })
+  expect(
+    (comments.comments as unknown[]).filter(
+      (comment) => (comment as { body: string }).body === 'Hello',
+    ),
+  ).toHaveLength(1)
+
+  await request({ action: 'setPinReaction', reaction: 'heart', active: false })
+  await request({ action: 'setPinReaction', reaction: 'heart', active: false })
+  const afterRemove = await request({ action: 'pinReactions' })
+  expect(afterRemove.reactions).toContainEqual({
+    key: 'heart',
+    count: 2,
+    mine: false,
+  })
+})
+
 test('EXPO_PUBLIC_ORGANIZATIONS_MOCK selects a scenario by name', async () => {
   process.env.EXPO_PUBLIC_ORGANIZATIONS_MOCK = 'service-down'
   await expect(
