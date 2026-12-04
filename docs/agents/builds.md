@@ -10,6 +10,7 @@ For device verification, use the [test-drive guide](test-driving.md).
 | ------------------ | --------------------------------------------------- | ----- |
 | Android debug      | `npm run android -- --device <serial>`              | Yes   |
 | Android standalone | `npm run android -- --variant release --no-bundler` | No    |
+| Android emulator   | `npm run android:emulator-build`                    | Yes   |
 | iOS debug (macOS)  | `npm run ios`                                       | Yes   |
 
 Use Expo CLI for local builds. Run `npx expo prebuild --clean` when native
@@ -17,6 +18,27 @@ configuration or dependencies need to be regenerated. Keep persistent native
 changes in the [native source or config plugins](native-code.md#1-where-native-code-lives).
 See [device setup](test-driving.md#before-launching-the-app) for Metro access
 over USB.
+
+## Local emulator build
+
+`npm run android:emulator-build` builds a debug APK for an Android emulator.
+It builds only `x86_64`, compiles and targets Android 17 (API 37), and uses
+the `demo-feral-spotter` Firebase project. A `demo-` project exists only in
+the Firebase emulators, so the build cannot reach live Firebase.
+
+1. Move any real `google-services.json` out of the repo root. The script
+   stops if it finds one. It writes a placeholder when none exists.
+2. Run `npm run android:emulator-build`. It runs `expo prebuild --clean`, then
+   `assembleDebug` with the
+   [API 37 init script](../../scripts/gradle/target-sdk-37.gradle). The
+   release build keeps the React Native default target.
+3. Start the emulators for the demo project:
+   `npx firebase emulators:start --project demo-feral-spotter --only auth,storage,functions`.
+4. Export the [emulator settings](backend.md#test-drive-posture-emulator-by-default)
+   with host `10.0.2.2` and project `demo-feral-spotter`. Then run
+   `npx expo start`.
+5. Install `android/app/build/outputs/apk/debug/app-debug.apk` on an Android 17
+   `x86_64` emulator. Android 17 has no 32-bit `x86` system images.
 
 ## Build settings and environment files
 
