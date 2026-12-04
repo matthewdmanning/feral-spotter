@@ -2,8 +2,7 @@ package feralspotter.camera.core
 
 /**
  * What a CameraSessionController reports to its host. The host decides where
- * each report goes: the Expo view forwards them as React Native events, and
- * the standalone app shows them on screen.
+ * each report goes.
  *
  * Every call arrives on the main thread.
  */
@@ -32,7 +31,7 @@ interface CaptureResultCallback {
   fun onFailed(code: String, message: String?, cause: Throwable?)
 }
 
-/** The capture error codes. The Expo seam passes them to JavaScript unchanged. */
+/** The capture error codes. Hosts may pass them on unchanged; keep them stable. */
 object CaptureErrorCodes {
   const val NOT_READY = "ERR_CAMERA_NOT_READY"
   const val CAPTURE_FAILED = "ERR_CAPTURE_FAILED"

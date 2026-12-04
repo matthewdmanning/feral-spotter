@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -30,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -71,30 +73,37 @@ fun CameraScreen(
   }
 }
 
+// White text on the live preview always sits on a scrim, so it stays legible
+// over sky or snow.
+@Composable
+private fun overlayTextButtonColors() = ButtonDefaults.textButtonColors(
+  contentColor = Color.White,
+  disabledContentColor = Color.White.copy(alpha = 0.38f)
+)
+
 @Composable
 private fun TopBar(state: CameraUiState, viewModel: CameraViewModel) {
-  Row(
-    modifier = Modifier.fillMaxWidth().padding(8.dp),
-    horizontalArrangement = Arrangement.SpaceBetween,
-    verticalAlignment = Alignment.CenterVertically
-  ) {
-    TextButton(onClick = { viewModel.cycleFlash() }) {
-      Text(
-        stringResource(
-          when (state.settings.flash) {
-            Flash.OFF -> R.string.flash_off
-            Flash.AUTO -> R.string.flash_auto
-            Flash.ON -> R.string.flash_on
-          }
-        ),
-        color = Color.White
-      )
+  Column(modifier = Modifier.fillMaxWidth().background(Scrim).padding(horizontal = 8.dp)) {
+    // Two weighted cells: at large font scale each label wraps inside its
+    // half instead of pushing the other off screen.
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+      Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+        TextButton(onClick = { viewModel.cycleFlash() }, colors = overlayTextButtonColors()) {
+          Text(stringResource(UserLabels.flash(state.settings.flash)))
+        }
+      }
+      Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+        TextButton(onClick = { viewModel.setSettingsOpen(true) }, colors = overlayTextButtonColors()) {
+          Text(stringResource(R.string.settings), textAlign = TextAlign.End)
+        }
+      }
     }
     state.settings.fieldCondition?.let {
-      Text(it.telemetryName, color = Color.White, modifier = Modifier.background(Scrim).padding(4.dp))
-    }
-    TextButton(onClick = { viewModel.setSettingsOpen(true) }) {
-      Text(stringResource(R.string.settings), color = Color.White)
+      Text(
+        stringResource(UserLabels.fieldCondition(it)),
+        color = Color.White,
+        modifier = Modifier.padding(start = 12.dp, bottom = 8.dp)
+      )
     }
   }
 }
@@ -107,12 +116,18 @@ private fun BottomBar(
 ) {
   val shutterLabel = stringResource(R.string.shutter)
   Row(
-    modifier = Modifier.fillMaxWidth().padding(24.dp),
-    horizontalArrangement = Arrangement.SpaceBetween,
+    modifier = Modifier.fillMaxWidth().background(Scrim).padding(16.dp),
     verticalAlignment = Alignment.CenterVertically
   ) {
-    TextButton(onClick = { viewModel.flipLens() }, enabled = !state.capturing) {
-      Text(stringResource(R.string.switch_lens), color = Color.White)
+    // Equal weights either side keep the shutter centred at any font scale.
+    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+      TextButton(
+        onClick = { viewModel.flipLens() },
+        enabled = !state.capturing,
+        colors = overlayTextButtonColors()
+      ) {
+        Text(stringResource(R.string.switch_lens))
+      }
     }
     Button(
       onClick = {
@@ -123,7 +138,7 @@ private fun BottomBar(
             override fun onCaptured(photo: CapturedPhoto) = viewModel.onCaptured(photo)
 
             override fun onFailed(code: String, message: String?, cause: Throwable?) =
-              viewModel.onCaptureFailed(message ?: code)
+              viewModel.onCaptureFailed(code, message)
           }
         )
       },
@@ -132,8 +147,7 @@ private fun BottomBar(
       colors = ButtonDefaults.buttonColors(containerColor = Color.White),
       modifier = Modifier.size(76.dp).semantics { contentDescription = shutterLabel }
     ) {}
-    // Balances the lens button so the shutter stays centred.
-    Box(modifier = Modifier.size(width = 96.dp, height = 1.dp))
+    Box(modifier = Modifier.weight(1f))
   }
 }
 
@@ -142,14 +156,14 @@ private fun DiagnosticsOverlay(lines: List<String>) {
   Column(
     modifier = Modifier.fillMaxWidth().padding(8.dp).background(Scrim).padding(8.dp)
   ) {
-    lines.forEach { Text(it, color = Color.White, fontSize = 11.sp, maxLines = 2) }
+    lines.forEach { Text(it, color = Color.White, fontSize = 11.sp, maxLines = 4) }
   }
 }
 
 @Composable
-private fun ErrorBanner(message: String) {
+private fun ErrorBanner(error: UserError) {
   Text(
-    message,
+    stringResource(error.message),
     color = MaterialTheme.colorScheme.onErrorContainer,
     modifier = Modifier
       .fillMaxWidth()
@@ -188,21 +202,25 @@ private fun SettingsDialog(
           ) {
             RadioButton(selected = settings.fieldCondition == option, onClick = null)
             Text(
-              option?.telemetryName ?: stringResource(R.string.field_condition_none),
+              stringResource(UserLabels.fieldCondition(option)),
               modifier = Modifier.padding(start = 8.dp)
             )
           }
         }
-        ToggleRow(stringResource(R.string.max_detail), settings.maxDetail) { value ->
+        ToggleRow(stringResource(R.string.max_detail), null, settings.maxDetail) { value ->
           onChange { it.copy(maxDetail = value) }
         }
-        ToggleRow(stringResource(R.string.motion_priority), settings.motionPriority) { value ->
+        ToggleRow(stringResource(R.string.motion_priority), null, settings.motionPriority) { value ->
           onChange { it.copy(motionPriority = value) }
         }
-        ToggleRow(stringResource(R.string.subject_metering), settings.subjectMetering) { value ->
+        ToggleRow(
+          stringResource(R.string.subject_metering),
+          stringResource(R.string.subject_metering_hint),
+          settings.subjectMetering
+        ) { value ->
           onChange { it.copy(subjectMetering = value) }
         }
-        ToggleRow(stringResource(R.string.diagnostics), settings.diagnostics) { value ->
+        ToggleRow(stringResource(R.string.diagnostics), null, settings.diagnostics) { value ->
           onChange { it.copy(diagnostics = value) }
         }
       }
@@ -210,14 +228,26 @@ private fun SettingsDialog(
   )
 }
 
+/** The whole row is the touch target, not only the switch. */
 @Composable
-private fun ToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+private fun ToggleRow(
+  label: String,
+  hint: String?,
+  checked: Boolean,
+  onCheckedChange: (Boolean) -> Unit
+) {
   Row(
-    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+    modifier = Modifier
+      .fillMaxWidth()
+      .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+      .padding(vertical = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.SpaceBetween
   ) {
-    Text(label, modifier = Modifier.weight(1f))
-    Switch(checked = checked, onCheckedChange = onCheckedChange)
+    Column(modifier = Modifier.weight(1f)) {
+      Text(label)
+      hint?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    }
+    Switch(checked = checked, onCheckedChange = null)
   }
 }

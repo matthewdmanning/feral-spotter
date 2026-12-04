@@ -44,10 +44,10 @@ class CacheSweepTest {
 
 class CameraSettingsTest {
   @Test
-  fun flashCyclesOffAutoOn() {
-    assertEquals(Flash.AUTO, Flash.OFF.next())
+  fun flashCyclesAutoOnOff() {
     assertEquals(Flash.ON, Flash.AUTO.next())
     assertEquals(Flash.OFF, Flash.ON.next())
+    assertEquals(Flash.AUTO, Flash.OFF.next())
   }
 
   @Test
@@ -57,10 +57,13 @@ class CameraSettingsTest {
   }
 
   @Test
-  fun defaultsMatchTheReactNativeApp() {
+  // Pins the product defaults so a change to them is deliberate. They were
+  // chosen to match the React Native app (flash: src/features/camera-control/
+  // hooks/useCapturedPhotoWorkflow.tsx); this test cannot see that file.
+  fun defaultsArePinned() {
     val settings = CameraSettings()
     assertEquals(Lens.BACK, settings.lens)
-    assertEquals(Flash.OFF, settings.flash)
+    assertEquals(Flash.AUTO, settings.flash)
     assertEquals(null, settings.fieldCondition)
     assertEquals(true, settings.maxDetail)
     assertEquals(true, settings.motionPriority)

@@ -1,4 +1,4 @@
-# Versions for the standalone Android camera app.
+# Versions for the native camera app.
 # AGP, minSdk and compileSdk match React Native 0.88
 # (node_modules/react-native/gradle/libs.versions.toml), so the shared camera
 # core compiles under the same toolchain in both apps. AGP 9.2's built-in

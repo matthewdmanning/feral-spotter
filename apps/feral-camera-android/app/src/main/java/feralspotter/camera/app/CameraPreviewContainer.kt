@@ -24,7 +24,11 @@ class CameraPreviewContainer(
   private val controller: CameraSessionController
 ) : FrameLayout(context) {
 
-  private val scaleDetector = ScaleGestureDetector(context, controller.scaleGestureListener)
+  // Quick scale (double tap and drag) would also feed the tap detector a long
+  // press, so only a two-finger pinch zooms.
+  private val scaleDetector = ScaleGestureDetector(context, controller.scaleGestureListener).apply {
+    isQuickScaleEnabled = false
+  }
 
   private val tapDetector = GestureDetector(
     context,
@@ -40,7 +44,11 @@ class CameraPreviewContainer(
       override fun onLongPress(event: MotionEvent) {
         if (width <= 0 || height <= 0 || scaleDetector.isInProgress) return
         controller.setSubjectRegion(
-          SubjectBox.around((event.x / width).toDouble(), (event.y / height).toDouble())
+          SubjectBox.around(
+            (event.x / width).toDouble(),
+            (event.y / height).toDouble(),
+            controller.viewZoom
+          )
         )
       }
     }

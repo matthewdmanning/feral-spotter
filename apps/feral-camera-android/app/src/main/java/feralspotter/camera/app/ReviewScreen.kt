@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -46,6 +47,7 @@ fun ReviewScreen(
   onShare: () -> Unit,
   onDiscard: () -> Unit,
   onDone: () -> Unit,
+  onStorageDenied: () -> Unit,
   needsLegacyStoragePermission: Boolean
 ) {
   val photo = review.photo
@@ -57,7 +59,7 @@ fun ReviewScreen(
   // API 24-28 only: saving to Pictures/ needs the legacy storage permission.
   val storagePermission = rememberLauncherForActivityResult(
     ActivityResultContracts.RequestPermission()
-  ) { granted -> if (granted) onSave() }
+  ) { granted -> if (granted) onSave() else onStorageDenied() }
 
   Column(modifier = Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
     Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
@@ -71,10 +73,16 @@ fun ReviewScreen(
       }
     }
 
-    val details = buildString {
-      append("${photo.width}×${photo.height} · ${photo.captureMode}")
-    }
-    Text(details, color = Color.White, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+    Text(
+      stringResource(
+        R.string.review_details,
+        photo.width,
+        photo.height,
+        stringResource(UserLabels.captureMode(photo.captureMode))
+      ),
+      color = Color.White,
+      modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+    )
     if (photo.rawFile != null) {
       Text(
         stringResource(R.string.raw_attached),
@@ -85,21 +93,18 @@ fun ReviewScreen(
     when (review.saveState) {
       SaveState.Saved -> StatusText(stringResource(R.string.saved))
       SaveState.Failed -> StatusText(stringResource(R.string.save_failed))
+      SaveState.StorageDenied -> StatusText(stringResource(R.string.storage_denied))
       else -> Unit
     }
 
-    Row(
+    // The primary action takes a full-width row, and the other two share the
+    // row below, so labels have room at large font scale.
+    Column(
       modifier = Modifier.fillMaxWidth().padding(16.dp),
-      horizontalArrangement = Arrangement.spacedBy(12.dp)
+      verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-      OutlinedButton(onClick = onDiscard, modifier = Modifier.weight(1f)) {
-        Text(stringResource(R.string.discard))
-      }
-      OutlinedButton(onClick = onShare, modifier = Modifier.weight(1f)) {
-        Text(stringResource(R.string.share))
-      }
       if (review.saveState == SaveState.Saved) {
-        Button(onClick = onDone, modifier = Modifier.weight(1f)) {
+        Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
           Text(stringResource(R.string.done))
         }
       } else {
@@ -112,9 +117,17 @@ fun ReviewScreen(
             }
           },
           enabled = review.saveState != SaveState.Saving,
-          modifier = Modifier.weight(1f)
+          modifier = Modifier.fillMaxWidth()
         ) {
           Text(stringResource(R.string.save))
+        }
+      }
+      Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedButton(onClick = onShare, modifier = Modifier.weight(1f)) {
+          Text(stringResource(R.string.share), textAlign = TextAlign.Center)
+        }
+        OutlinedButton(onClick = onDiscard, modifier = Modifier.weight(1f)) {
+          Text(stringResource(R.string.discard), textAlign = TextAlign.Center)
         }
       }
     }
@@ -137,8 +150,7 @@ private fun decodeUpright(file: File, maxEdge: Int): ImageBitmap? {
   BitmapFactory.decodeFile(file.absolutePath, bounds)
   if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
 
-  var sample = 1
-  while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxEdge) sample *= 2
+  val sample = DecodeSampling.sampleSize(bounds.outWidth, bounds.outHeight, maxEdge)
   val decoded = BitmapFactory.decodeFile(
     file.absolutePath,
     BitmapFactory.Options().apply { inSampleSize = sample }

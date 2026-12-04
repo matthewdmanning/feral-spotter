@@ -71,7 +71,7 @@ private fun msSinceProcessStart(): Long =
 
 /**
  * The CameraX session behind both camera hosts: the Expo view in the React
- * Native app and the standalone Android camera app. It owns the session and
+ * Native app and the native camera app. It owns the session and
  * nothing else. It has no Expo or React Native dependency; the host owns
  * layout, touch routing and where reports go (CameraSessionListener).
  *

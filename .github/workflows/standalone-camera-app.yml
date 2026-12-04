@@ -1,8 +1,8 @@
-# Builds the standalone Android camera app (apps/feral-camera-android) and
+# Builds the native camera app (apps/feral-camera-android) and
 # runs its JVM unit tests and the shared camera core's. Runs only when the app,
 # the shared core or this workflow changes, and on main. The Expo module's own
 # build of the core stays in android-unit.yml.
-name: Standalone camera app
+name: Native camera app
 
 on:
   push:

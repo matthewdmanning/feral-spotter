@@ -19,8 +19,9 @@ data class CapturedPhoto(
   val captureSettings: Map<String, String>
 ) {
   /**
-   * The result map the camera seam resolves to JavaScript. Its keys are part
-   * of the seam contract (`modules/native-identification-camera/src/types.ts`).
+   * The photo as a plain map. A host that sends results across a bridge uses
+   * these keys; keep them stable, because a host may publish them as a
+   * contract.
    */
   fun toResultMap(): Map<String, Any> {
     val result = mutableMapOf<String, Any>(

@@ -8,10 +8,10 @@ The CameraX session lives in one Kotlin folder,
 `modules/native-identification-camera/android/core/`, package
 `feralspotter.camera.core`. Two apps compile it:
 
-| App                                              | How it compiles the core                                                      |
-| ------------------------------------------------ | ----------------------------------------------------------------------------- |
-| The Expo app (`modules/…/android`)               | `build.gradle` adds `core/src/main/java` to the `kotlin` source set.          |
-| The standalone app (`apps/feral-camera-android`) | Its `:core` library module points its `kotlin` source set at the same folder. |
+| App                                                 | How it compiles the core                                                      |
+| --------------------------------------------------- | ----------------------------------------------------------------------------- |
+| The Expo app (`modules/…/android`)                  | `build.gradle` adds `core/src/main/java` to the `kotlin` source set.          |
+| The native camera app (`apps/feral-camera-android`) | Its `:core` library module points its `kotlin` source set at the same folder. |
 
 `CameraSessionController` owns the session: bind and unbind, capture
 (including RAW+JPEG), focus, subject metering, view zoom, low-light boost and
@@ -22,7 +22,7 @@ and touch fixes.
 Nothing under `core/` may import `expo.*` or `com.facebook.react.*`.
 `scripts/check-camera-core-purity.sh` enforces that in both CI workflows.
 
-Decided 2026-12-04, when the standalone app was planned
+Decided 2026-12-04, when the native camera app was planned
 ([plan](../planning/2026-12-04-native-android-camera-app.md)).
 
 ## Why not a Gradle subproject
@@ -41,9 +41,9 @@ other.
 
 ## Consequences
 
-- One toolchain must compile the core in both builds. The standalone app pins
+- One toolchain must compile the core in both builds. The native camera app pins
   React Native's AGP, minSdk and compileSdk, and the same CameraX version. An
-  Expo upgrade that moves them must move the standalone app's version catalog
+  Expo upgrade that moves them must move the native camera app's version catalog
   too.
 - The JavaScript seam (`modules/native-identification-camera/src/types.ts`) is
   unchanged. The JS result map comes from `CapturedPhoto.toResultMap()`.

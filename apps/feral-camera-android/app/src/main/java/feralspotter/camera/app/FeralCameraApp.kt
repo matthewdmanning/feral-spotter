@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,6 +37,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import feralspotter.camera.core.CameraSessionController
 
@@ -50,6 +55,11 @@ fun FeralCameraApp(viewModel: CameraViewModel, controller: CameraSessionControll
       ) { granted ->
         cameraGranted = granted
         askedOnce = true
+      }
+      // A grant made in system settings arrives without a launcher callback,
+      // so check again each time the app returns to the foreground.
+      LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        cameraGranted = hasPermission(context, Manifest.permission.CAMERA)
       }
 
       if (!cameraGranted) {
@@ -83,6 +93,7 @@ fun FeralCameraApp(viewModel: CameraViewModel, controller: CameraSessionControll
               PhotoSharer.share(context, screen.photo, context.getString(R.string.share_chooser))
             },
             onDiscard = { viewModel.discard() },
+            onStorageDenied = { viewModel.onStorageDenied() },
             onDone = { viewModel.backToCamera() },
             needsLegacyStoragePermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
               !hasPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE)
@@ -96,7 +107,14 @@ fun FeralCameraApp(viewModel: CameraViewModel, controller: CameraSessionControll
 @Composable
 private fun PermissionScreen(showSettingsLink: Boolean, onRequest: () -> Unit) {
   val context = LocalContext.current
-  Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+  Box(
+    modifier = Modifier
+      .fillMaxSize()
+      .safeDrawingPadding()
+      .verticalScroll(rememberScrollState())
+      .padding(24.dp),
+    contentAlignment = Alignment.Center
+  ) {
     Column(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(16.dp)

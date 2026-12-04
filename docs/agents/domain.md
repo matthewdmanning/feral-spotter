@@ -98,6 +98,18 @@ _Avoid_: capture pipeline, camera variant (existing telemetry fields with narrow
 Named mapping from `camera_max_detail` + `camera_motion_priority` to one platform capture mode. One table per platform (`CaptureTuning.kt`, `CaptureTuning.swift`), deliberately not shared: the platforms disagree on `(true, true)`, an open product decision, not a defect. Resolved name is sent as telemetry `capture_tuning`, so profiling shows the mode that ran, not the settings that requested it.
 _Avoid_: quality preset, capture profile.
 
+**Field condition**:
+A named still-capture config for a shooting situation: `low_light`, `distant_motion`, `fine_detail` (`FieldCaptureConfig.kt`, Android only). When set, it builds the still capture in place of the Capture tuning; the tuning still sets the preview's frame-rate range. Users see plain names ("Low light"); the snake-case name is the telemetry and prop value.
+_Avoid_: scene mode, preset.
+
+**Camera core**:
+The Expo-free Kotlin CameraX session (`modules/native-identification-camera/android/core/`, `CameraSessionController`) that both Android apps compile (ADR 0010).
+_Avoid_: camera engine, camera library.
+
+**Native camera app**:
+The standalone Android app in `apps/feral-camera-android`: capture, gallery save and share only, on the Camera core. Not a Capture backend: it changes nothing in the Expo app.
+_Avoid_: standalone app (also used for the Expo release build without Metro), camera-only app.
+
 > **Vocabulary under review — do not extend.** Camera telemetry fields and
 > settings booleans are inconsistent: `capture_pipeline` vs `capture_backend`
 > for one concept; `camera_variant` real on one path, constant `native` on the

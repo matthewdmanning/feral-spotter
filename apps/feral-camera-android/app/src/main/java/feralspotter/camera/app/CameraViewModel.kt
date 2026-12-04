@@ -1,6 +1,7 @@
 package feralspotter.camera.app
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import feralspotter.camera.core.CapturedPhoto
@@ -22,7 +23,7 @@ sealed interface Screen {
   ) : Screen
 }
 
-enum class SaveState { NotSaved, Saving, Saved, Failed }
+enum class SaveState { NotSaved, Saving, Saved, Failed, StorageDenied }
 
 data class CameraUiState(
   val settings: CameraSettings = CameraSettings(),
@@ -31,7 +32,7 @@ data class CameraUiState(
   val capturing: Boolean = false,
   val cameraReady: Boolean = false,
   /** The last camera or capture error, shown until the next success. */
-  val error: String? = null,
+  val error: UserError? = null,
   /** The most recent diagnostic events, newest last. */
   val diagnostics: List<String> = emptyList(),
   val settingsOpen: Boolean = false
@@ -65,7 +66,11 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
 
   fun onCameraReady() = _state.update { it.copy(cameraReady = true, error = null) }
 
-  fun onCameraError(message: String) = _state.update { it.copy(cameraReady = false, error = message) }
+  /** [message] is the core's raw text: it goes to logcat, and the user sees a plain message. */
+  fun onCameraError(message: String) {
+    Log.w(LOG_TAG, "camera error: $message")
+    _state.update { it.copy(cameraReady = false, error = UserError.CAMERA_UNAVAILABLE) }
+  }
 
   fun onDiagnostic(fields: Map<String, Any>) = _state.update {
     val line = DiagnosticLine.format(fields)
@@ -76,22 +81,29 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
   fun beginCapture(): Boolean {
     var started = false
     _state.update {
-      if (it.capturing || it.screen != Screen.Camera) {
-        it
-      } else {
-        started = true
-        it.copy(capturing = true)
-      }
+      // Set on every attempt, so a retried update cannot leave a stale value.
+      started = !it.capturing && it.screen == Screen.Camera
+      if (started) it.copy(capturing = true) else it
     }
     return started
   }
 
+  // A capture that lands while the settings dialog is open closes it, so the
+  // dialog does not reappear over the camera after review.
   fun onCaptured(photo: CapturedPhoto) = _state.update {
-    it.copy(capturing = false, error = null, screen = Screen.Review(photo))
+    it.copy(capturing = false, error = null, settingsOpen = false, screen = Screen.Review(photo))
   }
 
-  fun onCaptureFailed(message: String) = _state.update {
-    it.copy(capturing = false, error = message)
+  /** [code] is a CaptureErrorCodes value; [message] goes to logcat only. */
+  fun onCaptureFailed(code: String, message: String?) {
+    Log.w(LOG_TAG, "capture failed: $code ${message.orEmpty()}")
+    _state.update { it.copy(capturing = false, error = UserError.fromCaptureCode(code)) }
+  }
+
+  /** API 24-28: the user refused storage access, so the photo was not saved. */
+  fun onStorageDenied() {
+    val review = _state.value.screen as? Screen.Review ?: return
+    setSaveState(review.photo, SaveState.StorageDenied)
   }
 
   fun save() {
@@ -138,3 +150,5 @@ object DiagnosticLine {
     return if (rest.isEmpty()) event else "$event $rest"
   }
 }
+
+private const val LOG_TAG = "FeralCamera"

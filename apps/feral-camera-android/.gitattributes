@@ -1,0 +1,2 @@
+# Windows scripts need CRLF; the root .gitattributes stores everything as LF.
+*.bat text eol=crlf

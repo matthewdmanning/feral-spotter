@@ -1,4 +1,4 @@
-# Standalone native Android camera app and shared camera core
+# Native camera app and shared camera core
 
 **Scope:** feature + refactor
 **Issues/spec:** [plan](../planning/2026-12-04-native-android-camera-app.md), [ADR 0010](../adr/0010-shared-android-camera-core.md)
@@ -141,7 +141,7 @@ lands in both.
 - Expo app regression drive (plan Phase 1): compare `session_bound` and
   `capture_saved` diagnostics before and after on the Pixel 7, and confirm a
   Field condition capture still returns `rawUri`.
-- Standalone app drive: preview, both lenses, all flash modes, pinch, tap and
+- Native camera app drive: preview, both lenses, all flash modes, pinch, tap and
   long-press focus, every Field condition, a RAW+JPEG capture, Save (JPEG and
   DNG appear in Google Photos), Share to Gmail or Drive, Discard.
 - That MediaStore accepts `image/x-adobe-dng` in the Images collection on
@@ -153,3 +153,30 @@ lands in both.
   of v1. The user moved them into v1 before implementation.
 - `PhotoFileNames` first used `java.time`, which needs API 26; minSdk is 24, so
   it uses `SimpleDateFormat`.
+
+## 2026-12-04 — fix
+
+**Purpose:** Fix the review findings posted on PR #552.
+
+**Change:**
+
+- CI on `ab68e19` passed all nine checks. The Expo build compiles the core
+  through `kotlin.srcDir`; prebuild sets `android.builtInKotlin=false`, so it
+  uses KGP. The open item on the `kotlin.srcDir` line above is closed.
+- All phases shipped as one PR (#552), not one per phase.
+- Camera permission is re-read on resume, so a grant in Settings takes effect.
+- Long press while zoomed maps the subject box through `ViewZoom`.
+- A failed DNG write removes its JPEG, so no orphan JPEG is left.
+- Legacy saves (API 24–28) pick a free name and never overwrite.
+  A partial copy is deleted on failure.
+- Top and bottom bars sit on scrims; the shutter stays centred at large font
+  scales. The permission screen scrolls.
+- Errors, Field conditions, capture modes and flash use string resources.
+  Raw error text goes to Logcat only.
+- Flash defaults to auto, matching the Expo app. A test pins the defaults.
+- A denied storage permission shows its own status on review.
+- Review decodes with a power-of-two sample size bounded by the screen.
+- Quick-scale zoom is off; the settings dialog closes on capture.
+- The Gradle wrapper is the verified 9.4.1 jar and scripts.
+- Deferred: ViewModel tests, a Maestro smoke flow, a light theme, front-camera
+  mirroring, Back on an unsaved photo, action SHA pins.

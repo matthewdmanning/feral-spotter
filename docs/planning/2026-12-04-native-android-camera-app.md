@@ -4,6 +4,12 @@
 **Branch:** `claude/native-android-camera-app-0mse14`
 **Status:** proposed, not started
 
+> **Correction (2026-12-04):** implemented in one PR (#552), not one per
+> phase. Pinch zoom, Field conditions, RAW+DNG and subject metering moved into
+> v1. The planned `CaptureRequest.kt` and `CaptureOutcome.kt` became
+> `CaptureResultCallback` and `CapturedPhoto`. See the
+> [implementation note](../implementations/2026-12-04-native-android-camera-app.md).
+
 ## Goal
 
 Build a separate, fully native Android app that takes photos with the existing

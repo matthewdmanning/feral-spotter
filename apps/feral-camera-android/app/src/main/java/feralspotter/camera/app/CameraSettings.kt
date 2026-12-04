@@ -12,21 +12,21 @@ enum class Lens(val position: String) {
 
 /** Flash for the next capture. [coreName] is what CameraSessionController.capture takes. */
 enum class Flash(val coreName: String) {
-  OFF("off"),
   AUTO("auto"),
-  ON("on");
+  ON("on"),
+  OFF("off");
 
-  /** Off, then auto, then on, then off again. */
+  /** Auto, then on, then off, then auto again: the React Native app's order. */
   fun next(): Flash = entries[(ordinal + 1) % entries.size]
 }
 
 /**
- * Everything the user can set before a capture. The defaults match the
- * controller's own, which are the React Native app's defaults.
+ * Everything the user can set before a capture. The defaults are the React
+ * Native app's: back lens, flash auto, max detail and motion priority on.
  */
 data class CameraSettings(
   val lens: Lens = Lens.BACK,
-  val flash: Flash = Flash.OFF,
+  val flash: Flash = Flash.AUTO,
   val fieldCondition: FieldCondition? = null,
   val maxDetail: Boolean = true,
   val motionPriority: Boolean = true,

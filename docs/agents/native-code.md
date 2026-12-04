@@ -15,7 +15,7 @@ fail on a Kotlin or Swift mistake. A compile is the only check you have.
 | ------------------------------------------------------------------------ | ------------------ | --------------------------------------------------- |
 | `modules/native-identification-camera/android/core/src/main/java/…/*.kt` | yes                | yes — the shared CameraX core; no Expo or RN import |
 | `modules/native-identification-camera/android/src/main/java/…/*.kt`      | yes                | yes — the Expo adapter over the core                |
-| `apps/feral-camera-android/**`                                           | yes                | yes — the standalone native camera app              |
+| `apps/feral-camera-android/**`                                           | yes                | yes — the native camera app                         |
 | `modules/native-identification-camera/ios/*.swift`                       | yes                | yes — this is the source                            |
 | `modules/ios-camera-optimizer/ios/*.swift`                               | yes                | yes — this is the source                            |
 | `modules/*/android/build.gradle`, `modules/*/ios/*.podspec`              | yes                | yes, with care                                      |
@@ -103,7 +103,7 @@ cannot reach the controller, the view or the module: anything touching
 CameraX, a `Context` or Expo needs a device. To test new logic there, extract
 it into a pure class first, as `ViewZoom` and `RawJpegSettlement` are.
 
-The core is shared with the standalone camera app
+The core is shared with the native camera app
 ([ADR 0010](../adr/0010-shared-android-camera-core.md)). A core change must
 compile in both builds, and must be driven in both apps.
 
