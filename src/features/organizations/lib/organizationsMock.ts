@@ -85,6 +85,9 @@ function permissionFor(
  */
 export function createOrganizationsMock(seed: OrganizationsMockData) {
   const data: OrganizationsMockData = structuredClone(seed)
+  const mine = new Map<string, Set<string>>()
+  const commentsByMutation = new Map<string, PinComment>()
+  let nextCommentId = 0
   const publicLedger = () => ({
     epochs: data.ledger.epochs,
     permissions: data.ledger.permissions,
@@ -93,7 +96,7 @@ export function createOrganizationsMock(seed: OrganizationsMockData) {
     REACTIONS.map(({ key }) => ({
       key,
       count: data.reactions[pinId]?.[key] ?? 0,
-      mine: false,
+      mine: mine.get(pinId)?.has(key) ?? false,
     }))
   const mutate = (mutation: LedgerMutation): Reply => {
     data.ledger = mutateLedger(data.ledger, mutation, new Date().toISOString())
@@ -188,30 +191,40 @@ export function createOrganizationsMock(seed: OrganizationsMockData) {
       case 'pinReactions':
         return ok({ reactions: reactionsFor(pinId) })
       case 'addPinComment': {
+        const mutationId = str(body.mutationId)
+        const previous = commentsByMutation.get(mutationId)
+        if (previous) return ok({ comment: previous })
         const comment: PinComment = {
-          id: str(body.mutationId),
+          id: (++nextCommentId).toString(16).padStart(64, '0'),
           body: str(body.body).trim(),
           createdAt: new Date().toISOString(),
           author: 'You',
           mine: true,
         }
         data.comments[pinId] = [comment, ...(data.comments[pinId] ?? [])]
+        commentsByMutation.set(mutationId, comment)
         return ok({ comment })
       }
       case 'deletePinComment':
         data.comments[pinId] = (data.comments[pinId] ?? []).filter(
           (c) => c.id !== body.commentId,
         )
+        for (const [mutationId, comment] of commentsByMutation)
+          if (comment.id === body.commentId)
+            commentsByMutation.delete(mutationId)
         return ok({ deleted: true })
       case 'setPinReaction': {
         const key = str(body.reaction)
         const counts = (data.reactions[pinId] ??= {})
-        counts[key] = Math.max(0, (counts[key] ?? 0) + (body.active ? 1 : -1))
-        return ok({
-          reactions: reactionsFor(pinId).map((r) =>
-            r.key === key ? { ...r, mine: body.active === true } : r,
-          ),
-        })
+        const selected = mine.get(pinId) ?? new Set<string>()
+        const active = body.active === true
+        if (selected.has(key) !== active) {
+          counts[key] = Math.max(0, (counts[key] ?? 0) + (active ? 1 : -1))
+          if (active) selected.add(key)
+          else selected.delete(key)
+          mine.set(pinId, selected)
+        }
+        return ok({ reactions: reactionsFor(pinId) })
       }
       default:
         return fail(400)
