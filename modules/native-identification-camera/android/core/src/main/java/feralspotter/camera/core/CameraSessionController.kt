@@ -20,7 +20,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.annotation.OptIn
-import androidx.camera.camera2.interop.Camera2Interop
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.camera2.interop.camera2Interop
 import androidx.camera.camera2.interop.cameraCharacteristics
@@ -508,6 +507,9 @@ class CameraSessionController(
     tuning: CaptureTuning
   ): Pair<SessionConfig, Range<Int>?> {
     val builder = SessionConfig.Builder(preview, imageCapture)
+    // Profiling only: the repeating (preview) request's callback closes the
+    // first-frame section and feeds the frame-interval counter.
+    if (profiling) builder.camera2Interop { repeatingCaptureCallback = frameCallback }
     if (!tuning.prefersFrameRateRange() && !cameraInfo.isLowLightBoostSupported) {
       return builder.build() to null
     }
@@ -545,14 +547,7 @@ class CameraSessionController(
         )
         .build()
 
-      // The preview is deliberately unchanged by the CameraX 1.7 upgrade. The
-      // Extender is deprecated from 1.7.0-alpha03 but still works; moving the
-      // profiling callback to SessionConfig.Builder.camera2Interop is a
-      // separate change that needs its own first-frame trace comparison.
       val preview = Preview.Builder()
-        .also {
-          if (profiling) Camera2Interop.Extender(it).setSessionCaptureCallback(frameCallback)
-        }
         .build()
         .also { it.surfaceProvider = previewView.surfaceProvider }
       val cameraInfo = provider.getCameraInfo(selector)

@@ -202,3 +202,18 @@ lands in both.
   build keeps `srcDir`, because it uses KGP, not built-in Kotlin.
 - Verified: `:core:testDebugUnitTest :app:testDebugUnitTest :app:assembleDebug`
   pass locally. Not driven on a device.
+
+## 2026-12-04 — refactor (#553)
+
+**Purpose:** Remove the deprecated `Camera2Interop.Extender` call from the shared core.
+
+**Change:**
+
+- The profiling frame callback moved from `Preview.Builder` to
+  `SessionConfig.Builder.camera2Interop { repeatingCaptureCallback = ... }`
+  in `buildSessionConfig`. CameraX 1.7.0's use-case scope has no capture
+  callback; the session scope does.
+- Verified: the native camera app's `:core`/`:app` tests and debug build pass,
+  and the Expo module's `:native-identification-camera:testDebugUnitTest`
+  passes. **Needs test drive:** a profiling trace in both apps must still close
+  `FeralCam:bindToFirstFrame` and log `FeralCam:frameIntervalUs`.
