@@ -2,6 +2,11 @@ import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { authProvider } from '@/src/features/auth/lib'
 import { ORGANIZATION_REQUEST_TIMEOUT_MS } from '@/src/shared/config/constants'
 import { organizationCopy } from '@/src/shared/config/text'
+import {
+  ORGANIZATIONS_MOCK_URL,
+  organizationsMockEnabled,
+  organizationsMockFetch,
+} from '@/src/features/organizations/lib/organizationsMock'
 
 export class OrganizationSyncError extends Error {
   constructor(readonly status: number) {
@@ -63,7 +68,12 @@ export async function organizationRequest<T>(
   expectedUid = useAuthStore.getState().user?.uid,
   options: { signal?: AbortSignal } = {},
 ): Promise<T> {
-  const apiUrl = process.env.EXPO_PUBLIC_ORGANIZATIONS_API_URL
+  // A development build may answer from the in-app mock instead of the network.
+  const mock = organizationsMockEnabled() ? organizationsMockFetch() : null
+  const apiUrl = mock
+    ? ORGANIZATIONS_MOCK_URL
+    : process.env.EXPO_PUBLIC_ORGANIZATIONS_API_URL
+  const send = mock ?? fetch
   if (!apiUrl) throw new OrganizationSyncError(503)
   assertAccount(expectedUid)
   const controller = new AbortController()
@@ -84,7 +94,7 @@ export async function organizationRequest<T>(
     const token = await authProvider.getToken()
     assertAccount(expectedUid)
     if (controller.signal.aborted) throw cancelled()
-    const response = await fetch(apiUrl, {
+    const response = await send(apiUrl, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,

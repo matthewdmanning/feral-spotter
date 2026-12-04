@@ -104,3 +104,49 @@ Mutation check: removing the choice reset in `bindChoicesTo` fails the inheritan
 
 **Purpose:** Consent could follow the wrong owner or the wrong clock: legacy choices adopted by whoever signed in, a cached grant surviving a revocation elsewhere, device time ordering current choices, and a stalled request blocking the queue.
 **Change:** Server orders current choices by a revision it controls; a revocation always wins and a grant replaces one only if its device had seen it (`nextCurrentChoice`, `basedOnRevision`); POST answers the new revision. Persisted store v2 drops ownerless legacy choices and keeps the disclosure. Every session refreshes choices; analytics waits for that (`verifiedUid`, `analyticsAcceptedFor`). Requests have a 10 s deadline; failed sends and refreshes retry with backoff. Tests: `accountConsent.test.ts` (upgrade, revocation elsewhere, revision, stalled and transient failures), `consentRecords.test.ts` (`nextCurrentChoice`), emulator clock-skew case. Mutations: no server override, no deadline.
+
+## 2026-12-02 — extension
+
+**Purpose** Record the versioned device permission history visible to the app.
+
+**Change** Disclosure v3 explains the account-linked history. The client
+records camera, foreground location, photo library and gallery-save requests
+and observations. It checks on sign-in, foreground entry and ordinary
+permission checks. Events include the disclosure version, native status or
+request result, platform, app version, observation time, and a random
+installation identifier scoped to the account. The existing consent endpoint
+adds the server receipt time and appends these events without changing the
+account's current consent snapshot. Pending device observations stay scoped
+to their owner across sign-out. Account erasure removes device observations
+along with the active consent records. Device observations are excluded from
+the retained consent proof.
+
+The history starts with the first observed status. It can record a changed
+status after returning from system Settings. The OS exposes the current
+status, so transitions that occur and reverse between observations are
+unavailable. An OS prompt before sign-in has no account owner. The first
+signed-in observation establishes the baseline. The recorded version
+identifies the Feral Spotter disclosure. System prompt wording is controlled
+by the OS.
+
+## 2026-12-02 — review fixes
+
+**Purpose** Close the branch review's findings on device permission history.
+
+**Change** The status grammar is one pair of word lists in
+`consentRecords.ts` and `permissionHistory.ts`, built with
+`permissionStatus()` and compared by a test, so a new library value fails
+typecheck instead of being refused and dropped. `recordCameraRequest` is the
+one writer for the camera gate and both camera screens. The observation read
+moved to `observeDevicePermissions.ts`, and its foreground effect to
+`DevicePermissionRuntime`, which removes an import cycle and an `auth` to
+`permissions` import. Account deletion already resets the consent store;
+`wipeDeviceData.test.ts` now pins that for the device permission history.
+ADR-0009 has an amendment.
+
+## 2026-12-03 — baseline after accepting the current disclosure
+
+**Change** `DevicePermissionRuntime` depends on acceptance of the current
+disclosure version, not on `accepted` alone. A signed-in user with a cached v2
+acceptance records nothing until accepting v3, and the first reading now runs
+at that moment. Test: `DevicePermissionRuntime.test.tsx`.

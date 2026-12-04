@@ -22,9 +22,13 @@ export function reconcileSharingDraft(
   const selectedIds = [
     ...new Set(owned?.selectedIds ?? choices.preferredIds),
   ].filter((id) => Object.hasOwn(names, id))
+  const declinedIds = (owned?.declinedIds ?? []).filter(
+    (id) => Object.hasOwn(names, id) && !selectedIds.includes(id),
+  )
   if (
     owned &&
     owned.catalogVersion === choices.catalogVersion &&
+    (owned.declinedIds ?? []).length === declinedIds.length &&
     owned.selectedIds.length === selectedIds.length &&
     owned.selectedIds.every((id, index) => id === selectedIds[index]) &&
     Object.keys(owned.organizationNames ?? {}).length ===
@@ -38,6 +42,7 @@ export function reconcileSharingDraft(
   return {
     ownerUid: choices.ownerUid,
     selectedIds,
+    declinedIds,
     anonymous: owned?.anonymous ?? true,
     catalogVersion: choices.catalogVersion,
     organizationNames: names,
