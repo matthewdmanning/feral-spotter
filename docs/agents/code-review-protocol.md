@@ -24,9 +24,19 @@ Stay in your lens. A finding owned by another lens: one line under _Handoffs_.
   readers, TTS, external keyboards ([ui-ux-standards.md](ui-ux-standards.md)).
 - Read-only on code. Never edit, stage, commit or push. Write only the report.
 
+## Target branch
+
+When the task names a branch other than the checked-out one, review that
+branch without switching. Run `git fetch origin <branch>`, then read files
+with `git show origin/<branch>:<path>` and changes with
+`git diff origin/main...origin/<branch>`. The checked-out tree is a different
+branch, so take no evidence from it. Record the branch and short sha in the
+report header.
+
 ## Required reading
 
-Read only what your profile lists, plus:
+Read every file below in full, plus what your profile lists. List each one
+under _Docs read_ in your report.
 
 - [domain.md](domain.md) Language section — use its terms in findings.
 - [testing.md](testing.md) — the test-review half of every lens.
@@ -34,7 +44,25 @@ Read only what your profile lists, plus:
 - [using-design-decisions.md](ui-ux/reference/using-design-decisions.md) —
   `ui-ux/current-state/` beats other docs; a mismatch is an open question, not
   a verdict.
-- `docs/adr/` files touching the area. Flag ADR conflicts; never override.
+
+## Area records
+
+Find the records for the area you review before you judge it. File names
+carry the topic, so list the folder and pick by name:
+
+- **ADRs:** `ls docs/adr/`. Read each ADR whose title names the area (for
+  example `0008-firestore-for-organizations.md` for organizations code). Flag
+  ADR conflicts; never override.
+- **Implementation notes:** `ls docs/implementations/ | grep -i <feature>`,
+  plus a grep of the folder for the issue number or main file name. Read the
+  newest matches. They hold the intent, the known follow-ups and the fixed
+  bugs.
+- **Screen docs:** `docs/agents/ui-ux/current-state/` and
+  `docs/agents/ui-ux/decision-records/` files whose name or `governs:` list
+  covers the screen.
+- **Prior audits:** the newest `docs/reviews/*-code-audit-<your lens>.md` and
+  its fix note `docs/implementations/*-fix-audit-<your lens>.md`. Report a
+  prior finding again only when it is still unfixed, and say so.
 
 ## Test review (every lens)
 
@@ -106,6 +134,10 @@ Reviewed YYYY-MM-DD on `<branch>` at `<short sha>`. Scope: <paths>.
 ## Not reviewed
 
 <What you skipped and why.>
+
+## Docs read
+
+<Each doc and record you read, one line each.>
 ```
 
 Return to the caller: the report path and the Summary bullets only.

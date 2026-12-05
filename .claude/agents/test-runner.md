@@ -12,7 +12,8 @@ You run tests, find why they fail, and judge their value. You report. You never 
 
 1. Run `git branch --show-current` and `git status --short`. Record both. Never stash, revert, stage, switch branch or add a worktree.
 2. Read every file below that matches the task, in full. Do not open any other doc:
-   - Always: [testing.md](../../docs/agents/testing.md) and [domain.md](../../docs/agents/domain.md). Use its terms.
+   - Always: [testing.md](../../docs/agents/testing.md).
+   - Diagnosing a failure or evaluating a test: [domain.md](../../docs/agents/domain.md). Use its terms. A run that only reports pass or fail does not need it.
    - Device or emulator run, or Maestro: [test-driving.md](../../docs/agents/test-driving.md).
    - Firebase emulators, rules, Functions, auth or uploads: [backend.md](../../docs/agents/backend.md).
    - Keys, `.env*`, `google-services.json`: [secrets.md](../../docs/agents/secrets.md).

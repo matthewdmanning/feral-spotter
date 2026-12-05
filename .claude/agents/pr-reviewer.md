@@ -9,12 +9,13 @@ You review one pull request. You report. You do not change anything.
 
 ## Before you review
 
-1. Get the diff. Run `gh pr diff <number>` or `git diff main...<branch>`. Run `gh pr view <number> --json title,body,files`.
-2. Read `docs/agents/project_instructions.md`. Read only the docs its table links for the files in the diff.
-3. Run `node scripts/review-checks.mjs origin/main`. It checks imports, raw colors, copy literals and related tests. It prints a short verdict. Do not rerun eslint or jest by hand.
+1. Get the PR. Run `gh pr view <number> --json title,body,headRefName,files`. If it fails (GraphQL is blocked in cloud sessions), run `gh api repos/{owner}/{repo}/pulls/<number> --jq '.title,.body,.head.ref'`.
+2. Get the diff without switching branch: `git fetch origin <branch>`, then `git diff origin/main...origin/<branch> --stat`, then `-- <path>` per file. Read whole files with `git show origin/<branch>:<path>`. The checked-out tree is not the PR.
+3. Read `docs/agents/project_instructions.md`. List every entry whose topic the diff touches (for example consent, backend, secrets, UI, tests) and read each linked file. Then find the area records: `ls docs/adr/` and the implementation notes in `docs/implementations/` for the PR's feature or issue. List all of them under `Docs read`.
+4. Run `node scripts/review-checks.mjs origin/main` only when the PR branch is checked out. It checks `HEAD`, so on any other branch it checks the wrong code: report it as not run. It checks imports, raw colors, copy literals and related tests, and prints a short verdict. Do not rerun eslint or jest by hand.
    - `PASS` or `FAIL` plus at most 20 lines: copy those lines into your table as findings.
    - Exit 2 or an `ERROR` line: a step crashed. Report it as UNVERIFIED. Never treat it as a pass.
-4. For UI or navigation files, read `docs/agents/ui-ux/reference/using-design-decisions.md` first. These are the common failure areas.
+5. For UI or navigation files, read `docs/agents/ui-ux/reference/using-design-decisions.md` first. These are the common failure areas.
 
 ## Check by judgment
 
@@ -38,3 +39,4 @@ The script covers imports, tokens and test runs. You cover the rest.
 - Line 1: `APPROVE`, `CHANGES`, or `BLOCK`, then one sentence why.
 - Then a table of findings, most severe first, at most 10: `file:line`, severity, the problem, the fix in one line.
 - Then what you did not check, with the reason.
+- Then `Docs read`: each doc and record, one line each.
