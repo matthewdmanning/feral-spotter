@@ -51,7 +51,7 @@ These live in `<base>/scripts/doc-path-audit/`, outside the synced skill folder.
 
   It warns when the hook never fired.
   - It tags only Read-tool reads of docs as `[doc]`.
-  - A doc read through `cat`, `sed`, `grep` or `git show` is tagged `[shell]`, so its "docs read" total undercounts.
+  - A shell command that prints a doc (`cat`, `sed`, `grep`, `git show <ref>:<path>` and similar) is tagged `[doc-shell]` and names the docs. Its whole output counts toward docs read, so that part is an upper bound. `wc`, `ls` and redirect targets are not reads.
 
 If a tool or the hook entry is missing, STOP and tell the user.
 
@@ -124,7 +124,7 @@ Do not touch the user's work. The audit runs only on a clean tree, on its own br
     3. Confirm `git status --porcelain` is empty.
 12. **Judge.**
     - For each run, mark each doc read as helpful, partly or not needed. Use the `WHY` line and the task.
-    - Count `[shell]` commands that print a doc as doc reads.
+    - Judge `[doc-shell]` reads like `[doc]` reads.
     - Delegate this to a subagent when one is available.
 13. **Find missed docs.**
     1. For each task, list the docs a well-informed agent would open:

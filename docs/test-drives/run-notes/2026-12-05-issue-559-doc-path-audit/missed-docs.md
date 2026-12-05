@@ -67,7 +67,6 @@ Analysis written on 2026-12-05.
 
 ## Not changed
 
-- **`extract_doc_paths.py`:** it still tags shell doc reads as `[shell]`. The issue requires the tools to match its sources, so the fix belongs in a follow-up.
 - **The audit hook and the code-writer prettier command:** the hook blocks `node node_modules/prettier/bin/prettier.cjs` during audits. `npm run format` covers only committed changes, so it is no substitute.
 - **`.codex/agents/*.toml`:** they still name `UI_COPY.md`. They were not measured.
 - **`test-runner.md` `skills:` list:** it names `debug`, `run` and `ponytail:ponytail`. Their presence was not checked from the cloud session.

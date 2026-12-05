@@ -6,6 +6,7 @@ These are the raw outputs from the 3x agent test, run on 2026-12-04 and 2026-12-
 
 - **`all-reports.md`:** every run's final report, in one file.
 - **`reports/`:** one final report per run, recovered from its transcript.
+- **`extractor-rerun.md`:** the fixed extractor's output, which also counts docs read through shell commands.
 - **`extractor/`:** the `extract_doc_paths.py` output for each run. `report.md` holds all of them, appended in run order.
 - **`patches/`:** the patch checkpoints taken before each reset. Only the code-writer runs changed files.
 - **`transcripts/`:** the raw subagent transcripts (`.jsonl`) and metadata (`.meta.json`).
