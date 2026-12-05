@@ -1,0 +1,14 @@
+{
+  "agentType": "audit-pr-reviewer",
+  "isBuiltIn": false,
+  "launchedWithDefaults": true,
+  "description": "Baseline: pr-reviewer #2",
+  "toolUseId": "toolu_01LxsiJKz1fY8SBXm84fc2sV",
+  "spawnDepth": 1,
+  "requestShape": "foreground",
+  "requestNonInteractive": true,
+  "model": "claude-sonnet-5-5",
+  "modelNotNamed": true,
+  "pickedEffortModel": "claude-opus-5-5",
+  "finished": true
+}

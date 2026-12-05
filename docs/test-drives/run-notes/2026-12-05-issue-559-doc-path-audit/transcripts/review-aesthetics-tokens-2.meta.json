@@ -1,0 +1,14 @@
+{
+  "agentType": "audit-review-aesthetics-tokens",
+  "isBuiltIn": false,
+  "launchedWithDefaults": true,
+  "description": "Baseline: review-aesthetics-tokens #2",
+  "toolUseId": "toolu_01NPgLXuqai8Y4EpYdZiQ6X5",
+  "spawnDepth": 1,
+  "requestShape": "foreground",
+  "requestNonInteractive": true,
+  "model": "claude-sonnet-5-5",
+  "modelNotNamed": true,
+  "pickedEffortModel": "claude-opus-5-5",
+  "finished": true
+}
