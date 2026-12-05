@@ -13,7 +13,7 @@ First read `docs/agents/code-review-protocol.md` and follow it exactly. Lens ID:
 
 ## Also read
 
-- `docs/agents/ui-ux-standards.md` in full.
+- `docs/agents/ui-ux-standards.md`.
 - `src/shared/config/unistyles.ts`, `themes.ts`, `text.ts`, `constants.ts`
   — the token vocabulary.
 - The UI copy section of `ui-ux-standards.md` (`UI_COPY.md` only points there).

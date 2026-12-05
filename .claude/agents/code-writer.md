@@ -28,11 +28,11 @@ Use them before you guess.
 
 1. Run `git branch --show-current` and `git status --short`. Record both. Files already dirty are not yours. Edit only your own hunks in them. Never stash, revert, stage, format or switch branch. Never add a worktree.
 2. Read your memory. Apply it.
-3. Read `docs/agents/project_instructions.md`. List every entry that matches the task. Read each matching file in full.
+3. Read `docs/agents/project_instructions.md`. List every entry that matches the task.
    - Always: `domain.md`. Use its terms.
-   - Any code: `docs/code_standards/CODE_QUALITY.md`, `COMBINED_STYLE_GUIDE.md`, `documentation.md`, `testing.md`.
+   - Any code: `docs/code_standards/CODE_QUALITY.md`, `documentation.md`, `testing.md`.
    - New or moved file: `docs/PROJECT_STRUCTURE.md`.
-   - UI: `ui-ux-standards.md` and `ui-ux/reference/using-design-decisions.md`.
+   - UI: `ui-ux-standards.md`.
    - Each file above is required when its line matches. List every doc you read under `Docs read` in your report.
 4. Find the area records. File names carry the topic, so list and grep:
    - The feature's implementation notes: `ls docs/implementations/ | grep -i <feature>`, plus a grep of the folder for the screen or main file name. Read every match that covers the code you change.

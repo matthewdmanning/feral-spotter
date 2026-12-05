@@ -35,15 +35,12 @@ report header.
 
 ## Required reading
 
-Read every file below in full, plus what your profile lists. List each one
+Read every file below, plus what your profile lists. List each one
 under _Docs read_ in your report.
 
 - [domain.md](domain.md) Language section — use its terms in findings.
 - [testing.md](testing.md) — the test-review half of every lens.
 - [PROJECT_STRUCTURE.md](../PROJECT_STRUCTURE.md) — where code belongs.
-- [using-design-decisions.md](ui-ux/reference/using-design-decisions.md) —
-  `ui-ux/current-state/` beats other docs; a mismatch is an open question, not
-  a verdict.
 
 ## Area records
 

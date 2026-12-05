@@ -12,7 +12,7 @@ First read `docs/agents/code-review-protocol.md` and follow it exactly. Lens ID:
 
 ## Also read
 
-- `docs/PROJECT_STRUCTURE.md` in full (levels, screens rule, workflows).
+- `docs/PROJECT_STRUCTURE.md` (levels, screens rule, workflows).
 - `docs/adr/0006-submission-draft-boundary.md` when the scope includes Draft
   Submission code, and the ADR for each other area in scope (for example
   `0008-firestore-for-organizations.md`).

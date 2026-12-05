@@ -15,7 +15,6 @@ You review one pull request. You report. You do not change anything.
 4. Run `node scripts/review-checks.mjs origin/main` only when the PR branch is checked out. It checks `HEAD`, so on any other branch it checks the wrong code: report it as not run. It checks imports, raw colors, copy literals and related tests, and prints a short verdict. Do not rerun eslint or jest by hand.
    - `PASS` or `FAIL` plus at most 20 lines: copy those lines into your table as findings.
    - Exit 2 or an `ERROR` line: a step crashed. Report it as UNVERIFIED. Never treat it as a pass.
-5. For UI or navigation files, read `docs/agents/ui-ux/reference/using-design-decisions.md` first. These are the common failure areas.
 
 ## Check by judgment
 

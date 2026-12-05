@@ -12,7 +12,7 @@ First read `docs/agents/code-review-protocol.md` and follow it exactly. Lens ID:
 
 ## Also read
 
-- `docs/agents/domain.md` in full (rules live in the definitions).
+- `docs/agents/domain.md` (rules live in the definitions).
 - `docs/adr/` ADRs for every area you trace (location, time capture, draft
   boundary, uploads, organizations, consent records).
 - For a reported bug: the issue's implementation notes and run notes. Grep
