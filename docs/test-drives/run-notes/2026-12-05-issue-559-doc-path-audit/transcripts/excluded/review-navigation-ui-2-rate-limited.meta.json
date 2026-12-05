@@ -1,0 +1,14 @@
+{
+  "agentType": "audit-review-navigation-ui",
+  "isBuiltIn": false,
+  "launchedWithDefaults": true,
+  "description": "Baseline: review-navigation-ui #2",
+  "toolUseId": "toolu_01C7Fn57eCYwANnqYFTKz6wD",
+  "spawnDepth": 1,
+  "requestShape": "foreground",
+  "requestNonInteractive": true,
+  "model": "claude-sonnet-5-5",
+  "modelNotNamed": true,
+  "pickedEffortModel": "claude-opus-5-5",
+  "finished": true
+}
