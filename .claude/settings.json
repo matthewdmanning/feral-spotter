@@ -193,6 +193,18 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/scripts/prettier-hook.mjs\"",
+            "timeout": 30
+          }
+        ]
+      }
     ]
   }
 }
