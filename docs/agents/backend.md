@@ -50,8 +50,12 @@ Organization data and consent records use server-only Firestore (ADR-0008, ADR-0
   call the SDK's `unlink()` itself; only a modified client can, and it can only
   strip its own account, so there is no server-side repair. See
   [ADR-0001](../adr/0001-firebase-auth-over-google-signin.md).
-- **Tester allowlist**: `gateTesterAllowlist` (`beforeUserSignedIn`) sets a
-  tester claim at sign-in. `storage.rules` does not check it yet (#267).
+- **Tester allowlist**: `gateTesterAllowlist` (`beforeUserSignedIn`) sets an
+  `allowedTester` claim at sign-in, from `TESTER_ALLOWLIST_EMAILS`.
+  `storage.rules` does not check it yet (#267). `admitPhotoUpload` does: an
+  account with the claim skips the verified-email check, and its unproven email
+  does not join a person's limits. Without the deployed function and the env
+  var there is no claim, so testers need a verified email.
 
 ## Live project can lag the repo
 

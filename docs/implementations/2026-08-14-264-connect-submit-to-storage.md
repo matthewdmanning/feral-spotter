@@ -319,3 +319,13 @@ email hash and a Submission count outlive erasure.
 **Purpose** — Close the upload-rule and content-validation findings in #494.
 
 **Change** — Storage checks the declared metadata owner on Submission JSON and requires an active slot grant for photo metadata patches, including legacy extensions. Submit refreshes an expired or missing grant before retrying a patch. The storage finalization function validates the stored generation of Submission JSON and declared JPEGs. Organization sharing uses the same Submission parser. The admission ledger already enforces the 250-Submission lifetime cap and the 20 GiB total byte quota independently of the token claim.
+
+## 2026-12-07 — extension: allowlisted testers skip the email check
+
+**Purpose** — Test drives got `email_verification_required` on every upload (#561). The Auth emulator cannot send mail, so accounts made in the app stay unverified.
+
+**Change** — `admitPhotoUpload` skips the verified-email check when the account has the `allowedTester` claim (#267, set by `gateTesterAllowlist` from `TESTER_ALLOWLIST_EMAILS`). The claim is read from the account with `getUser`, not the token. An unverified email does not join a person's limits: the account gets a person of its own. Spoofing is accepted: an unverified sign-up with a tester's email gets the claim.
+
+- `functions/src/uploads/__tests__/admission.test.ts`: an unverified email is refused; an allowlisted tester is admitted and its email stays out of the person index.
+
+**Verification** — Jest admission suite passes (27 tests). The new test fails without the change. `tsc` is clean. Not run: prettier, the emulator suite, a device drive. **Deploy:** the claim exists only if `gateTesterAllowlist` is deployed, Identity Platform is on, and `TESTER_ALLOWLIST_EMAILS` is set.
