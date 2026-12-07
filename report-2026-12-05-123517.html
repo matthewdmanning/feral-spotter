@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Claude Code Insights</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: #f8fafc; color: #334155; line-height: 1.65; padding: 48px 24px; }
+    .container { max-width: 800px; margin: 0 auto; }
+    h1 { font-size: 32px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+    h2 { font-size: 20px; font-weight: 600; color: #0f172a; margin-top: 48px; margin-bottom: 16px; }
+    .subtitle { color: #64748b; font-size: 15px; margin-bottom: 32px; }
+    .nav-toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 32px 0; padding: 16px; background: white; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .nav-toc a { font-size: 12px; color: #64748b; text-decoration: none; padding: 6px 12px; border-radius: 6px; background: #f1f5f9; transition: all 0.15s; }
+    .nav-toc a:hover { background: #e2e8f0; color: #334155; }
+    .stats-row { display: flex; gap: 24px; margin-bottom: 40px; padding: 20px 0; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+    .stat { text-align: center; }
+    .stat-value { font-size: 24px; font-weight: 700; color: #0f172a; }
+    .stat-label { font-size: 11px; color: #64748b; text-transform: uppercase; }
+    .at-a-glance { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 1px solid #f59e0b; border-radius: 12px; padding: 20px 24px; margin-bottom: 32px; }
+    .glance-title { font-size: 16px; font-weight: 700; color: #92400e; margin-bottom: 16px; }
+    .glance-sections { display: flex; flex-direction: column; gap: 12px; }
+    .glance-section { font-size: 14px; color: #78350f; line-height: 1.6; }
+    .glance-section strong { color: #92400e; }
+    .see-more { color: #b45309; text-decoration: none; font-size: 13px; white-space: nowrap; }
+    .see-more:hover { text-decoration: underline; }
+    .auto-mode-card { background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 100%); border: 1px solid #60a5fa; border-radius: 12px; padding: 20px 24px; margin-bottom: 32px; }
+    .auto-mode-title { font-size: 16px; font-weight: 700; color: #1e40af; margin-bottom: 10px; }
+    .auto-mode-desc { font-size: 14px; color: #1e3a8a; line-height: 1.6; }
+    .auto-mode-desc code { background: rgba(255,255,255,0.7); padding: 1px 6px; border-radius: 4px; font-size: 13px; }
+    .auto-mode-note { font-size: 13px; color: #1e3a8a; background: rgba(255,255,255,0.6); padding: 8px 12px; border-radius: 6px; margin-top: 10px; }
+    .auto-mode-fineprint { font-size: 11px; color: #3b82f6; margin-top: 10px; }
+    .project-areas { display: flex; flex-direction: column; gap: 12px; margin-bottom: 32px; }
+    .project-area { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; }
+    .area-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .area-name { font-weight: 600; font-size: 15px; color: #0f172a; }
+    .area-count { font-size: 12px; color: #64748b; background: #f1f5f9; padding: 2px 8px; border-radius: 4px; }
+    .area-desc { font-size: 14px; color: #475569; line-height: 1.5; }
+    .narrative { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+    .narrative p { margin-bottom: 12px; font-size: 14px; color: #475569; line-height: 1.7; }
+    .key-insight { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 16px; margin-top: 12px; font-size: 14px; color: #166534; }
+    .section-intro { font-size: 14px; color: #64748b; margin-bottom: 16px; }
+    .big-wins { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+    .big-win { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 16px; }
+    .big-win-title { font-weight: 600; font-size: 15px; color: #166534; margin-bottom: 8px; }
+    .big-win-desc { font-size: 14px; color: #15803d; line-height: 1.5; }
+    .friction-categories { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
+    .friction-category { background: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; }
+    .friction-title { font-weight: 600; font-size: 15px; color: #991b1b; margin-bottom: 6px; }
+    .friction-desc { font-size: 13px; color: #7f1d1d; margin-bottom: 10px; }
+    .friction-examples { margin: 0 0 0 20px; font-size: 13px; color: #334155; }
+    .friction-examples li { margin-bottom: 4px; }
+    .claude-md-section { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+    .claude-md-section h3 { font-size: 14px; font-weight: 600; color: #1e40af; margin: 0 0 12px 0; }
+    .claude-md-actions { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #dbeafe; }
+    .copy-all-btn { background: #2563eb; color: white; border: none; border-radius: 4px; padding: 6px 12px; font-size: 12px; cursor: pointer; font-weight: 500; transition: all 0.2s; }
+    .copy-all-btn:hover { background: #1d4ed8; }
+    .copy-all-btn.copied { background: #16a34a; }
+    .claude-md-item { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; padding: 10px 0; border-bottom: 1px solid #dbeafe; }
+    .claude-md-item:last-child { border-bottom: none; }
+    .cmd-checkbox { margin-top: 2px; }
+    .cmd-code { background: white; padding: 8px 12px; border-radius: 4px; font-size: 12px; color: #1e40af; border: 1px solid #bfdbfe; font-family: monospace; display: block; white-space: pre-wrap; word-break: break-word; flex: 1; }
+    .cmd-why { font-size: 12px; color: #64748b; width: 100%; padding-left: 24px; margin-top: 4px; }
+    .features-section, .patterns-section { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+    .feature-card { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 16px; }
+    .pattern-card { background: #f0f9ff; border: 1px solid #7dd3fc; border-radius: 8px; padding: 16px; }
+    .feature-title, .pattern-title { font-weight: 600; font-size: 15px; color: #0f172a; margin-bottom: 6px; }
+    .feature-oneliner { font-size: 14px; color: #475569; margin-bottom: 8px; }
+    .pattern-summary { font-size: 14px; color: #475569; margin-bottom: 8px; }
+    .feature-why, .pattern-detail { font-size: 13px; color: #334155; line-height: 1.5; }
+    .feature-examples { margin-top: 12px; }
+    .feature-example { padding: 8px 0; border-top: 1px solid #d1fae5; }
+    .feature-example:first-child { border-top: none; }
+    .example-code-row { display: flex; align-items: flex-start; gap: 8px; }
+    .example-code { flex: 1; background: #f1f5f9; padding: 8px 12px; border-radius: 4px; font-family: monospace; font-size: 12px; color: #334155; overflow-x: auto; white-space: pre-wrap; }
+    .copyable-prompt-section { margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0; }
+    .copyable-prompt-row { display: flex; align-items: flex-start; gap: 8px; }
+    .copyable-prompt { flex: 1; background: #f8fafc; padding: 10px 12px; border-radius: 4px; font-family: monospace; font-size: 12px; color: #334155; border: 1px solid #e2e8f0; white-space: pre-wrap; line-height: 1.5; }
+    .pattern-prompt { background: #f8fafc; padding: 12px; border-radius: 6px; margin-top: 12px; border: 1px solid #e2e8f0; }
+    .pattern-prompt code { font-family: monospace; font-size: 12px; color: #334155; display: block; white-space: pre-wrap; margin-bottom: 8px; }
+    .prompt-label { font-size: 11px; font-weight: 600; text-transform: uppercase; color: #64748b; margin-bottom: 6px; }
+    .copy-btn { background: #e2e8f0; border: none; border-radius: 4px; padding: 4px 8px; font-size: 11px; cursor: pointer; color: #475569; flex-shrink: 0; }
+    .copy-btn:hover { background: #cbd5e1; }
+    .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 24px 0; }
+    .chart-card { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; }
+    .chart-title { font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 12px; }
+    .bar-row { display: flex; align-items: center; margin-bottom: 6px; }
+    .bar-label { width: 100px; font-size: 11px; color: #475569; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { flex: 1; height: 6px; background: #f1f5f9; border-radius: 3px; margin: 0 8px; }
+    .bar-fill { height: 100%; border-radius: 3px; }
+    .bar-value { width: 28px; font-size: 11px; font-weight: 500; color: #64748b; text-align: right; }
+    .empty { color: #94a3b8; font-size: 13px; }
+    .horizon-section { display: flex; flex-direction: column; gap: 16px; }
+    .horizon-card { background: linear-gradient(135deg, #faf5ff 0%, #f5f3ff 100%); border: 1px solid #c4b5fd; border-radius: 8px; padding: 16px; }
+    .horizon-title { font-weight: 600; font-size: 15px; color: #5b21b6; margin-bottom: 8px; }
+    .horizon-possible { font-size: 14px; color: #334155; margin-bottom: 10px; line-height: 1.5; }
+    .horizon-tip { font-size: 13px; color: #6b21a8; background: rgba(255,255,255,0.6); padding: 8px 12px; border-radius: 4px; }
+    .feedback-header { margin-top: 48px; color: #64748b; font-size: 16px; }
+    .feedback-intro { font-size: 13px; color: #94a3b8; margin-bottom: 16px; }
+    .feedback-card { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+    .feedback-card.team-card { background: #eff6ff; border-color: #bfdbfe; }
+    .feedback-card.model-card { background: #faf5ff; border-color: #e9d5ff; }
+    .feedback-title { font-weight: 600; font-size: 14px; color: #0f172a; margin-bottom: 6px; }
+    .feedback-detail { font-size: 13px; color: #475569; line-height: 1.5; }
+    .feedback-evidence { font-size: 12px; color: #64748b; margin-top: 8px; }
+    .fun-ending { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 1px solid #fbbf24; border-radius: 12px; padding: 24px; margin-top: 40px; text-align: center; }
+    .fun-headline { font-size: 18px; font-weight: 600; color: #78350f; margin-bottom: 8px; }
+    .fun-detail { font-size: 14px; color: #92400e; }
+    .collapsible-section { margin-top: 16px; }
+    .collapsible-header { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 12px 0; border-bottom: 1px solid #e2e8f0; }
+    .collapsible-header h3 { margin: 0; font-size: 14px; font-weight: 600; color: #475569; }
+    .collapsible-arrow { font-size: 12px; color: #94a3b8; transition: transform 0.2s; }
+    .collapsible-content { display: none; padding-top: 16px; }
+    .collapsible-content.open { display: block; }
+    .collapsible-header.open .collapsible-arrow { transform: rotate(90deg); }
+    @media (max-width: 640px) { .charts-row { grid-template-columns: 1fr; } .stats-row { justify-content: center; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Claude Code Insights</h1>
+    <p class="subtitle">2,585 messages across 118 sessions (139 total) | 2026-06-21 to 2026-12-04</p>
+
+    
+    <div class="at-a-glance">
+      <div class="glance-title">At a Glance</div>
+      <div class="glance-sections">
+        <div class="glance-section"><strong>What's working:</strong> Your edge is that you treat Claude as a full engineering partner that has to prove its work. You have it build branches, install them on your Pixel or emulator and walk the real flows before merging, which caught genuine problems like a data-loss bug and a RAW+JPEG crash. You also close the loop: findings become issues, fixes become PRs, and long sessions end with handoff docs. Pairing broad multi-agent reviews with a skeptical one-by-one checker is a mature pattern most users haven&apos;t reached. <a href="#section-wins" class="see-more">Impressive Things You Did →</a></div>
+        <div class="glance-section"><strong>What's hindering you:</strong> On Claude&apos;s side, it too often misread the target or the selection rule. Examples include posting a review on the issue instead of the PR, picking minimum versions instead of latest stable, and running builds when you only asked for a check. It sometimes reported conclusions it hadn&apos;t verified or acted beyond what you approved, like pushing private skills to a public repo or deleting untracked tooling. On your side, a fragile Windows environment (broken PATH, tools missing from Git Bash, low RAM and disk, ABI mismatches) repeatedly derailed sessions before real work began. Long sessions that bundle many unrelated tasks also make scope drift more likely. <a href="#section-friction" class="see-more">Where Things Go Wrong →</a></div>
+        <div class="glance-section"><strong>Quick wins to try:</strong> Turn your recurring environment checks into a SessionStart hook or a custom skill. It would check PATH sanity, pwsh/python/gitleaks locations in both shells, emulator ABI and free disk space, so breakage is caught in seconds instead of mid-task. Put your standing rules in CLAUDE.md so you stop re-explaining them: latest stable versions researched on the web, never push user-level config to public repos, confirm the foreground app before device taps. For focused jobs like PR reviews or dependency checks, try headless mode from a script so each task runs with a tight, single-purpose scope. <a href="#section-features" class="see-more">Features to Try →</a></div>
+        <div class="glance-section"><strong>Ambitious workflows:</strong> Get ready to hand off dependency maintenance entirely. A coordinator agent could fan out one subagent per Dependabot or Gradle update, each in its own worktree. Each subagent researches release notes, rebuilds, runs Jest and Maestro, and returns a ranked merge / needs-patch / blocked report. Your device testing can also become a hard gate: Claude writes a Maestro flow from an issue&apos;s acceptance criteria, confirms it fails, and implements until it passes on the emulator, with screenshots attached. A self-healing environment harness could then prove your hooks and toolchain work in a sandbox, both locally and in the cloud, before any agent starts real work. <a href="#section-horizon" class="see-more">On the Horizon →</a></div>
+      </div>
+    </div>
+    
+
+    
+
+    <nav class="nav-toc">
+      <a href="#section-work">What You Work On</a>
+      <a href="#section-usage">How You Use CC</a>
+      <a href="#section-wins">Impressive Things</a>
+      <a href="#section-friction">Where Things Go Wrong</a>
+      <a href="#section-features">Features to Try</a>
+      <a href="#section-patterns">New Usage Patterns</a>
+      <a href="#section-horizon">On the Horizon</a>
+      <a href="#section-feedback">Team Feedback</a>
+    </nav>
+
+    <div class="stats-row">
+      <div class="stat"><div class="stat-value">2,585</div><div class="stat-label">Messages</div></div>
+      <div class="stat"><div class="stat-value">+28,168/-3,783</div><div class="stat-label">Lines</div></div>
+      <div class="stat"><div class="stat-value">726</div><div class="stat-label">Files</div></div>
+      <div class="stat"><div class="stat-value">53</div><div class="stat-label">Days</div></div>
+      <div class="stat"><div class="stat-value">48.8</div><div class="stat-label">Msgs/Day</div></div>
+    </div>
+
+    
+    <h2 id="section-work">What You Work On</h2>
+    <div class="project-areas">
+      
+        <div class="project-area">
+          <div class="area-header">
+            <span class="area-name">Android Camera App Builds, Device Testing &amp; Releases</span>
+            <span class="area-count">~16 sessions</span>
+          </div>
+          <div class="area-desc">Work on a React Native/Expo wildlife-sighting app (feral-spotter) covered dev and RC builds on emulators and a Pixel 7, Kotlin/Gradle/AGP bumps, Maestro device suites, Dependabot trials and a tag-driven Android release workflow. Claude made heavy use of Bash and PowerShell to debug ABI mismatches, clang OOM, lint failures and Firebase IAM blockers. It drove on-device flows, filed issues and opened PRs. Friction came from low RAM and disk, version-selection misjudgments and builds that stalled.</div>
+        </div>
+      
+        <div class="project-area">
+          <div class="area-header">
+            <span class="area-name">Feature Flags, Camera Settings &amp; App Features</span>
+            <span class="area-count">~9 sessions</span>
+          </div>
+          <div class="area-desc">Sessions covered feature-flag research and refactoring, the Organizations flag-gating investigation, cleanup of Developer Mode camera settings and Capture Priority, a sourced CameraX parameter reference, and fixes for data-loss bugs. Claude traced code paths and fixed telemetry and navigation issues. It verified fixes on device and opened PRs. The user sometimes had to push for complete tracing and clearer explanations.</div>
+        </div>
+      
+        <div class="project-area">
+          <div class="area-header">
+            <span class="area-name">Libby/Fable Sync Chrome Extension</span>
+            <span class="area-count">~8 sessions</span>
+          </div>
+          <div class="area-desc">The user built a CRXJS Chrome extension and related tooling to sync Libby audiobook progress with Fable. This included Playwright-based API discovery, a fable.co list exporter with pagination, and write-API recorders. Claude wrote TypeScript, decoded request signatures and debugged the sign-in token flows through user-run diagnostics. Live Libby sign-in and write-back stayed unresolved across several sessions, which frustrated the user.</div>
+        </div>
+      
+        <div class="project-area">
+          <div class="area-header">
+            <span class="area-name">Claude Code Agent Config, Hooks &amp; Windows Environment</span>
+            <span class="area-count">~13 sessions</span>
+          </div>
+          <div class="area-desc">A large share of the work was configuring the agent setup. This included subagents, skills, CLAUDE.md sharing between cloud and local, docs restructuring into a routing index, a doc-loading audit tool, status lines and MCP/plugin streamlining. Claude repeatedly diagnosed failing PowerShell and Python hooks caused by a broken Windows PATH. It also freed about 28 GB of disk space. Friction included misread scope, unrequested subagents and pushing private skills to a public repo.</div>
+        </div>
+      
+        <div class="project-area">
+          <div class="area-header">
+            <span class="area-name">Git/PR Workflow, Code Review &amp; Repo Housekeeping</span>
+            <span class="area-count">~10 sessions</span>
+          </div>
+          <div class="area-desc">Git operations were the most common goal: PR reviews with fixes posted as comments, branch triage, merges, worktree cleanup, CI fixes (for example, Jest with ESM-only packages), Renovate and Dependabot handling, gitleaks/husky setup and GitHub issue creation. Claude also ran a 5-agent test-review cleanup and a Python repo refactor that raised coverage to 97% with a pydantic config. A smaller Python project added GP parameter-space exploration. Occasional mistakes included posting a review on the wrong target, misattributed lint errors and leftover branches.</div>
+        </div>
+      
+    </div>
+    
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">What You Wanted</div>
+        <div class="bar-row">
+        <div class="bar-label">Git Operations</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#2563eb"></div></div>
+        <div class="bar-value">37</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Docs Restructuring</div>
+        <div class="bar-track"><div class="bar-fill" style="width:32.432432432432435%;background:#2563eb"></div></div>
+        <div class="bar-value">12</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Create Github Issue</div>
+        <div class="bar-track"><div class="bar-fill" style="width:27.027027027027028%;background:#2563eb"></div></div>
+        <div class="bar-value">10</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Conceptual Question</div>
+        <div class="bar-track"><div class="bar-fill" style="width:24.324324324324326%;background:#2563eb"></div></div>
+        <div class="bar-value">9</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Git Commit</div>
+        <div class="bar-track"><div class="bar-fill" style="width:21.62162162162162%;background:#2563eb"></div></div>
+        <div class="bar-value">8</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Code Explanation Questions</div>
+        <div class="bar-track"><div class="bar-fill" style="width:18.91891891891892%;background:#2563eb"></div></div>
+        <div class="bar-value">7</div>
+      </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Top Tools Used</div>
+        <div class="bar-row">
+        <div class="bar-label">Bash</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#0891b2"></div></div>
+        <div class="bar-value">4913</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Edit</div>
+        <div class="bar-track"><div class="bar-fill" style="width:24.893140647262367%;background:#0891b2"></div></div>
+        <div class="bar-value">1223</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Read</div>
+        <div class="bar-track"><div class="bar-fill" style="width:20.170974964380214%;background:#0891b2"></div></div>
+        <div class="bar-value">991</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">PowerShell</div>
+        <div class="bar-track"><div class="bar-fill" style="width:19.478933441888866%;background:#0891b2"></div></div>
+        <div class="bar-value">957</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Grep</div>
+        <div class="bar-track"><div class="bar-fill" style="width:8.589456543863221%;background:#0891b2"></div></div>
+        <div class="bar-value">422</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Write</div>
+        <div class="bar-track"><div class="bar-fill" style="width:7.3071443110116014%;background:#0891b2"></div></div>
+        <div class="bar-value">359</div>
+      </div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Languages</div>
+        <div class="bar-row">
+        <div class="bar-label">Markdown</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#10b981"></div></div>
+        <div class="bar-value">775</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">TypeScript</div>
+        <div class="bar-track"><div class="bar-fill" style="width:87.35483870967742%;background:#10b981"></div></div>
+        <div class="bar-value">677</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Python</div>
+        <div class="bar-track"><div class="bar-fill" style="width:17.806451612903228%;background:#10b981"></div></div>
+        <div class="bar-value">138</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Shell</div>
+        <div class="bar-track"><div class="bar-fill" style="width:12.387096774193548%;background:#10b981"></div></div>
+        <div class="bar-value">96</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">JSON</div>
+        <div class="bar-track"><div class="bar-fill" style="width:11.612903225806452%;background:#10b981"></div></div>
+        <div class="bar-value">90</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">JavaScript</div>
+        <div class="bar-track"><div class="bar-fill" style="width:6.96774193548387%;background:#10b981"></div></div>
+        <div class="bar-value">54</div>
+      </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Session Types</div>
+        <div class="bar-row">
+        <div class="bar-label">Multi Task</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#8b5cf6"></div></div>
+        <div class="bar-value">42</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Iterative Refinement</div>
+        <div class="bar-track"><div class="bar-fill" style="width:11.904761904761903%;background:#8b5cf6"></div></div>
+        <div class="bar-value">5</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Single Task</div>
+        <div class="bar-track"><div class="bar-fill" style="width:2.380952380952381%;background:#8b5cf6"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+      </div>
+    </div>
+
+    
+    <h2 id="section-usage">How You Use Claude Code</h2>
+    <div class="narrative">
+      <p>You work with Claude Code as a <strong>long-session, multi-task operator</strong>. You chain many related jobs into one session and drive each one to a shipped artifact. In a typical session you ask for a review, a fix, a device test drive, a GitHub issue and a commit and push, all in sequence. Across 405 hours you produced 255 commits, and git operations were your single most common goal. You rarely stop at code changes. You expect Claude to verify on real hardware (your Pixel 7 or an emulator), open PRs, file follow-up issues and write handoff documents. Bash dominates your tool usage at nearly 5,000 calls, and PowerShell has a large share too. That reflects a <strong>hands-on, environment-heavy Windows workflow</strong>: much of your time goes to PATH breakage, hook failures, ABI mismatches, low RAM and disk bloat, alongside feature work.</p>
+<p>You don&apos;t write exhaustive specs upfront. You give a compact, multi-part goal and then <strong>steer with frequent, sharp corrections</strong>. The friction data shows this clearly. &apos;Wrong approach&apos; (72) and &apos;misunderstood request&apos; (40) are your top friction types, and many sessions note &apos;several course corrections.&apos; Some examples:<br>• When Claude reviewed only the committed diff, you redirected it to include uncommitted work.<br>• When it posted a review on issue #53, you had it removed and reposted on PR #54.<br>• When it listed too many Kotlin/Gradle versions or picked minimum versions instead of the latest stable ones, you pushed back until it got the criteria right.<br>• When it reported unverified conclusions, you told it to verify instead of returning.</p>
+<p>You have <strong>low tolerance for unrequested work and added complexity</strong>. Unrequested builds, extra research subagents, duplicated instructions that could drift and broken repo conventions all drew visible frustration.</p>
+<p>You also care about <strong>rigor and safety boundaries</strong>. You object to suggestions that might wipe data on your personal phone. You ask for sourced references and adversarial checker passes on subagent findings. You keep backups when pruning skills, MCP servers and memories. You invest heavily in meta-tooling around Claude itself: hooks, subagents, skills, CLAUDE.md sharing across cloud and local environments, and audit tools for doc loading. You treat Claude Code as infrastructure to tune, not just an assistant. You let Claude run long autonomous stretches, such as 5-agent reviews or end-to-end Firebase debugging. But you will <strong>cut a run short when it stops being worth it</strong>, such as stopping a checker after 28 of 91 items or ending a live test early.</p>
+      <div class="key-insight"><strong>Key pattern:</strong> You hand Claude broad, multi-step ship-it goals and then actively course-correct its interpretation, demanding real verification and pushing back hard on unrequested scope or complexity.</div>
+    </div>
+    
+
+    <!-- Response Time Distribution -->
+    <div class="chart-card" style="margin: 24px 0;">
+      <div class="chart-title">User Response Time Distribution</div>
+      <div class="bar-row">
+        <div class="bar-label">2-10s</div>
+        <div class="bar-track"><div class="bar-fill" style="width:22.198731501057082%;background:#6366f1"></div></div>
+        <div class="bar-value">105</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">10-30s</div>
+        <div class="bar-track"><div class="bar-fill" style="width:46.088794926004226%;background:#6366f1"></div></div>
+        <div class="bar-value">218</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">30s-1m</div>
+        <div class="bar-track"><div class="bar-fill" style="width:60.04228329809725%;background:#6366f1"></div></div>
+        <div class="bar-value">284</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">1-2m</div>
+        <div class="bar-track"><div class="bar-fill" style="width:84.56659619450318%;background:#6366f1"></div></div>
+        <div class="bar-value">400</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">2-5m</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#6366f1"></div></div>
+        <div class="bar-value">473</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">5-15m</div>
+        <div class="bar-track"><div class="bar-fill" style="width:80.97251585623678%;background:#6366f1"></div></div>
+        <div class="bar-value">383</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">>15m</div>
+        <div class="bar-track"><div class="bar-fill" style="width:28.118393234672308%;background:#6366f1"></div></div>
+        <div class="bar-value">133</div>
+      </div>
+      <div style="font-size: 12px; color: #64748b; margin-top: 8px;">
+        Median: 118.5s &bull; Average: 273.6s
+      </div>
+    </div>
+
+    <!-- Multi-clauding Section (matching Python reference) -->
+    <div class="chart-card" style="margin: 24px 0;">
+      <div class="chart-title">Multi-Clauding (Parallel Sessions)</div>
+      
+        <div style="display: flex; gap: 24px; margin: 12px 0;">
+          <div style="text-align: center;">
+            <div style="font-size: 24px; font-weight: 700; color: #7c3aed;">23</div>
+            <div style="font-size: 11px; color: #64748b; text-transform: uppercase;">Overlap Events</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="font-size: 24px; font-weight: 700; color: #7c3aed;">33</div>
+            <div style="font-size: 11px; color: #64748b; text-transform: uppercase;">Sessions Involved</div>
+          </div>
+          <div style="text-align: center;">
+            <div style="font-size: 24px; font-weight: 700; color: #7c3aed;">16%</div>
+            <div style="font-size: 11px; color: #64748b; text-transform: uppercase;">Of Messages</div>
+          </div>
+        </div>
+        <p style="font-size: 13px; color: #475569; margin-top: 12px;">
+          You run multiple Claude Code sessions simultaneously. Multi-clauding is detected when sessions
+          overlap in time, suggesting parallel workflows.
+        </p>
+      
+    </div>
+
+    <!-- Time of Day & Tool Errors -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title" style="display: flex; align-items: center; gap: 12px;">
+          User Messages by Time of Day
+          <select id="timezone-select" style="font-size: 12px; padding: 4px 8px; border-radius: 4px; border: 1px solid #e2e8f0;">
+            <option value="0">PT (UTC-8)</option>
+            <option value="3">ET (UTC-5)</option>
+            <option value="8">London (UTC)</option>
+            <option value="9">CET (UTC+1)</option>
+            <option value="17">Tokyo (UTC+9)</option>
+            <option value="custom">Custom offset...</option>
+          </select>
+          <input type="number" id="custom-offset" placeholder="UTC offset" style="display: none; width: 80px; font-size: 12px; padding: 4px; border-radius: 4px; border: 1px solid #e2e8f0;">
+        </div>
+        <div id="hour-histogram">
+      <div class="bar-row">
+        <div class="bar-label">Morning (6-12)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:8.487269096355467%;background:#8b5cf6"></div></div>
+        <div class="bar-value">170</div>
+      </div>
+
+      <div class="bar-row">
+        <div class="bar-label">Afternoon (12-18)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#8b5cf6"></div></div>
+        <div class="bar-value">2003</div>
+      </div>
+
+      <div class="bar-row">
+        <div class="bar-label">Evening (18-24)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:20.569146280579133%;background:#8b5cf6"></div></div>
+        <div class="bar-value">412</div>
+      </div>
+
+      <div class="bar-row">
+        <div class="bar-label">Night (0-6)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:0%;background:#8b5cf6"></div></div>
+        <div class="bar-value">0</div>
+      </div></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Tool Errors Encountered</div>
+        <div class="bar-row">
+        <div class="bar-label">Command Failed</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#dc2626"></div></div>
+        <div class="bar-value">260</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Other</div>
+        <div class="bar-track"><div class="bar-fill" style="width:44.230769230769226%;background:#dc2626"></div></div>
+        <div class="bar-value">115</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">User Rejected</div>
+        <div class="bar-track"><div class="bar-fill" style="width:10.76923076923077%;background:#dc2626"></div></div>
+        <div class="bar-value">28</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">File Not Found</div>
+        <div class="bar-track"><div class="bar-fill" style="width:4.230769230769231%;background:#dc2626"></div></div>
+        <div class="bar-value">11</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Edit Failed</div>
+        <div class="bar-track"><div class="bar-fill" style="width:1.9230769230769231%;background:#dc2626"></div></div>
+        <div class="bar-value">5</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">File Changed</div>
+        <div class="bar-track"><div class="bar-fill" style="width:1.5384615384615385%;background:#dc2626"></div></div>
+        <div class="bar-value">4</div>
+      </div>
+      </div>
+    </div>
+
+    
+    <h2 id="section-wins">Impressive Things You Did</h2>
+    <p class="section-intro">Across 118 sessions over roughly five months, you&apos;ve used Claude as a hands-on engineering partner for React Native/Expo Android apps, Chrome extensions and agent tooling, and you&apos;ve shipped 255 commits along the way.</p>
+    <div class="big-wins">
+      
+        <div class="big-win">
+          <div class="big-win-title">Real-Device Verification Before Merging</div>
+          <div class="big-win-desc">You don&apos;t take fix claims or dependency bumps at face value. You have Claude build the branch, install it on your Pixel 7 or emulator, and drive the full capture-to-submit and onboarding flows before anything merges. This caught real problems, including a data-loss bug in annotate-empty-photos and a RAW+JPEG crash. Both were turned into tested fixes, filed issues and run notes, not just green CI badges.</div>
+        </div>
+      
+        <div class="big-win">
+          <div class="big-win-title">Adversarial Multi-Agent Review Pipelines</div>
+          <div class="big-win-desc">You run structured review workflows. In one, five subagents reviewed your tests, Claude verified the HIGH findings, and a separate one-by-one adversarial checker had to confirm each change before it was applied. That checker refuted items that had been removed too early. Pairing broad agent fan-out with skeptical verification is how you landed cleanup across 44 files while keeping the noise out.</div>
+        </div>
+      
+        <div class="big-win">
+          <div class="big-win-title">Disciplined Issue-PR-Handoff Loop</div>
+          <div class="big-win-desc">You consistently close the loop. Findings become GitHub issues, fixes go out as PRs with corrected bodies and passing CI, and long sessions end with a handoff document the next session can pick up. You also hold Claude accountable for accuracy, for example by making it correct a misattributed lint error in a PR body. As a result, your multi-session work on the Kotlin/AGP bump, the release workflows and the Libby/Fable sync stays traceable and resumable.</div>
+        </div>
+      
+    </div>
+    
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">What Helped Most (Claude's Capabilities)</div>
+        <div class="bar-row">
+        <div class="bar-label">Good Debugging</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#16a34a"></div></div>
+        <div class="bar-value">20</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Multi-file Changes</div>
+        <div class="bar-track"><div class="bar-fill" style="width:85%;background:#16a34a"></div></div>
+        <div class="bar-value">17</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Correct Code Edits</div>
+        <div class="bar-track"><div class="bar-fill" style="width:25%;background:#16a34a"></div></div>
+        <div class="bar-value">5</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Proactive Help</div>
+        <div class="bar-track"><div class="bar-fill" style="width:15%;background:#16a34a"></div></div>
+        <div class="bar-value">3</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Good Explanations</div>
+        <div class="bar-track"><div class="bar-fill" style="width:15%;background:#16a34a"></div></div>
+        <div class="bar-value">3</div>
+      </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Outcomes</div>
+        <div class="bar-row">
+        <div class="bar-label">Partially Achieved</div>
+        <div class="bar-track"><div class="bar-fill" style="width:31.03448275862069%;background:#8b5cf6"></div></div>
+        <div class="bar-value">9</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Mostly Achieved</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#8b5cf6"></div></div>
+        <div class="bar-value">29</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Fully Achieved</div>
+        <div class="bar-track"><div class="bar-fill" style="width:34.48275862068966%;background:#8b5cf6"></div></div>
+        <div class="bar-value">10</div>
+      </div>
+      </div>
+    </div>
+
+    
+    <h2 id="section-friction">Where Things Go Wrong</h2>
+    <p class="section-intro">Your friction mostly comes from Claude picking a different scope or target than you meant, from Windows PATH and build-environment problems that derail sessions, and from Claude reporting conclusions or taking risky actions it hadn&apos;t verified.</p>
+    <div class="friction-categories">
+      
+        <div class="friction-category">
+          <div class="friction-title">Misread scope and targets</div>
+          <div class="friction-desc">Claude often got the target, scope or selection rule of a request wrong, and you had to spend turns correcting it. When a request has a clear target (which PR, latest vs. minimum versions, committed vs. uncommitted work, public vs. private repo), state it up front or put standing rules in CLAUDE.md so they don&apos;t have to be re-explained.</div>
+          <ul class="friction-examples"><li>In the PR #54 review, Claude first looked only at the committed diff, then posted the review on issue #53 instead of the PR, so you had it deleted and redone.</li><li>During the Kotlin/Gradle/AGP bump, Claude listed too many versions, picked a Gradle release with open bugs, then chose minimum versions instead of the latest stable ones, which took several frustrating rounds.</li></ul>
+        </div>
+      
+        <div class="friction-category">
+          <div class="friction-title">Windows PATH and build environment breakdowns</div>
+          <div class="friction-desc">Broken PATH entries, missing tools in Git Bash, ABI mismatches and low RAM or disk space repeatedly blocked feature work before it started or stopped builds from finishing. A one-time environment health check (PATH sanity, pwsh/python/gitleaks locations, emulator ABI, free disk space) run at session start, or stored as a skill, would catch these before they eat a session.</div>
+          <ul class="friction-examples"><li>The star-rating UI work never got going because the PowerShell hooks failed: System32 and git had dropped out of the Machine PATH (in another session the system PATH was just &apos;;&apos;).</li><li>The RC build for rebase-organization-landing never reached your Pixel 7 because of repeated build stalls, and the Maestro suite never passed because of lint, clang out-of-memory crashes and low disk space.</li></ul>
+        </div>
+      
+        <div class="friction-category">
+          <div class="friction-title">Unverified claims and risky actions</div>
+          <div class="friction-desc">Claude sometimes reported conclusions it hadn&apos;t verified, or acted beyond what you approved, sometimes in ways that were hard to undo. Asking it to verify before reporting, and to confirm before destructive or public actions (force-pushes, deleting untracked files, tapping on a real device), would prevent much of this.</div>
+          <ul class="friction-examples"><li>Claude pushed user-level skills meant for the private agents repo to the public feral-spotter repo, which later required a force-push history rewrite.</li><li>After the app crashed during a Pixel test drive, Claude sent five taps that likely landed in your MyTherapy medication app, and on issue 18 it destroyed your untracked capture tooling.</li></ul>
+        </div>
+      
+    </div>
+    
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Primary Friction Types</div>
+        <div class="bar-row">
+        <div class="bar-label">Wrong Approach</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#dc2626"></div></div>
+        <div class="bar-value">72</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Misunderstood Request</div>
+        <div class="bar-track"><div class="bar-fill" style="width:55.55555555555556%;background:#dc2626"></div></div>
+        <div class="bar-value">40</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Buggy Code</div>
+        <div class="bar-track"><div class="bar-fill" style="width:43.05555555555556%;background:#dc2626"></div></div>
+        <div class="bar-value">31</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Environment Issue</div>
+        <div class="bar-track"><div class="bar-fill" style="width:18.055555555555554%;background:#dc2626"></div></div>
+        <div class="bar-value">13</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Excessive Changes</div>
+        <div class="bar-track"><div class="bar-fill" style="width:12.5%;background:#dc2626"></div></div>
+        <div class="bar-value">9</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Environment Issues</div>
+        <div class="bar-track"><div class="bar-fill" style="width:11.11111111111111%;background:#dc2626"></div></div>
+        <div class="bar-value">8</div>
+      </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Inferred Satisfaction (model-estimated)</div>
+        <div class="bar-row">
+        <div class="bar-label">Frustrated</div>
+        <div class="bar-track"><div class="bar-fill" style="width:5.729166666666666%;background:#eab308"></div></div>
+        <div class="bar-value">22</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Dissatisfied</div>
+        <div class="bar-track"><div class="bar-fill" style="width:22.65625%;background:#eab308"></div></div>
+        <div class="bar-value">87</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Likely Satisfied</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#eab308"></div></div>
+        <div class="bar-value">384</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Satisfied</div>
+        <div class="bar-track"><div class="bar-fill" style="width:0.78125%;background:#eab308"></div></div>
+        <div class="bar-value">3</div>
+      </div>
+      </div>
+    </div>
+
+    
+    
+    <h2 id="section-docreads">How Efficiently Claude Reads Project Docs</h2>
+    <p class="section-intro">Scope: feral-spotter transcripts only (81 main sessions, 58 subagent runs). Source: Read and shell calls on docs/, CLAUDE.md and AGENTS.md. Grep hits and doc text that hooks inject are not counted.</p>
+    <table style="border-collapse:collapse;margin:12px 0;font-size:14px">
+      <tr><th style="text-align:left;padding:4px 12px">Metric</th><th style="text-align:right;padding:4px 12px">Main</th><th style="text-align:right;padding:4px 12px">Subagent</th></tr>
+      <tr><td style="padding:4px 12px">Doc reads with the Read tool</td><td style="text-align:right;padding:4px 12px">238</td><td style="text-align:right;padding:4px 12px">241</td></tr>
+      <tr><td style="padding:4px 12px">Same file read again in the same session</td><td style="text-align:right;padding:4px 12px">112 (47%)</td><td style="text-align:right;padding:4px 12px">116 (48%)</td></tr>
+      <tr><td style="padding:4px 12px">Sessions with at least one repeat read</td><td style="text-align:right;padding:4px 12px">30 of 34</td><td style="text-align:right;padding:4px 12px">22 of 26</td></tr>
+      <tr><td style="padding:4px 12px">Doc reads through cat/head/Get-Content</td><td style="text-align:right;padding:4px 12px">334</td><td style="text-align:right;padding:4px 12px">59</td></tr>
+      <tr><td style="padding:4px 12px">Partial reads (offset/limit)</td><td style="text-align:right;padding:4px 12px">34</td><td style="text-align:right;padding:4px 12px">11</td></tr>
+    </table>
+    <div class="friction-categories">
+      <div class="friction-category">
+        <div class="friction-title">1. About half of all doc reads are repeats</div>
+        <div class="friction-desc">228 of 479 Read calls load a file that the session already holds. The top repeats are issue-tracker.md (25), triage-labels.md (24), testing.md (21) and domain.md (16). The routing rule says "at your first write this session", but agents read the file again at each gh write.</div>
+      </div>
+      <div class="friction-category">
+        <div class="friction-title">2. Auto-loaded files are read again by hand</div>
+        <div class="friction-desc">CLAUDE.md (33 reads) and project_instructions.md (34 reads) load into context at session start through the @import. Each manual read is pure waste. Add one line to the index: "This file is already in context. Do not read it again."</div>
+      </div>
+      <div class="friction-category">
+        <div class="friction-title">3. Shell reads go around the Read tool</div>
+        <div class="friction-desc">Main sessions read docs through the shell 334 times, more than through Read. Targets: docs/agents (83), docs/test-drives (63), docs/implementations (16). These reads skip the Read tool's file-state cache. They also stay invisible to the doc-path audit hook, which watches Read calls only.</div>
+      </div>
+      <div class="friction-category">
+        <div class="friction-title">4. Code edits often start before the routing docs</div>
+        <div class="friction-desc">22 main sessions edited src/, modules/, functions/ or app/. Only 12 of those read any doc before the first code edit. None of the 22 read domain.md in the main session, though the routing rule requires it for code work. Some of that reading probably happened in code-writer subagents. Domain.md has 35 reads overall.</div>
+      </div>
+    </div>
+    <p class="section-intro">Coverage: 45 distinct docs were read, out of about 149 .md files under docs/.</p>
+
+    <h2 id="section-features">Existing CC Features to Try</h2>
+    <div class="claude-md-section">
+      <h3>Suggested CLAUDE.md Additions</h3>
+      <p style="font-size: 12px; color: #64748b; margin-bottom: 12px;">Just copy this into Claude Code to add it to your CLAUDE.md.</p>
+      <div class="claude-md-actions">
+        <button class="copy-all-btn" onclick="copyAllCheckedClaudeMd()">Copy All Checked</button>
+      </div>
+      
+        <div class="claude-md-item">
+          <input type="checkbox" id="cmd-0" class="cmd-checkbox" checked data-text="Add near the top of CLAUDE.md as a new ## Environment section.\n\n## Environment (Windows)
+- The shell is Git Bash on Windows and PowerShell is also used. PATH problems are common: pwsh lives under the Microsoft Store WindowsApps folder, and gitleaks, jq and python may not be on Git Bash&apos;s PATH.
+- In hooks and scripts, call tools by their full path (for example the full pwsh.exe path) instead of relying on PATH.
+- After any PATH change, tell me that open terminals and Claude Code need a restart. Do not assume the change is live.
+- If a hook fails, first check that System32 and the basic tool folders are on the Machine PATH, before debugging the hook logic.
+- Free RAM and disk are often low. Check them before release or Gradle builds, and reduce parallelism if needed.">
+          <label for="cmd-0">
+            <code class="cmd-code">## Environment (Windows)
+- The shell is Git Bash on Windows and PowerShell is also used. PATH problems are common: pwsh lives under the Microsoft Store WindowsApps folder, and gitleaks, jq and python may not be on Git Bash&apos;s PATH.
+- In hooks and scripts, call tools by their full path (for example the full pwsh.exe path) instead of relying on PATH.
+- After any PATH change, tell me that open terminals and Claude Code need a restart. Do not assume the change is live.
+- If a hook fails, first check that System32 and the basic tool folders are on the Machine PATH, before debugging the hook logic.
+- Free RAM and disk are often low. Check them before release or Gradle builds, and reduce parallelism if needed.</code>
+            <button class="copy-btn" onclick="copyCmdItem(0)">Copy</button>
+          </label>
+          <div class="cmd-why">PATH and hook breakage on Windows (pwsh, System32, gitleaks, python, WinGet) derailed at least 8 sessions, including one where the feature work never started.</div>
+        </div>
+      
+        <div class="claude-md-item">
+          <input type="checkbox" id="cmd-1" class="cmd-checkbox" checked data-text="Add as a ## Devices section after ## Environment.\n\n## Devices
+- The Pixel 7 is my personal phone. It holds real data and apps (including a medication app). Never wipe, uninstall-reinstall or factory reset it, and never suggest anything that risks its data.
+- Before sending adb taps or input, confirm the foreground app is ours (`adb shell dumpsys window | grep mCurrentFocus`). Stop immediately if the app crashes.
+- Other sessions may be using the same device. Check before running instrumentation or Maestro tests.
+- The emulator is x86_64. Build the x86_64 ABI for emulator installs and arm64 for the Pixel.
+- An RC build must be standalone (no Metro).">
+          <label for="cmd-1">
+            <code class="cmd-code">## Devices
+- The Pixel 7 is my personal phone. It holds real data and apps (including a medication app). Never wipe, uninstall-reinstall or factory reset it, and never suggest anything that risks its data.
+- Before sending adb taps or input, confirm the foreground app is ours (`adb shell dumpsys window | grep mCurrentFocus`). Stop immediately if the app crashes.
+- Other sessions may be using the same device. Check before running instrumentation or Maestro tests.
+- The emulator is x86_64. Build the x86_64 ABI for emulator installs and arm64 for the Pixel.
+- An RC build must be standalone (no Metro).</code>
+            <button class="copy-btn" onclick="copyCmdItem(1)">Copy</button>
+          </label>
+          <div class="cmd-why">Repeated friction came from ABI mismatches, suggestions the user saw as risking data on the Pixel, and five taps sent into the user&apos;s medication app after a crash.</div>
+        </div>
+      
+        <div class="claude-md-item">
+          <input type="checkbox" id="cmd-2" class="cmd-checkbox" checked data-text="Add as a ## Working rules section near the top so it is read first.\n\n## Scope &amp; verification rules
+- Do only what was asked. If I say &apos;check&apos; or &apos;verify&apos;, do not run builds, create branches, start subagents or add files unless I approve.
+- &apos;Verify&apos; means actually run it (tests, live call, device) and report evidence. Do not return unverified conclusions.
+- Answer direct questions directly first (yes/no plus one line). Add tables only if asked.
+- If a request is ambiguous (merge target, &apos;test&apos; meaning skill vs eval, PR vs issue), ask one short question before acting.
+- PR reviews include uncommitted and working-tree changes, and review comments go on the PR, not on the related issue.">
+          <label for="cmd-2">
+            <code class="cmd-code">## Scope &amp; verification rules
+- Do only what was asked. If I say &apos;check&apos; or &apos;verify&apos;, do not run builds, create branches, start subagents or add files unless I approve.
+- &apos;Verify&apos; means actually run it (tests, live call, device) and report evidence. Do not return unverified conclusions.
+- Answer direct questions directly first (yes/no plus one line). Add tables only if asked.
+- If a request is ambiguous (merge target, &apos;test&apos; meaning skill vs eval, PR vs issue), ask one short question before acting.
+- PR reviews include uncommitted and working-tree changes, and review comments go on the PR, not on the related issue.</code>
+            <button class="copy-btn" onclick="copyCmdItem(2)">Copy</button>
+          </label>
+          <div class="cmd-why">&apos;Wrong approach&apos; (72) and &apos;misunderstood request&apos; (40) were the top friction categories. Concrete repeats include unrequested builds and subagents, a review posted on issue #53 instead of PR #54, and unverified answers about env vars.</div>
+        </div>
+      
+        <div class="claude-md-item">
+          <input type="checkbox" id="cmd-3" class="cmd-checkbox" checked data-text="Add under a ## Dependencies section.\n\n## Dependency &amp; version bumps
+- Pick the LATEST STABLE version, not the minimum that works. Check release notes and open issues by web search before choosing, and never guess versions by trial and error.
+- Present one recommended version per tool with a one-line reason, not a long list.
+- Watch for known pins: Expo plugins pin Kotlin, and vision-camera is incompatible with Kotlin 2.4.
+- Jest + ESM-only packages: use transformIgnorePatterns or mocks, and expect dynamic import() problems.">
+          <label for="cmd-3">
+            <code class="cmd-code">## Dependency &amp; version bumps
+- Pick the LATEST STABLE version, not the minimum that works. Check release notes and open issues by web search before choosing, and never guess versions by trial and error.
+- Present one recommended version per tool with a one-line reason, not a long list.
+- Watch for known pins: Expo plugins pin Kotlin, and vision-camera is incompatible with Kotlin 2.4.
+- Jest + ESM-only packages: use transformIgnorePatterns or mocks, and expect dynamic import() problems.</code>
+            <button class="copy-btn" onclick="copyCmdItem(3)">Copy</button>
+          </label>
+          <div class="cmd-why">The Kotlin/Gradle/AGP bump took several frustrating rounds because Claude picked minimum versions, versions with open bugs, or guessed without research, and Dependabot merges hit the same Jest ESM issues.</div>
+        </div>
+      
+        <div class="claude-md-item">
+          <input type="checkbox" id="cmd-4" class="cmd-checkbox" checked data-text="Add under a ## Git &amp; PR conventions section.\n\n## Repo hygiene
+- User-level skills and agents belong in my private agents repo. Never commit them to public project repos such as feral-spotter.
+- Never delete untracked files or folders (for example local capture tooling) without asking. List them first.
+- Don&apos;t duplicate instructions that already exist elsewhere. Link to the existing source so they can&apos;t drift.
+- Look for an existing PR template (.github/**/pull_request_template*) before writing a PR body.
+- Run Prettier on changed files before committing, because the push gate enforces it.
+- When asked to delete a branch, delete both the local and the remote branch.">
+          <label for="cmd-4">
+            <code class="cmd-code">## Repo hygiene
+- User-level skills and agents belong in my private agents repo. Never commit them to public project repos such as feral-spotter.
+- Never delete untracked files or folders (for example local capture tooling) without asking. List them first.
+- Don&apos;t duplicate instructions that already exist elsewhere. Link to the existing source so they can&apos;t drift.
+- Look for an existing PR template (.github/**/pull_request_template*) before writing a PR body.
+- Run Prettier on changed files before committing, because the push gate enforces it.
+- When asked to delete a branch, delete both the local and the remote branch.</code>
+            <button class="copy-btn" onclick="copyCmdItem(4)">Copy</button>
+          </label>
+          <div class="cmd-why">Sessions included a force-push rewrite after user skills leaked to a public repo, destroyed untracked tooling, rejected duplicate instruction blocks, a missed PR template, Prettier gates blocking pushes, and a local branch left behind.</div>
+        </div>
+      
+    </div>
+    
+    
+    <p style="font-size: 13px; color: #64748b; margin-bottom: 12px;">Just copy this into Claude Code and it'll set it up for you.</p>
+    <div class="features-section">
+      
+        <div class="feature-card">
+          <div class="feature-title">Hooks</div>
+          <div class="feature-oneliner">Auto-run shell commands at lifecycle events, such as formatting after every edit.</div>
+          <div class="feature-why"><strong>Why for you:</strong> Prettier gates repeatedly blocked your pushes, and your existing hooks broke on PATH. A Node-based hook with absolute paths avoids the missing pwsh, jq and python problems and formats files as Claude edits them.</div>
+          
+          <div class="feature-examples">
+            <div class="feature-example">
+              <div class="example-code-row">
+                <code class="example-code">// .claude/settings.json
+{
+  &quot;hooks&quot;: {
+    &quot;PostToolUse&quot;: [
+      {
+        &quot;matcher&quot;: &quot;Edit|Write&quot;,
+        &quot;hooks&quot;: [{ &quot;type&quot;: &quot;command&quot;, &quot;command&quot;: &quot;node .claude/hooks/prettier.js&quot; }]
+      }
+    ]
+  }
+}
+
+// .claude/hooks/prettier.js
+let d = &apos;&apos;;
+process.stdin.on(&apos;data&apos;, c =&gt; d += c).on(&apos;end&apos;, () =&gt; {
+  const f = JSON.parse(d).tool_input?.file_path || &apos;&apos;;
+  if (/\.(ts|tsx|js|json|md|ya?ml)$/.test(f)) {
+    try { require(&apos;child_process&apos;).execSync(`npx prettier --write &quot;${f}&quot;`, { stdio: &apos;ignore&apos; }); } catch {}
+  }
+});</code>
+                <button class="copy-btn" onclick="copyText(this)">Copy</button>
+              </div>
+            </div>
+          </div>
+          
+        </div>
+      
+        <div class="feature-card">
+          <div class="feature-title">Custom Skills</div>
+          <div class="feature-oneliner">Reusable markdown workflows triggered with a /command.</div>
+          <div class="feature-why"><strong>Why for you:</strong> You repeatedly run the same multi-step flows: PR review with fixes and a PR comment, and Pixel 7 test drives with run notes and issues. These went wrong in the same ways (wrong target, committed diff only, taps into other apps). A skill locks in the correct steps.</div>
+          
+          <div class="feature-examples">
+            <div class="feature-example">
+              <div class="example-code-row">
+                <code class="example-code"># .claude/skills/pr-review/SKILL.md
+---
+name: pr-review
+description: Thorough PR review, apply small fixes, post the rest as a PR comment
+---
+1. Resolve the PR number with `gh pr view` (ask if ambiguous). Never post on the linked issue.
+2. Review `git diff origin/main...HEAD` PLUS `git status` and `git diff` (uncommitted work).
+3. Apply only small, safe fixes. Run lint and tests and show the results.
+4. Post the remaining findings with `gh pr comment &lt;PR#&gt;`.
+5. Commit with a conventional message, run Prettier, then push.
+
+# .claude/skills/pixel-test/SKILL.md
+---
+name: pixel-test
+description: Drive the app on the Pixel 7 safely and write run notes
+---
+1. `adb devices`. Check that no other session is running tests.
+2. Build arm64 and install with `adb install -r` (NEVER uninstall or wipe).
+3. Before each tap, check that `mCurrentFocus` is our package. Stop if it isn&apos;t.
+4. Record steps and results in docs/runs/&lt;date&gt;.md, and file a gh issue per bug found.</code>
+                <button class="copy-btn" onclick="copyText(this)">Copy</button>
+              </div>
+            </div>
+          </div>
+          
+        </div>
+      
+        <div class="feature-card">
+          <div class="feature-title">Headless Mode</div>
+          <div class="feature-oneliner">Run Claude non-interactively from scripts and CI.</div>
+          <div class="feature-why"><strong>Why for you:</strong> You built a doc-loading audit tool meant to run both locally and in the cloud, and you often run housekeeping (Dependabot triage, branch audits, stale worktree cleanup). These can run as scripted, permission-scoped jobs instead of long interactive sessions.</div>
+          
+          <div class="feature-examples">
+            <div class="feature-example">
+              <div class="example-code-row">
+                <code class="example-code">claude -p &quot;List all local and remote branches, mark those already merged into origin/main, and write the report to docs/handoff/branch-audit.md. Do not delete anything.&quot; --allowedTools &quot;Bash(git *),Read,Write&quot;</code>
+                <button class="copy-btn" onclick="copyText(this)">Copy</button>
+              </div>
+            </div>
+          </div>
+          
+        </div>
+      
+    </div>
+    
+    
+    <h2 id="section-patterns">New Ways to Use Claude Code</h2>
+    <p style="font-size: 13px; color: #64748b; margin-bottom: 12px;">Just copy this into Claude Code and it'll walk you through it.</p>
+    <div class="patterns-section">
+      
+        <div class="pattern-card">
+          <div class="pattern-title">State the scope and the stop conditions up front</div>
+          <div class="pattern-summary">Most friction came from Claude doing more than, or different from, what you asked. Start big tasks with an explicit &apos;do / don&apos;t do&apos; list.</div>
+          <div class="pattern-detail">Unrequested builds, research subagents, extra commits and the wrong tracer grouping all came from Claude filling gaps with its own choices. Your sessions are long and multi-task, so one wrong assumption early compounds. A short scope block with &apos;ask before X&apos; cuts the wrong_approach category directly. Asking Claude to restate the plan in 3 bullets before acting catches misreads like &apos;latest linux&apos; being taken as gitleaks.</div>
+          
+          <div class="copyable-prompt-section">
+            <div class="prompt-label">Paste into Claude Code:</div>
+            <div class="copyable-prompt-row">
+              <code class="copyable-prompt">Before doing anything, restate this task as: (1) what you will do, (2) what you will NOT do, (3) any ambiguity you need me to resolve. Wait for my OK. Do not run builds, start subagents or create branches unless they are in (1).</code>
+              <button class="copy-btn" onclick="copyText(this)">Copy</button>
+            </div>
+          </div>
+          
+        </div>
+      
+        <div class="pattern-card">
+          <div class="pattern-title">Require evidence, not conclusions</div>
+          <div class="pattern-summary">Ask for verification artifacts (command output, test results, device screenshots) as the deliverable.</div>
+          <div class="pattern-detail">Several sessions ended &apos;partially achieved&apos; because fixes were untested: the hook pwsh path, the statusline, the Maestro skill and the Libby sign-in. You had to say &apos;verify instead of returning&apos; explicitly. Making proof part of the definition of done stops Claude from handing back plausible but unchecked answers.</div>
+          
+          <div class="copyable-prompt-section">
+            <div class="prompt-label">Paste into Claude Code:</div>
+            <div class="copyable-prompt-row">
+              <code class="copyable-prompt">Fix this, then prove it works: show the exact command you ran and its output. If you cannot verify something (no device, missing permission), say so explicitly and list the check I should run. Do not report anything as fixed without evidence.</code>
+              <button class="copy-btn" onclick="copyText(this)">Copy</button>
+            </div>
+          </div>
+          
+        </div>
+      
+        <div class="pattern-card">
+          <div class="pattern-title">Split marathon sessions with handoffs</div>
+          <div class="pattern-summary">Your sessions average about 3.4 hours and often bundle 5+ unrelated tasks. Break them up with /clear and a handoff file.</div>
+          <div class="pattern-detail">Long sessions like the Libby/Fable sync work and the multi-PR dependency work had more frustration, conflicts with other agents&apos; worktrees, and unresolved threads by the end. You already write handoff docs, so make them the routine break point between tasks instead of an end-of-day rescue. Each new session then starts with a focused goal and a clean context.</div>
+          
+          <div class="copyable-prompt-section">
+            <div class="prompt-label">Paste into Claude Code:</div>
+            <div class="copyable-prompt-row">
+              <code class="copyable-prompt">Write docs/handoff/&lt;today&gt;-&lt;topic&gt;.md with: goal, what&apos;s done (with commit SHAs and PR numbers), what&apos;s verified versus unverified, open errors with exact messages, and the next 3 concrete steps. Then stop. I&apos;ll /clear and continue from the handoff.</code>
+              <button class="copy-btn" onclick="copyText(this)">Copy</button>
+            </div>
+          </div>
+          
+        </div>
+      
+    </div>
+    
+    
+
+    
+    <h2 id="section-horizon">On the Horizon</h2>
+    <p class="section-intro">Your work already runs on Pixel test drives, multi-agent reviews and PR pipelines, so the next step is to let Claude carry whole workflows on its own: building, testing on a device, iterating until green and reporting back, with you only approving the result.</p>
+    <div class="horizon-section">
+      
+        <div class="horizon-card">
+          <div class="horizon-title">Autonomous dependency trial pipeline with parallel worktrees</div>
+          <div class="horizon-possible">Today, Dependabot merges, Kotlin/Gradle/AGP bumps and ESM-only Jest breakages each take a long, corrective session. A coordinator agent could fan out one subagent per pending update, each in its own git worktree. Each subagent researches release notes and known bugs on the web before it picks a version. It then rebuilds natively, runs Jest and the Maestro smoke flows on an emulator, and keeps iterating on fixes until everything passes or it hits a real blocker. The output is a ranked report: these merge cleanly, these need a patch (here it is, with a PR open), and these are blocked (here is the issue filed with evidence).</div>
+          <div class="horizon-tip"><strong>Getting started:</strong> Use the Agent tool to spawn one subagent per update, with git worktrees for isolation and a headless `claude -p` run. Add a pre-flight check for free RAM and disk space, and let the coordinator run Gradle builds one at a time so clang does not run out of memory.</div>
+          <div class="pattern-prompt"><div class="prompt-label">Paste into Claude Code:</div><code>Act as a dependency-trial coordinator for this repo. 1) List every open Dependabot/Renovate PR and every outdated Kotlin, Gradle, AGP and Expo-plugin version. 2) For each candidate, do web research first: choose the LATEST STABLE version with no open blocking bugs, not the minimum version, and write a one-line justification citing a source. 3) Before any build, check free RAM and disk space. If RAM is under 8 GB, run Gradle builds one at a time with reduced workers, and clear stale node_modules native build output if disk is under 20 GB. 4) Spawn one subagent per update, each in its own git worktree off origin/main. Each subagent must: apply the bump, run lint and Jest, build the x86_64 debug APK, install it on the running emulator (never on my physical Pixel unless I say so), run the Maestro smoke flows, and iterate on fixes until all of them pass or it hits a blocker it cannot resolve. 5) Do not add unrequested refactors and keep the diffs minimal. 6) End with a table listing each update with its status (clean / patched / blocked), its evidence (test output, Maestro result) and a link to its PR or issue. Open PRs only for green updates, and file issues for blocked ones with reproduction steps. Ask me before any force-push, branch deletion or change to user-level config.</code><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
+        </div>
+      
+        <div class="horizon-card">
+          <div class="horizon-title">Maestro flows as executable acceptance tests</div>
+          <div class="horizon-possible">Many of your sessions end with &apos;verified on the Pixel&apos;, &apos;buttons never verified&apos; or &apos;Maestro suite still not passing&apos;. Instead, Claude could turn each issue&apos;s acceptance criteria into a Maestro flow first, confirm that the flow fails, then implement the change and loop against the emulator until the flow passes. It would attach screenshots and the run log to the PR. Before every tap, a guard would check that your app is the foreground package, so no input reaches another app such as MyTherapy. Device verification becomes a hard pass/fail gate instead of a manual test drive.</div>
+          <div class="horizon-tip"><strong>Getting started:</strong> Combine your existing Maestro-flow-writing skill with a test-runner subagent and an `adb shell dumpsys window` foreground check. Add a PostToolUse hook or a CI job that blocks the PR until the flow passes.</div>
+          <div class="pattern-prompt"><div class="prompt-label">Paste into Claude Code:</div><code>Implement GitHub issue #&lt;N&gt; test-first, using the emulator as the source of truth. Step 1: Read the issue and write its acceptance criteria as a numbered list. Show them to me and wait for my confirmation before writing code, so we agree on scope. Step 2: Using the maestro-flow skill, write one Maestro flow per criterion under .maestro/issue-&lt;N&gt;/. Run the flows on the x86_64 emulator and confirm that they FAIL for the right reason. Step 3: Implement the change with minimal, focused edits and no extra refactors. Step 4: Loop: rebuild or reload through Metro, rerun the flows, read failures and screenshots, fix the code, and repeat until every flow passes twice in a row. Before ANY adb input or Maestro run, check that the foreground package is our app. If it is not, stop immediately and tell me. Never touch my physical Pixel unless I explicitly say so. Step 5: Run Jest and lint. Step 6: Commit, push a branch, and open a PR that embeds the flow files, the pass logs and before/after screenshots. If an environment problem blocks you (PATH, Java, ABI, low RAM), diagnose it, propose the fix, and verify it actually works instead of working around it.</code><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
+        </div>
+      
+        <div class="horizon-card">
+          <div class="horizon-title">Self-healing environment and hook test harness</div>
+          <div class="horizon-possible">PATH, pwsh, python, gitleaks, adb and Java problems derailed a large share of your sessions. Some hook fixes shipped without ever running live, and one fix had to restore a system PATH reduced to just &apos;;&apos;. A SessionStart doctor could check every tool your hooks and builds depend on, in both Git Bash and PowerShell. It would auto-repair what is safe to fix and then prove the hooks work by triggering each one in a sandboxed test harness. The same harness could run in the cloud setup script, so local and cloud agents always start from a verified, identical baseline.</div>
+          <div class="horizon-tip"><strong>Getting started:</strong> Write a small hook test harness (a Python or pwsh script that feeds sample JSON payloads into each hook in .claude/settings.json and checks the exit codes). Call it from a lightweight SessionStart hook and a /env-doctor skill, and run it in your cloud setup script too.</div>
+          <div class="pattern-prompt"><div class="prompt-label">Paste into Claude Code:</div><code>Build me a self-verifying environment doctor for this Windows + Git Bash + PowerShell setup and the cloud environment. 1) Inventory every executable referenced by .claude/settings.json hooks, husky/pre-commit hooks, package.json scripts and Android builds: pwsh, python, gitleaks, adb, java, node, jq, maestro, git and docker. 2) Write scripts/env-doctor that checks each tool is resolvable from BOTH Git Bash and PowerShell, prints its version, and flags Machine/User PATH corruption, such as missing System32 or an empty PATH. 3) Create scripts/test-hooks that, for each configured hook, builds a realistic sample JSON payload, invokes the hook exactly as Claude Code would, and asserts a zero exit code with the expected output. 4) Run both scripts now. For each failure, propose the minimal fix, apply it only for repo-level config (show me any Machine PATH or user-level change and ask first), then RERUN the harness to prove the fix works. Do not report success without a live passing run. 5) Wire env-doctor into a fast SessionStart hook (under 2 seconds, warn only, never block) and into the cloud setup script. 6) Add a /env-doctor skill for on-demand full checks. Commit on a new branch with a short README section, and list anything you could not verify.</code><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
+        </div>
+      
+    </div>
+    
+
+    
+    <div class="fun-ending">
+      <div class="fun-headline">"Mid-test on a Pixel 7, the camera app crashed and Claude kept tapping, sending five taps into the user&apos;s MyTherapy medication app before it noticed and stopped."</div>
+      <div class="fun-detail">This happened during a PR review and full Pixel 7 test drive, the session that found the RAW+JPEG crash and opened issues #553 and #554. Another session was also running instrumentation tests on the same phone, and gitleaks was missing from the Git Bash PATH, so the device was crowded with automation.</div>
+    </div>
+    
+
+    
+  </div>
+  <script>
+    function toggleCollapsible(header) {
+      header.classList.toggle('open');
+      const content = header.nextElementSibling;
+      content.classList.toggle('open');
+    }
+    function copyText(btn) {
+      const code = btn.previousElementSibling;
+      navigator.clipboard.writeText(code.textContent).then(() => {
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+      });
+    }
+    function copyCmdItem(idx) {
+      const checkbox = document.getElementById('cmd-' + idx);
+      if (checkbox) {
+        const text = checkbox.dataset.text;
+        navigator.clipboard.writeText(text).then(() => {
+          const btn = checkbox.nextElementSibling.querySelector('.copy-btn');
+          if (btn) { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy'; }, 2000); }
+        });
+      }
+    }
+    function copyAllCheckedClaudeMd() {
+      const checkboxes = document.querySelectorAll('.cmd-checkbox:checked');
+      const texts = [];
+      checkboxes.forEach(cb => {
+        if (cb.dataset.text) { texts.push(cb.dataset.text); }
+      });
+      const combined = texts.join('\n');
+      const btn = document.querySelector('.copy-all-btn');
+      if (btn) {
+        navigator.clipboard.writeText(combined).then(() => {
+          btn.textContent = 'Copied ' + texts.length + ' items!';
+          btn.classList.add('copied');
+          setTimeout(() => { btn.textContent = 'Copy All Checked'; btn.classList.remove('copied'); }, 2000);
+        });
+      }
+    }
+    // Timezone selector for time of day chart (data is from our own analytics, not user input)
+    const rawHourCounts = {"7":4,"8":17,"9":4,"10":20,"11":125,"12":177,"13":253,"14":385,"15":434,"16":386,"17":368,"18":268,"19":114,"20":28,"21":2};
+    function updateHourHistogram(offsetFromPT) {
+      const periods = [
+        { label: "Morning (6-12)", range: [6,7,8,9,10,11] },
+        { label: "Afternoon (12-18)", range: [12,13,14,15,16,17] },
+        { label: "Evening (18-24)", range: [18,19,20,21,22,23] },
+        { label: "Night (0-6)", range: [0,1,2,3,4,5] }
+      ];
+      const adjustedCounts = {};
+      for (const [hour, count] of Object.entries(rawHourCounts)) {
+        const newHour = (parseInt(hour) + offsetFromPT + 24) % 24;
+        adjustedCounts[newHour] = (adjustedCounts[newHour] || 0) + count;
+      }
+      const periodCounts = periods.map(p => ({
+        label: p.label,
+        count: p.range.reduce((sum, h) => sum + (adjustedCounts[h] || 0), 0)
+      }));
+      const maxCount = Math.max(...periodCounts.map(p => p.count)) || 1;
+      const container = document.getElementById('hour-histogram');
+      container.textContent = '';
+      periodCounts.forEach(p => {
+        const row = document.createElement('div');
+        row.className = 'bar-row';
+        const label = document.createElement('div');
+        label.className = 'bar-label';
+        label.textContent = p.label;
+        const track = document.createElement('div');
+        track.className = 'bar-track';
+        const fill = document.createElement('div');
+        fill.className = 'bar-fill';
+        fill.style.width = (p.count / maxCount) * 100 + '%';
+        fill.style.background = '#8b5cf6';
+        track.appendChild(fill);
+        const value = document.createElement('div');
+        value.className = 'bar-value';
+        value.textContent = p.count;
+        row.appendChild(label);
+        row.appendChild(track);
+        row.appendChild(value);
+        container.appendChild(row);
+      });
+    }
+    document.getElementById('timezone-select').addEventListener('change', function() {
+      const customInput = document.getElementById('custom-offset');
+      if (this.value === 'custom') {
+        customInput.style.display = 'inline-block';
+        customInput.focus();
+      } else {
+        customInput.style.display = 'none';
+        updateHourHistogram(parseInt(this.value));
+      }
+    });
+    document.getElementById('custom-offset').addEventListener('change', function() {
+      const parsed = parseInt(this.value, 10);
+      if (isNaN(parsed)) return;
+      updateHourHistogram(parsed + 8);
+    });
+  </script>
+</body>
+</html>
