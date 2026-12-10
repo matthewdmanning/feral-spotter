@@ -5,7 +5,6 @@ This file holds routing and universal rules only. Role-specific rules live in th
 ## Routing rule
 
 - Before you act, list every entry below that matches your task.
-- Read each matching file in full before you act. Skip the rest.
 - A task can match several entries. Do not stop at the first match.
 - If a linked file has nothing for your task, tell the user. Say why you opened it.
 
@@ -14,7 +13,6 @@ This file holds routing and universal rules only. Role-specific rules live in th
 ### UI/UX
 
 - Design, build or review UI: read [ui-ux-standards.md](ui-ux-standards.md). It has placement, spacing, tokens, glass surfaces, copy and accessibility rules.
-- Change or review UI code, or check a design decision: read [using-design-decisions.md](ui-ux/reference/using-design-decisions.md). It says where design files live and what to do when code differs.
 - Check what a screen does now: read [ui-ux/current-state/](ui-ux/current-state/). There is one file per topic. Also see [ui-ux/decision-records/](ui-ux/decision-records/).
 - Weigh a mobile tradeoff that the standards do not settle (touch targets, platform rules, accessibility, dark mode, spacing, overflow, text scaling, lists): read [ux_principles.md](../references/ux_principles.md) and [mobile-ux-layout-best-practices.md](../references/mobile-ux-layout-best-practices.md). These are general references, not project rules.
 - Find theme tokens: raw color values live only in `src/shared/config/themes.ts`. `src/shared/config/unistyles.ts` wires them to the engine. Component `*.styles.ts` files use tokens, never hex.
@@ -23,8 +21,7 @@ This file holds routing and universal rules only. Role-specific rules live in th
 
 - Write or review any code or docs: read [domain.md](domain.md). Use its terms. Do not use synonyms.
 - Write or review tests: read [testing.md](testing.md).
-- Format, lint or name code: read [CODE_QUALITY.md](../code_standards/CODE_QUALITY.md) and [COMBINED_STYLE_GUIDE.md](../code_standards/COMBINED_STYLE_GUIDE.md).
-- Audit code against style rules: read [code-audit-grep-plan.md](../code_standards/code-audit-grep-plan.md) and [code-audit-manual-rules.md](../code_standards/code-audit-manual-rules.md).
+- Format, lint or name code: read [CODE_QUALITY.md](../code_standards/CODE_QUALITY.md).
 - Run or act as a code-review agent (`.claude/agents/review-*.md` or `.codex/agents/review-*.toml`): read [code-review-protocol.md](code-review-protocol.md). It has the shared scope, test-review checklist, evidence, severity and report format for the five review lenses.
 - Place a file or choose an import direction: read [PROJECT_STRUCTURE.md](../PROJECT_STRUCTURE.md).
 - Write or change native code (Kotlin, Swift, Gradle, Xcode, `modules/`): read [native-code.md](native-code.md) first. It names the skill to load. `android/` and `ios/` are generated. Never edit them.

@@ -1,0 +1,42 @@
+# Versions for the native camera app.
+# AGP, minSdk and compileSdk match React Native 0.88
+# (node_modules/react-native/gradle/libs.versions.toml), so the shared camera
+# core compiles under the same toolchain in both apps. AGP 9.2's built-in
+# Kotlin uses KGP 2.2.10; the Compose compiler plugin must match it.
+# CameraX matches modules/native-identification-camera/android/build.gradle.
+[versions]
+agp = "9.2.1"
+kotlin = "2.2.10"
+minSdk = "24"
+compileSdk = "37"
+targetSdk = "36"
+camerax = "1.7.0"
+tracing = "1.3.0"
+compose-bom = "2026.08.00"
+activity-compose = "1.12.4"
+lifecycle = "2.10.0"
+core-ktx = "1.17.0"
+junit = "4.13.2"
+
+[libraries]
+camera-core = { module = "androidx.camera:camera-core", version.ref = "camerax" }
+camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
+camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
+camera-view = { module = "androidx.camera:camera-view", version.ref = "camerax" }
+androidx-tracing = { module = "androidx.tracing:tracing", version.ref = "tracing" }
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core-ktx" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity-compose" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-foundation = { module = "androidx.compose.foundation:foundation" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

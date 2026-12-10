@@ -1,0 +1,9 @@
+// Gradle init script for the local emulator build (scripts/android-emulator-build.sh).
+// Compiles and targets Android 17 (API 37) without changing the release build.
+// Expo's root project plugin keeps any value already set on rootProject.ext.
+gradle.beforeProject { project ->
+  if (project == project.rootProject) {
+    project.ext.compileSdkVersion = 37
+    project.ext.targetSdkVersion = 37
+  }
+}

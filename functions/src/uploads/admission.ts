@@ -310,6 +310,8 @@ export interface AdmissionPorts {
     uid: string
     email?: string
     emailVerified?: boolean
+    /** The `allowedTester` claim, read from the account, not the token. */
+    allowedTester?: boolean
   }>
   index: PersonIndex
   /**
@@ -348,16 +350,25 @@ export async function handleAdmitPhotoUpload(
   let uid: string
   let email: string | undefined
   let emailVerified: boolean | undefined
+  let allowedTester: boolean | undefined
   try {
-    ;({ uid, email, emailVerified } = await ports.verifyIdToken(token))
+    ;({ uid, email, emailVerified, allowedTester } =
+      await ports.verifyIdToken(token))
   } catch {
     return { status: 401 }
   }
   try {
     const request = parseAdmitRequest(body)
-    if (email && emailVerified !== true)
+    // An allowlisted tester skips the check (#267 claim). The email is
+    // unproven then, so it must not join a person's limits: such an account
+    // gets a person of its own.
+    if (email && emailVerified !== true && allowedTester !== true)
       throw new AdmissionError(403, 'email_verification_required')
-    const person = await resolvePerson(ports.index, uid, email)
+    const person = await resolvePerson(
+      ports.index,
+      uid,
+      emailVerified === true ? email : undefined,
+    )
     // A Submission whose data the user deleted gets no grant, ever (#537).
     // Checked again after the ledger write, like erasure: a fence that lands
     // while this admission is in flight still stops its claim.

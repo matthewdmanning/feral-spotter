@@ -12,9 +12,11 @@ First read `docs/agents/code-review-protocol.md` and follow it exactly. Lens ID:
 
 ## Also read
 
-- `docs/PROJECT_STRUCTURE.md` in full (levels, screens rule, workflows).
-- `docs/adr/0006-submission-draft-boundary.md` and ADRs for areas you flag.
-- `.claude/useeffect-audit.md` if present.
+- `docs/PROJECT_STRUCTURE.md` (levels, screens rule, workflows).
+- `docs/adr/0006-submission-draft-boundary.md` when the scope includes Draft
+  Submission code, and the ADR for each other area in scope (for example
+  `0008-firestore-for-organizations.md`).
+- The feature's implementation notes. They name the intended layer split.
 
 ## Layer mapping in this repo
 

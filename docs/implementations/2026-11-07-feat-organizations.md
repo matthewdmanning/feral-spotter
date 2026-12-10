@@ -194,3 +194,12 @@ See also [2026-11-24-fix-audit-duplication.md](2026-11-24-fix-audit-duplication.
 **Tests:** `lib/__tests__/organizationsMock.test.ts`: in `new-member`, a code adds one pending membership, a repeat leaves it, and bad codes fail with 404 and 400.
 
 **Verification:** organizations Jest suites (64 tests), typecheck and lint passed. No device drive.
+
+## 2026-12-04 — extension
+
+**Purpose:** With every feature gate open for the online emulator build, a
+PostHog rollout must not close Organizations.
+**Change:** With `FEATURE_FLAGS.allFeaturesOpen`, `useOrganizationsFlag` does
+not ask PostHog, and Organizations and pin interactions stay on. A new case in
+`organizationsFlag.test.ts` sends an off rollout and checks both stay on. The
+switch: [2026-11-21-issue-484-feature-flags.md](2026-11-21-issue-484-feature-flags.md).

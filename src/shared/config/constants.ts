@@ -21,7 +21,18 @@ export const IS_RELEASE_CANDIDATE: boolean =
  * Off means the old behavior. To release a feature, set its flag to true
  * and ship a build. Remove the flag once the feature is stable.
  */
+/**
+ * Debug builds only: on when EXPO_PUBLIC_ALL_FEATURES is "true" at bundle
+ * time, for the online emulator build (docs/agents/builds.md). It opens every
+ * flag below whose feature needs no more setup, and a PostHog rollout cannot
+ * close it. Apple and Facebook sign-in stay off until their providers exist.
+ */
+const ALL_FEATURES_OPEN: boolean =
+  __DEV__ && process.env.EXPO_PUBLIC_ALL_FEATURES === 'true'
+
 export const FEATURE_FLAGS = {
+  /** True when ALL_FEATURES_OPEN opens every gate. Gates read it at run time. */
+  allFeaturesOpen: ALL_FEATURES_OPEN,
   /** On in development, or when EXPO_PUBLIC_EXPERIMENTAL_CAMERA is "true" at bundle time. */
   experimentalCamera:
     __DEV__ || process.env.EXPO_PUBLIC_EXPERIMENTAL_CAMERA === 'true',
@@ -32,14 +43,16 @@ export const FEATURE_FLAGS = {
   facebookSignIn: false,
   /** Alpha milestone (docs/planning/2026-07-12-mvp-alpha-beta-roadmap.md, decision 10). On in development. */
   annotationTutorial: __DEV__,
-  /** Off: hides the email opt-in step and the Settings toggle. */
-  emailUpdates: false,
+  /** Off unless ALL_FEATURES_OPEN: hides the email opt-in step and the Settings toggle. */
+  emailUpdates: ALL_FEATURES_OPEN,
   /**
-   * Default: on only when EXPO_PUBLIC_ORGANIZATIONS is "true" at bundle time.
-   * With data and analytics consent the PostHog rollout overrides it, either
-   * way. Without consent, or with no usable PostHog answer, this decides.
+   * Default: on only when EXPO_PUBLIC_ORGANIZATIONS is "true" at bundle time,
+   * or with ALL_FEATURES_OPEN. With data and analytics consent the PostHog
+   * rollout overrides it, either way, unless ALL_FEATURES_OPEN. Without
+   * consent, or with no usable PostHog answer, this decides.
    */
-  organizations: process.env.EXPO_PUBLIC_ORGANIZATIONS === 'true',
+  organizations:
+    ALL_FEATURES_OPEN || process.env.EXPO_PUBLIC_ORGANIZATIONS === 'true',
 } as const
 
 export type FeatureFlag = keyof typeof FEATURE_FLAGS

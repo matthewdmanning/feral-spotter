@@ -175,3 +175,21 @@ test('offline with no stored evaluation: the build flag decides', async () => {
     pinInteractionsEnabled: false,
   })
 })
+
+test('with every gate open, an off rollout cannot close Organizations or pin interactions', async () => {
+  const all = FEATURE_FLAGS as { allFeaturesOpen: boolean }
+  all.allFeaturesOpen = true
+  flags.organizations = true
+  try {
+    mountFlagSdk()
+    rollout = OFF
+    await useOrganizationsFlag.getState().refresh()
+    expect(useOrganizationsFlag.getState()).toMatchObject({
+      enabled: true,
+      pinInteractionsEnabled: true,
+    })
+    expect(flagRequests).toBe(0)
+  } finally {
+    all.allFeaturesOpen = false
+  }
+})

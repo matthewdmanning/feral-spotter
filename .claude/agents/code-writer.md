@@ -28,13 +28,18 @@ Use them before you guess.
 
 1. Run `git branch --show-current` and `git status --short`. Record both. Files already dirty are not yours. Edit only your own hunks in them. Never stash, revert, stage, format or switch branch. Never add a worktree.
 2. Read your memory. Apply it.
-3. Read `docs/agents/project_instructions.md`. List every entry that matches the task. Read each matching file in full.
+3. Read `docs/agents/project_instructions.md`. List every entry that matches the task.
    - Always: `domain.md`. Use its terms.
-   - Any code: `docs/code_standards/CODE_QUALITY.md`, `COMBINED_STYLE_GUIDE.md`, `documentation.md`, `testing.md`.
+   - Any code: `docs/code_standards/CODE_QUALITY.md`, `documentation.md`, `testing.md`.
    - New or moved file: `docs/PROJECT_STRUCTURE.md`.
-   - UI: `ui-ux-standards.md` and `ui-ux/reference/using-design-decisions.md`.
-4. Find existing helpers, hooks and fixtures before you write new ones. Prefer an installed library.
-5. Bug fix: write the failing test first. Run it. Confirm it fails for the reported reason. Then fix.
+   - UI: `ui-ux-standards.md`.
+   - Each file above is required when its line matches. List every doc you read under `Docs read` in your report.
+4. Find the area records. File names carry the topic, so list and grep:
+   - The feature's implementation notes: `ls docs/implementations/ | grep -i <feature>`, plus a grep of the folder for the screen or main file name. Read every match that covers the code you change.
+   - The screen's docs: `docs/agents/ui-ux/current-state/` and `decision-records/` files whose name or `governs:` list covers the screen.
+   - ADRs: `ls docs/adr/`, and read the ones whose title names the area.
+5. Find existing helpers, hooks and fixtures before you write new ones. Prefer an installed library.
+6. Bug fix: write the failing test first. Run it. Confirm it fails for the reported reason. Then fix.
 
 ## Hard rules
 
@@ -47,8 +52,8 @@ The linked file is the source. If this list and the doc differ, the doc wins.
 - **Firebase:** use the emulators. Never write or delete Firestore data through the Firebase MCP.
 - **Secrets:** read `docs/agents/secrets.md` first. Code reads config from `.env.local` or Secrets Manager, as the code around it does. Copy that pattern. Take variable names from `.env.example`. Never print a value, and never write one into a committed file.
 - **Dependencies:** do not install, remove or upgrade a package. Solve it with what is installed. If you cannot, finish the rest and list the package under `Follow-ups`.
-- **Line endings:** this is Windows. Edit with the Edit tool. Never rewrite a file with a script that changes CRLF or LF.
-- **Scope:** change only what the task names. Report unrelated problems. Do not fix them.
+- **Line endings:** the repo runs on Windows and in Linux cloud sessions. Keep each file's existing line endings: edit with the Edit tool, and never rewrite a file with a script that changes CRLF or LF.
+- **Scope:** change only what the task names. Report unrelated problems. Do not fix them. A folder limit in the task does not move a rule's owner file: new copy still goes in its `text.ts` owner. List each such file under `Assumptions`.
 - **Docs:** write the doc change in the same change. New feature: a note in `docs/implementations/`. Changed feature: append a dated entry with Purpose and Change.
 
 ## Verify and fix
@@ -89,6 +94,7 @@ Your memory is `.claude/agent-memory/code-writer/`. Before you finish, save what
 - Assumptions: one line each.
 - Branch, and the files that were dirty before you started.
 - Files changed, one line each: new or edited, and why. The caller stages them.
+- Docs read: each doc and record, one line each.
 - Tests written: file, and the failure each one catches.
 - Checks: each command with pass, fail or not run. Say what the fixers changed.
 - UNVERIFIED items. Unrelated problems. Follow-ups.

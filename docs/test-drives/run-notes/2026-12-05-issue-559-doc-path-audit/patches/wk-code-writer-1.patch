@@ -1,0 +1,149 @@
+diff --git a/docs/implementations/2026-10-26-feat-reports-history-map.md b/docs/implementations/2026-10-26-feat-reports-history-map.md
+index b2350fa2..876bb56d 100644
+--- a/docs/implementations/2026-10-26-feat-reports-history-map.md
++++ b/docs/implementations/2026-10-26-feat-reports-history-map.md
+@@ -153,3 +153,8 @@ not been exercised on a device.
+ 
+ **Purpose:** Share map framing with the Shared Sightings map instead of duplicating it.
+ **Change:** `mapViewForSpots`, `MapSize` and the Google map UI settings moved to `src/shared/lib/mapView.ts`. The map height is now the `layout.mapHeight` theme token. Behavior is unchanged. See [organization sharing](2026-11-09-feat-organization-sharing.md).
++
++## 2026-12-04 — extension: full-screen photo on Sighting detail
++
++**Purpose:** Let the user inspect the whole photo behind a cat's Profile Pic.
++**Change:** Tapping a cat's Profile Pic on Sighting detail opens the uncropped photo full screen in a `FullScreenPhoto` modal (`components/FullScreenPhoto.tsx`); tapping the photo or Android Back closes it. A cat with no photo URI keeps the plain glyph and is not tappable. No new copy: the existing Profile Pic label names both the thumbnail and the viewer, so there is no separate Close button. No test written; no device check, so layout, safe areas and back handling are unverified.
+diff --git a/src/features/history/components/FullScreenPhoto.styles.ts b/src/features/history/components/FullScreenPhoto.styles.ts
+new file mode 100644
+index 00000000..e9bed300
+--- /dev/null
++++ b/src/features/history/components/FullScreenPhoto.styles.ts
+@@ -0,0 +1,6 @@
++import { StyleSheet } from 'react-native-unistyles'
++
++export const styles = StyleSheet.create((theme) => ({
++  backdrop: { flex: 1, backgroundColor: theme.colors.background },
++  photo: { flex: 1 },
++}))
+diff --git a/src/features/history/components/FullScreenPhoto.tsx b/src/features/history/components/FullScreenPhoto.tsx
+new file mode 100644
+index 00000000..ee231eda
+--- /dev/null
++++ b/src/features/history/components/FullScreenPhoto.tsx
+@@ -0,0 +1,47 @@
++/**
++ * history/components/FullScreenPhoto.tsx
++ * Shows one Sighting photo uncropped, filling the screen. Opened from a cat's
++ * Profile Pic on Sighting detail. Tapping the photo, or the Android Back
++ * gesture, closes it.
++ */
++
++import { Image } from 'expo-image'
++import { Modal, Pressable } from 'react-native'
++import { styles } from './FullScreenPhoto.styles'
++
++interface FullScreenPhotoProps {
++  uri: string
++  visible: boolean
++  onClose: () => void
++  accessibilityLabel: string
++}
++
++export function FullScreenPhoto({
++  uri,
++  visible,
++  onClose,
++  accessibilityLabel,
++}: FullScreenPhotoProps) {
++  return (
++    <Modal
++      visible={visible}
++      animationType="fade"
++      statusBarTranslucent
++      onRequestClose={onClose}
++    >
++      <Pressable
++        style={styles.backdrop}
++        onPress={onClose}
++        accessibilityRole="button"
++        accessibilityLabel={accessibilityLabel}
++      >
++        <Image
++          source={{ uri }}
++          cachePolicy="memory-disk"
++          style={styles.photo}
++          contentFit="contain"
++        />
++      </Pressable>
++    </Modal>
++  )
++}
+diff --git a/src/features/history/screens/sightingDetail/index.tsx b/src/features/history/screens/sightingDetail/index.tsx
+index a09bb5bd..b26df02c 100644
+--- a/src/features/history/screens/sightingDetail/index.tsx
++++ b/src/features/history/screens/sightingDetail/index.tsx
+@@ -29,7 +29,10 @@ import {
+ import { formatDateTime } from '@/src/shared/utils/formatDateTime'
+ import { useLocalSearchParams } from 'expo-router'
+ import { Text } from '@/src/shared/ui/atoms/Text'
+-import { ActivityIndicator, ScrollView, View } from 'react-native'
++import type { NormalisedBox } from '@/src/shared/lib/geometry/cropProjection'
++import { FullScreenPhoto } from '@/src/features/history/components/FullScreenPhoto'
++import { useState } from 'react'
++import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native'
+ import { useUnistyles } from 'react-native-unistyles'
+ import { styles } from './index.styles'
+ import { firstParam } from '@/src/shared/utils/routeParam'
+@@ -37,6 +40,40 @@ import { firstParam } from '@/src/shared/utils/routeParam'
+ /** Larger than Cat Form's picker crops: here the photo is the cat's header. */
+ const CAT_PHOTO_SIZE = 96
+ 
++/** A cat's Profile Pic; tapping it opens the whole photo full screen. */
++function CatPhoto({
++  uri,
++  box,
++  label,
++}: {
++  uri: string | undefined
++  box: NormalisedBox | undefined
++  label: string
++}) {
++  const [open, setOpen] = useState(false)
++  const crop = (
++    <CatCrop
++      uri={uri}
++      box={box}
++      size={CAT_PHOTO_SIZE}
++      accessibilityLabel={label}
++    />
++  )
++  // No photo means only the fallback glyph: nothing to enlarge.
++  if (!uri) return crop
++  return (
++    <>
++      <Pressable onPress={() => setOpen(true)}>{crop}</Pressable>
++      <FullScreenPhoto
++        uri={uri}
++        visible={open}
++        onClose={() => setOpen(false)}
++        accessibilityLabel={label}
++      />
++    </>
++  )
++}
++
+ export default function SightingDetailScreen() {
+   const { theme } = useUnistyles()
+   const organizationsEnabled = useOrganizationsEnabled()
+@@ -98,11 +135,10 @@ export default function SightingDetailScreen() {
+         {sighting.cats.map((cat, index) => (
+           <GlassSurface kind="card" key={cat.local_id} style={styles.card}>
+             <View style={styles.catHeader}>
+-              <CatCrop
++              <CatPhoto
+                 uri={profilePicUri(sighting, cat)}
+                 box={cat.profile_box}
+-                size={CAT_PHOTO_SIZE}
+-                accessibilityLabel={formatCopy(historyCopy.catProfile, {
++                label={formatCopy(historyCopy.catProfile, {
+                   number: index + 1,
+                 })}
+               />
