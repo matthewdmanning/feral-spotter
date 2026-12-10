@@ -25,6 +25,15 @@ Decided 2026-11-25 by the project owner: build before Beta; keep a minimal recor
 - Erasure (#433): last step before deleting the Auth user. A pseudonymous marker in `consentTombstones/{hash}` blocks new writes before the active records are read. `consentTombstoneEvents/{hash}` holds the minimal history, with kind, granted, version, timestamps and a link to the marker. Both collections expire through Firestore TTL three years after erasure began (GDPR Art. 17(3)(e): defending legal claims).
 - EmailOctopus keeps its own double opt-in proof (ADR-0007).
 
+### Amendment 2026-12-02: device permission observations
+
+- Kinds added: `device_camera`, `device_location`, `device_photo_library`, `device_gallery_save`. Each is an observation of an OS permission status, not a consent choice. Disclosure v3 tells the user about this history.
+- Each observation carries a client UUID, a random per-account installation identifier, a source (`baseline`, `change` or `request`) and a status string. The POST body is validated; the UUID is the event id, so a retry creates no second event.
+- Observations are appended to `events/` only. They never change the current choices or the `revision`.
+- Recording starts after sign-in, once the disclosure is accepted. An OS prompt before sign-in has no owner. The first signed-in observation is the baseline.
+- Unsent observations are queued per account and survive sign-out. Choices are sent first.
+- Erasure removes observations with the active records. The tombstone history omits them, so the retained proof is unchanged.
+
 ## Consequences
 
 - Deploy `firestore.indexes.json` (TTL policy) with the function, or tombstones never expire.

@@ -16,7 +16,7 @@
     },
     {
       "label": "Your account",
-      "text": "including your account identifier and email address, to associate your data with your account."
+      "text": "including your account identifier and email address, to associate your data with your account. We also keep a history of the camera, location and photo access settings the app observes while you are signed in."
     }
   ],
   "body": [

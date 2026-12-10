@@ -9,6 +9,7 @@ import {
   flushConsentRecords,
   syncAccountConsent,
 } from '@/src/features/auth/lib/accountConsent'
+import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
 import { nextConsentRoute } from '@/src/shared/consent/consentFlow'
 import {
   CONSENT_VERSION,
@@ -110,16 +111,49 @@ it('the server’s analytics epoch is read in the same update that verifies the 
   expect(useConsentStore.getState().analyticsEpoch).toBe(0)
 })
 
-it('a returning user on a new device gets their choices back unasked', async () => {
-  saved = { analytics: { granted: true }, email_updates: { granted: false } }
+it('restores saved consent after sign-out and a reinstall with empty device storage', async () => {
   acceptDisclosure()
+  await syncAccountConsent('user-a')
+  useConsentStore.getState().setAnalyticsAccepted(true)
+  useConsentStore.getState().setEmailOptIn(false)
+  useSettingsStore.getState().updateSetting('keep_photos_on_device', false)
+  await flushConsentRecords('user-a')
 
+  // Keep only the choices the first installation actually sent to the API.
+  saved = Object.fromEntries(
+    posted.map(({ kind, granted }) => [String(kind), { granted }]),
+  )
+  expect(saved).toMatchObject({
+    analytics: { granted: true },
+    email_updates: { granted: false },
+  })
+  posted = []
+
+  await authProvider.signOut()
+  currentUid = null
+  await syncAccountConsent(null)
+  expect(useConsentStore.getState().emailOptIn).toBeNull()
+
+  // Simulate uninstall by dropping persisted data and the old process state.
+  useConsentStore.setState(useConsentStore.getInitialState(), true)
+  useSettingsStore.setState(useSettingsStore.getInitialState(), true)
+  await AsyncStorage.clear()
+  await useConsentStore.persist.rehydrate()
+  await useSettingsStore.persist.rehydrate()
+  expect(hasAcceptedAnalytics()).toBe(false)
+  expect(useConsentStore.getState().emailOptIn).toBeNull()
+
+  // The data disclosure is per installation and is accepted before sign-in.
+  acceptDisclosure()
+  await authProvider.signInWithEmail('a@example.com', 'password')
+  currentUid = 'user-a'
   await syncAccountConsent('user-a')
 
   expect(hasAcceptedAnalytics()).toBe(true)
   expect(useConsentStore.getState().emailOptIn).toBe(false)
   expect(nextConsentRoute()).toBe('/(home-tabs)')
-  // Only the device's disclosure is new proof; restored choices are not resent.
+  // Camera-roll preferences currently live only on the device.
+  expect(useSettingsStore.getState().settings.keep_photos_on_device).toBe(true)
   await flushConsentRecords('user-a')
   expect(posted.map((p) => p.kind)).toEqual(['data_collection'])
 })
@@ -328,4 +362,56 @@ it('shares a single restoration when both startup and navigation request consent
 
   expect(get).toHaveBeenCalledTimes(1)
   expect(nextConsentRoute()).toBe('/(home-tabs)')
+})
+
+it('uploads versioned permission observations only for the account that observed them', async () => {
+  acceptDisclosure()
+  const uid = 'user-a'
+  await syncAccountConsent(uid)
+  await flushConsentRecords(uid)
+  posted = []
+
+  const state = useConsentStore.getState()
+  const record = (id: string, status: string) =>
+    state.recordDevicePermission(uid, {
+      kind: 'device_location',
+      granted: true,
+      version: CONSENT_VERSION,
+      chosenAt: '2026-11-25T11:00:00.000Z',
+      basedOnRevision: 0,
+      observation: { id, source: 'change', status },
+    })
+  record('00000000-0000-4000-8000-000000000001', 'granted:fine:askable')
+  record('00000000-0000-4000-8000-000000000002', 'granted:fine:askable')
+  record('00000000-0000-4000-8000-000000000003', 'granted:coarse:askable')
+
+  currentUid = null
+  await syncAccountConsent(null)
+  currentUid = 'user-b'
+  await syncAccountConsent('user-b')
+  await flushConsentRecords('user-b')
+  expect(posted.map((body) => body.kind)).toEqual(['data_collection'])
+
+  posted = []
+  currentUid = uid
+  await syncAccountConsent(uid)
+  await flushConsentRecords(uid)
+  const observations = posted.filter((body) => body.kind === 'device_location')
+  expect(observations).toEqual([
+    expect.objectContaining({
+      version: CONSENT_VERSION,
+      observation: expect.objectContaining({
+        source: 'baseline',
+        status: 'granted:fine:askable',
+      }),
+    }),
+    expect.objectContaining({
+      version: CONSENT_VERSION,
+      observation: expect.objectContaining({
+        source: 'change',
+        status: 'granted:coarse:askable',
+      }),
+    }),
+  ])
+  expect(useConsentStore.getState().devicePermissionRecords[uid]).toEqual([])
 })

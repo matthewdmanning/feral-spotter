@@ -105,15 +105,16 @@ Functions params follow the Firebase standard:
 Export these values in the shell that starts Expo. Shell values take
 precedence over the GitHub values pulled into `.env.development.local`.
 
-| Env var                              | Value                                                           | Notes                                                                                   |
-| ------------------------------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `EXPO_PUBLIC_USE_FIREBASE_EMULATOR`  | `true`                                                          | Off by default, never inferred from `__DEV__`                                           |
-| `EXPO_PUBLIC_FIREBASE_EMULATOR_HOST` | `localhost` (default)                                           | Use `10.0.2.2` on an Android emulator; `localhost` + `adb reverse` on a physical device |
-| `EXPO_PUBLIC_UPLOAD_ADMISSION_URL`   | `http://<host>:5001/<project>/us-central1/admitPhotoUpload`     | Photo and metadata uploads need a grant (#486)                                          |
-| `EXPO_PUBLIC_DELETE_ACCOUNT_URL`     | `http://<host>:5001/<project>/us-central1/deleteAccount`        | Optional. Unset hides account deletion in Settings (#433)                               |
-| `EXPO_PUBLIC_DELETE_USER_DATA_URL`   | `http://<host>:5001/<project>/us-central1/deleteUserData`       | Optional. Unset hides Delete My Data in Settings (#537)                                 |
-| `EXPO_PUBLIC_CONSENT_RECORDS_URL`    | `http://<host>:5001/<project>/us-central1/consentRecords`       | Optional. Unset keeps consent choices on the device (ADR-0009)                          |
-| `EXPO_PUBLIC_UNLINK_PROVIDER_URL`    | `http://<host>:5001/<project>/us-central1/unlinkSignInProvider` | Optional. Unset hides switching to email sign-in in Settings (#400)                     |
+| Env var                              | Value                                                           | Notes                                                                                         |
+| ------------------------------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `EXPO_PUBLIC_USE_FIREBASE_EMULATOR`  | `true`                                                          | Off by default, never inferred from `__DEV__`                                                 |
+| `EXPO_PUBLIC_FIREBASE_EMULATOR_HOST` | `localhost` (default)                                           | Use `10.0.2.2` on an Android emulator; `localhost` + `adb reverse` on a physical device       |
+| `EXPO_PUBLIC_UPLOAD_ADMISSION_URL`   | `http://<host>:5001/<project>/us-central1/admitPhotoUpload`     | Photo and metadata uploads need a grant (#486)                                                |
+| `EXPO_PUBLIC_DELETE_ACCOUNT_URL`     | `http://<host>:5001/<project>/us-central1/deleteAccount`        | Optional. Unset hides account deletion in Settings (#433)                                     |
+| `EXPO_PUBLIC_DELETE_USER_DATA_URL`   | `http://<host>:5001/<project>/us-central1/deleteUserData`       | Optional. Unset hides Delete My Data in Settings (#537)                                       |
+| `EXPO_PUBLIC_CONSENT_RECORDS_URL`    | `http://<host>:5001/<project>/us-central1/consentRecords`       | Optional. Unset keeps consent choices on the device (ADR-0009)                                |
+| `EXPO_PUBLIC_UNLINK_PROVIDER_URL`    | `http://<host>:5001/<project>/us-central1/unlinkSignInProvider` | Optional. Unset hides switching to email sign-in in Settings (#400)                           |
+| `EXPO_PUBLIC_ORGANIZATIONS_API_URL`  | `http://<host>:5001/<project>/us-central1/organizationsApi`     | Optional. Needs `EXPO_PUBLIC_ORGANIZATIONS=true`. Seed data with `npm run organizations:seed` |
 
 On a physical Android device, tunnel the ports before you open the app:
 `adb reverse tcp:9099 tcp:9099`, `adb reverse tcp:9199 tcp:9199` and
@@ -149,6 +150,9 @@ With the remap off, an Android emulator needs
 - `EXPO_PUBLIC_UPLOADS_MOCK=true` skips the `metadata.json` write, photo
   metadata updates, and photo deletion. Photo byte uploads still use
   Firebase Storage and request an admission grant.
+- `EXPO_PUBLIC_ORGANIZATIONS_MOCK=<scenario>` answers Organizations requests
+  from JSON in debug builds. See
+  [the Organizations guide](test-driving.md#organizations-with-a-mocked-api).
 
 Use the emulator path above to validate sign-in, photo uploads, and Storage
 rules together.

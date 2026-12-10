@@ -15,7 +15,6 @@ import {
   nextCurrentChoice,
   tombstoneKey,
   type ConsentEvent,
-  type ConsentKind,
   type ConsentRecordDb,
   type ConsentSnapshot,
 } from './consentRecords'
@@ -36,15 +35,16 @@ export const firestoreConsentDb: ConsentRecordDb = {
       // Retrying after a lost response must not create another audit event.
       const id = createHash('sha256')
         .update(
-          JSON.stringify([
-            event.kind,
-            event.granted,
-            event.version,
-            event.chosenAt,
-            event.platform,
-            event.appVersion,
-            event.basedOnRevision,
-          ]),
+          event.observation?.id ??
+            JSON.stringify([
+              event.kind,
+              event.granted,
+              event.version,
+              event.chosenAt,
+              event.platform,
+              event.appVersion,
+              event.basedOnRevision,
+            ]),
         )
         .digest('hex')
       const eventRef = ref.collection('events').doc(id)
@@ -54,10 +54,12 @@ export const firestoreConsentDb: ConsentRecordDb = {
       ])
       const current = snapshot.data() as StoredSnapshot | undefined
       if (existing.exists) return current?.revision ?? 0
-      const revision = (current?.revision ?? 0) + 1
       transaction.create(eventRef, event)
+      const kind = CONSENT_KINDS.find((kind) => kind === event.kind)
+      if (!kind) return current?.revision ?? 0
+      const revision = (current?.revision ?? 0) + 1
       const update: Record<string, unknown> = { revision }
-      if (nextCurrentChoice(current?.[event.kind], event)) {
+      if (nextCurrentChoice(current?.[kind], event)) {
         update[event.kind] = {
           granted: event.granted,
           version: event.version,
@@ -76,7 +78,7 @@ export const firestoreConsentDb: ConsentRecordDb = {
       revision: data?.revision ?? 0,
       analyticsEpoch: data?.analyticsEpoch ?? 0,
     }
-    for (const kind of CONSENT_KINDS as readonly ConsentKind[]) {
+    for (const kind of CONSENT_KINDS) {
       const choice = data?.[kind]
       if (choice) snapshot[kind] = choice
     }
