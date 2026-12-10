@@ -68,6 +68,50 @@ test('the store persists a deduplicated outbox by itself and drains it after a c
   expect(outbox()).toEqual([])
 })
 
+test('a decline retry keeps one decision after failure and acknowledgement per pair', async () => {
+  let failFirstDecline = true
+  const service = await fakeOrganizationsService(({ action }) => {
+    if (action === 'list') return ledger
+    if (failFirstDecline) {
+      failFirstDecline = false
+      return { status: 503 }
+    }
+    return ledger
+  })
+  const enqueueDecline = (organizationId: string, submissionId: string) =>
+    useOrganizationSharingStore.getState().enqueue('owner', {
+      action: 'decline',
+      organizationId,
+      submissionId,
+      catalogVersion: 'v1',
+      disclosureVersion: 1,
+    })
+
+  enqueueDecline('rescue', 'sighting')
+  await sync()
+  enqueueDecline('rescue', 'sighting')
+  await sync()
+  enqueueDecline('rescue', 'sighting')
+  enqueueDecline('other', 'other-sighting')
+  await sync()
+
+  const declines = service.requests.filter(
+    (request) => request.action === 'decline',
+  )
+  expect(
+    declines.map(({ organizationId, submissionId }) => ({
+      organizationId,
+      submissionId,
+    })),
+  ).toEqual([
+    { organizationId: 'rescue', submissionId: 'sighting' },
+    { organizationId: 'rescue', submissionId: 'sighting' },
+    { organizationId: 'other', submissionId: 'other-sighting' },
+  ])
+  expect(declines[0].mutationId).toBe(declines[1].mutationId)
+  expect(declines[0].mutationId).not.toBe(declines[2].mutationId)
+})
+
 test('a 409 marks the grant for review; a 400 leaves it pending but not for review', async () => {
   await fakeOrganizationsService(({ action, organizationId }) =>
     action === 'list'

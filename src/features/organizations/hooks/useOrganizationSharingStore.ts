@@ -43,6 +43,7 @@ export interface AccountSharing {
   preferredIds: string[]
   ledger: PermissionLedger
   outbox: PendingOrganizationAction[]
+  declinedPairs?: string[]
 }
 export interface ReviewedGrant {
   grant: GrantRequest
@@ -92,8 +93,14 @@ const syncing = new Map<string, Promise<void>>()
 const isSame = (a: PendingOrganizationAction, b: NewAction) =>
   a.action === b.action &&
   a.organizationId === b.organizationId &&
-  (a.action !== 'grant' ||
-    (b.action === 'grant' && a.grant.submissionId === b.grant.submissionId))
+  (a.action === 'grant'
+    ? b.action === 'grant' && a.grant.submissionId === b.grant.submissionId
+    : a.action === 'decline'
+      ? b.action === 'decline' && a.submissionId === b.submissionId
+      : true)
+const declinePair = (
+  item: Extract<PendingOrganizationAction, { action: 'decline' }>,
+) => `${item.organizationId}/${item.submissionId}`
 /** The wire body: only what the service reads. */
 const requestBody = (item: PendingOrganizationAction) => ({
   action: item.action,
@@ -178,7 +185,13 @@ export const useOrganizationSharingStore = create<SharingState>()(
                     p.organizationId === action.organizationId &&
                     p.submissionId === action.grant.submissionId,
                 ))
-            if (duplicate) return {}
+            const declined =
+              action.action === 'decline' &&
+              (account.outbox.some((item) => isSame(item, action)) ||
+                (account.declinedPairs ?? []).includes(
+                  `${action.organizationId}/${action.submissionId}`,
+                ))
+            if (duplicate || declined) return {}
             return {
               outbox: [
                 ...account.outbox,
@@ -293,6 +306,16 @@ export const useOrganizationSharingStore = create<SharingState>()(
                     outbox: account.outbox.filter(
                       (action) => action.mutationId !== item.mutationId,
                     ),
+                    ...(item.action === 'decline'
+                      ? {
+                          declinedPairs: [
+                            ...(account.declinedPairs ?? []).filter(
+                              (pair) => pair !== declinePair(item),
+                            ),
+                            declinePair(item),
+                          ],
+                        }
+                      : {}),
                   }))
                 } catch (error) {
                   if (!(error instanceof OrganizationSyncError)) break

@@ -150,3 +150,9 @@ ADR-0009 has an amendment.
 disclosure version, not on `accepted` alone. A signed-in user with a cached v2
 acceptance records nothing until accepting v3, and the first reading now runs
 at that moment. Test: `DevicePermissionRuntime.test.tsx`.
+
+## 2026-12-10 — test: current-disclosure permission baseline
+
+**Purpose:** Verify that accepting the current disclosure queues a versioned device permission baseline for the signed-in account.
+
+**Change:** `DevicePermissionRuntime.test.tsx` now drives the runtime effect through the real location permission adapter and asserts the queued baseline in the consent store. The observer substitute delegates to that adapter because the Jest runner does not execute its dynamic imports.

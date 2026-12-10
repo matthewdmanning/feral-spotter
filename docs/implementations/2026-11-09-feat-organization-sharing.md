@@ -100,6 +100,8 @@ cleanup.
 
 ## 2026-12-02 — decline check
 
+**Purpose:** Prevent an invalid organization from producing a decline receipt.
+
 **Change** A decline now reads the organization as a grant does, so an unknown
 or inactive organization answers 404 and writes no receipt. The decision keeps
 the catalog version the user saw. The queued client drops a refused decline.
@@ -118,3 +120,9 @@ organization, before it writes the receipt, which stores the id. Selecting an
 organization again withdraws its decline. A draft that is never sent records no
 decline: the decision belongs to the Sighting. This corrects the 2026-12-02
 note, which queued declines from the draft screen.
+
+## 2026-12-10 — fix: duplicate decline decisions on retry
+
+**Purpose:** Keep one immutable decline decision for each Submission and organization when a send is retried after a later failure.
+
+**Change:** The durable outbox now recognizes declined Submission and organization pairs while pending and after acknowledgment. A retry keeps the original mutation ID or skips an already acknowledged decision. `organizationOutbox.test.ts` covers a failed request, a successful retry, and a repeated enqueue after acknowledgment.

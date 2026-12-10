@@ -152,7 +152,7 @@ See also [2026-11-24-fix-audit-duplication.md](2026-11-24-fix-audit-duplication.
 **Change:**
 
 - `lib/organizationsMock.ts` answers every action at the `fetch` boundary. `organizationRequest` sends through it when `__DEV__` and `EXPO_PUBLIC_ORGANIZATIONS_MOCK=true`; the token, timeout, account checks and status mapping still run. Like the real function, it answers 401 without a Bearer token.
-- Data comes from `config/organizationsMock.json`, bundled by Metro, so an edit and a reload change it without a native rebuild. `failures` maps an action to an HTTP status; `latencyMs` delays each reply.
+- Data comes from `config/organizations-mock/default.json`, bundled by Metro, so an edit and a reload change it without a native rebuild. `failures` maps an action to an HTTP status; `latencyMs` delays each reply.
 - Ledger writes reuse `mutateLedger` from `functions/src/organizations/ledger.ts`. Leaving, comments and reactions keep simple in-memory state. Membership, coverage and roster rules are not checked.
 - Setup steps: [test-driving.md](../agents/test-driving.md#organizations-with-a-mocked-api).
 
