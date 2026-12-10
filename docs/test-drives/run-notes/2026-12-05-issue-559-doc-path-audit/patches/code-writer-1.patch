@@ -1,0 +1,212 @@
+diff --git a/docs/implementations/2026-10-26-feat-reports-history-map.md b/docs/implementations/2026-10-26-feat-reports-history-map.md
+index b2350fa2..663a2fc7 100644
+--- a/docs/implementations/2026-10-26-feat-reports-history-map.md
++++ b/docs/implementations/2026-10-26-feat-reports-history-map.md
+@@ -153,3 +153,10 @@ not been exercised on a device.
+ 
+ **Purpose:** Share map framing with the Shared Sightings map instead of duplicating it.
+ **Change:** `mapViewForSpots`, `MapSize` and the Google map UI settings moved to `src/shared/lib/mapView.ts`. The map height is now the `layout.mapHeight` theme token. Behavior is unchanged. See [organization sharing](2026-11-09-feat-organization-sharing.md).
++
++## 2026-12-04 — extension: full-screen photo in Sighting detail
++
++**Purpose:** Let the user inspect the whole photo behind a cat's Profile Pic, which the 96-point crop hides.
++**Change:** The Profile Pic in Sighting detail is now a button. A tap opens the cat's full photo in a `PhotoViewer` modal (`components/PhotoViewer.tsx`, contain fit); a tap anywhere or Back closes it. A cat with no resolvable photo is not pressable. Reuses the existing `historyCopy.catProfile` label, so no new copy.
++**Tests:** `SightingDetailScreen.test.tsx` opens and closes the viewer through the rendered screen.
++**Verification:** Focused Jest suite, tsc and eslint. Device layout and the full-screen image are not checked on a device.
+diff --git a/src/features/history/components/PhotoViewer.styles.ts b/src/features/history/components/PhotoViewer.styles.ts
+new file mode 100644
+index 00000000..a732acf9
+--- /dev/null
++++ b/src/features/history/components/PhotoViewer.styles.ts
+@@ -0,0 +1,10 @@
++import { StyleSheet } from 'react-native-unistyles'
++
++export const styles = StyleSheet.create((theme) => ({
++  backdrop: {
++    flex: 1,
++    backgroundColor: theme.colors.overlay,
++    justifyContent: 'center',
++  },
++  image: { width: '100%', height: '100%' },
++}))
+diff --git a/src/features/history/components/PhotoViewer.tsx b/src/features/history/components/PhotoViewer.tsx
+new file mode 100644
+index 00000000..d256cee4
+--- /dev/null
++++ b/src/features/history/components/PhotoViewer.tsx
+@@ -0,0 +1,46 @@
++/**
++ * components/PhotoViewer.tsx
++ * Full-screen view of one Sighting photo, opened from a cat's Profile Pic in
++ * Sighting detail. A tap anywhere, or Back, closes it.
++ */
++
++import { Image } from 'expo-image'
++import { Modal, Pressable } from 'react-native'
++import { styles } from './PhotoViewer.styles'
++
++interface PhotoViewerProps {
++  uri: string | undefined
++  /** Existing copy of the thumbnail that opened the viewer. */
++  accessibilityLabel: string
++  onClose: () => void
++}
++
++export function PhotoViewer({
++  uri,
++  accessibilityLabel,
++  onClose,
++}: PhotoViewerProps) {
++  return (
++    <Modal
++      visible={uri !== undefined}
++      transparent
++      animationType="fade"
++      statusBarTranslucent
++      onRequestClose={onClose}
++    >
++      <Pressable
++        style={styles.backdrop}
++        onPress={onClose}
++        accessibilityRole="button"
++        accessibilityLabel={accessibilityLabel}
++      >
++        <Image
++          source={{ uri }}
++          cachePolicy="memory-disk"
++          style={styles.image}
++          contentFit="contain"
++        />
++      </Pressable>
++    </Modal>
++  )
++}
+diff --git a/src/features/history/screens/sightingDetail/__tests__/SightingDetailScreen.test.tsx b/src/features/history/screens/sightingDetail/__tests__/SightingDetailScreen.test.tsx
+index 04d81fec..f3c0b9c0 100644
+--- a/src/features/history/screens/sightingDetail/__tests__/SightingDetailScreen.test.tsx
++++ b/src/features/history/screens/sightingDetail/__tests__/SightingDetailScreen.test.tsx
+@@ -1,11 +1,11 @@
+-import { act, render, screen } from '@testing-library/react-native'
++import { act, render, screen, userEvent } from '@testing-library/react-native'
+ import SightingDetailScreen from '@/src/features/history/screens/sightingDetail/index'
+ import { useAuthStore } from '@/src/features/auth/lib/authStore'
+ import { useOrganizationSharingStore } from '@/src/features/organizations/hooks/useOrganizationSharingStore'
+ import { useOrganizationsFlag } from '@/src/features/organizations/hooks/useOrganizationsFlag'
+ import { buildGrant } from '@/src/features/organizations/lib/permissions'
+ import { DEFAULT_SHARING } from '@/src/shared/types/Organizations'
+-import { historyCopy, organizationCopy } from '@/src/shared/config/text'
++import { formatCopy, historyCopy, organizationCopy } from '@/src/shared/config/text'
+ import {
+   createSubmissionCache,
+   updateSubmissionCache,
+@@ -84,3 +84,37 @@ it('hides a cached Sighting from another signed-in account even with its route I
+   await render(<SightingDetailScreen />)
+   await screen.findByText(historyCopy.notFoundTitle)
+ })
++
++it('opens a cat photo full screen on tap and closes it on a second tap', async () => {
++  useAuthStore.setState({ user: { uid: 'owner', email: null }, isReady: true })
++  await createSubmissionCache('sighting', {
++    location_method: 'pin',
++    time_method: 'device',
++  })
++  await updateSubmissionCache('sighting', {
++    status: 'Submitted',
++    user_id: 'owner',
++    photos: [{ local_id: 'p1', uri: 'file:///p1.jpg' }],
++    cats: [
++      {
++        ...observedCat(),
++        profile_box: {
++          photo_local_id: 'p1',
++          lowerLeftX: 0.1,
++          lowerLeftY: 0.1,
++          upperRightX: 0.6,
++          upperRightY: 0.6,
++        },
++      },
++    ],
++  })
++  const user = userEvent.setup()
++
++  await render(<SightingDetailScreen />)
++  const label = formatCopy(historyCopy.catProfile, { number: 1 })
++  const thumbnail = await screen.findByRole('button', { name: label })
++  await user.press(thumbnail)
++  expect(screen.getAllByRole('button', { name: label })).toHaveLength(2)
++  await user.press(screen.getAllByRole('button', { name: label })[1])
++  expect(screen.getAllByRole('button', { name: label })).toHaveLength(1)
++})
+diff --git a/src/features/history/screens/sightingDetail/index.tsx b/src/features/history/screens/sightingDetail/index.tsx
+index a09bb5bd..1d8dd440 100644
+--- a/src/features/history/screens/sightingDetail/index.tsx
++++ b/src/features/history/screens/sightingDetail/index.tsx
+@@ -29,7 +29,9 @@ import {
+ import { formatDateTime } from '@/src/shared/utils/formatDateTime'
+ import { useLocalSearchParams } from 'expo-router'
+ import { Text } from '@/src/shared/ui/atoms/Text'
+-import { ActivityIndicator, ScrollView, View } from 'react-native'
++import { PhotoViewer } from '@/src/features/history/components/PhotoViewer'
++import { useState } from 'react'
++import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native'
+ import { useUnistyles } from 'react-native-unistyles'
+ import { styles } from './index.styles'
+ import { firstParam } from '@/src/shared/utils/routeParam'
+@@ -37,11 +39,17 @@ import { firstParam } from '@/src/shared/utils/routeParam'
+ /** Larger than Cat Form's picker crops: here the photo is the cat's header. */
+ const CAT_PHOTO_SIZE = 96
+ 
++const profileLabel = (index: number) =>
++  formatCopy(historyCopy.catProfile, { number: index + 1 })
++
+ export default function SightingDetailScreen() {
+   const { theme } = useUnistyles()
+   const organizationsEnabled = useOrganizationsEnabled()
+   const params = useLocalSearchParams<{ id: string | string[] }>()
+   const { sighting } = useSighting(firstParam(params.id) ?? '')
++  const [viewing, setViewing] = useState<
++    { uri: string | undefined; label: string } | undefined
++  >()
+ 
+   if (sighting === undefined) {
+     return (
+@@ -98,14 +106,19 @@ export default function SightingDetailScreen() {
+         {sighting.cats.map((cat, index) => (
+           <GlassSurface kind="card" key={cat.local_id} style={styles.card}>
+             <View style={styles.catHeader}>
+-              <CatCrop
+-                uri={profilePicUri(sighting, cat)}
+-                box={cat.profile_box}
+-                size={CAT_PHOTO_SIZE}
+-                accessibilityLabel={formatCopy(historyCopy.catProfile, {
+-                  number: index + 1,
+-                })}
+-              />
++              <Pressable
++                disabled={profilePicUri(sighting, cat) === undefined}
++                onPress={() => setViewing({ uri: profilePicUri(sighting, cat), label: profileLabel(index) })}
++                accessibilityRole="button"
++                accessibilityLabel={profileLabel(index)}
++              >
++                <CatCrop
++                  uri={profilePicUri(sighting, cat)}
++                  box={cat.profile_box}
++                  size={CAT_PHOTO_SIZE}
++                  accessibilityLabel={profileLabel(index)}
++                />
++              </Pressable>
+               <Text style={styles.catTitle}>{summarizeCat(cat)}</Text>
+             </View>
+             {describeCat(cat).map(({ label, value }) => (
+@@ -114,6 +127,11 @@ export default function SightingDetailScreen() {
+           </GlassSurface>
+         ))}
+       </ScrollView>
++      <PhotoViewer
++        uri={viewing?.uri}
++        accessibilityLabel={viewing?.label ?? ''}
++        onClose={() => setViewing(undefined)}
++      />
+     </View>
+   )
+ }

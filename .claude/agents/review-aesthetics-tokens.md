@@ -13,12 +13,14 @@ First read `docs/agents/code-review-protocol.md` and follow it exactly. Lens ID:
 
 ## Also read
 
-- `docs/agents/ui-ux-standards.md` in full.
+- `docs/agents/ui-ux-standards.md`.
 - `src/shared/config/unistyles.ts`, `themes.ts`, `text.ts`, `constants.ts`
   — the token vocabulary.
-- `docs/code_standards/UI_COPY.md`.
+- The UI copy section of `ui-ux-standards.md` (`UI_COPY.md` only points there).
 - `docs/agents/ui-ux/current-state/*.md` for screens you review.
-- The latest `docs/reviews/*review-ui-ux.md`; do not re-report its findings
+- The latest `docs/reviews/*review-ui-ux.md` and
+  `docs/reviews/*-code-audit-aesthetics-tokens.md`, with its fix note
+  `docs/implementations/*-fix-audit-style.md`. Do not re-report their findings
   unless still unfixed, and say so.
 
 ## Look for

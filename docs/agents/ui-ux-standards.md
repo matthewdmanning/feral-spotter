@@ -4,10 +4,8 @@ Read these standards before designing, implementing or reviewing UI, including
 copy, accessibility text, layout, styling and shared components. They apply to
 all project screens, not just organization sharing.
 
-Use these general standards with the relevant product design documents and
-[design-decision policy](ui-ux/reference/using-design-decisions.md). Respect the
-policy's instruction priority and confirmation requirements for authoritative
-design files. Report conflicts rather than silently rewriting product decisions.
+Use these general standards with the relevant product design documents. Report
+conflicts rather than silently rewriting product decisions.
 
 ## Minimums are not optimum values
 
@@ -282,7 +280,6 @@ Larger components or more whitespace are not automatically better either.
 
 - [Mobile UX and layout best practices](../references/mobile-ux-layout-best-practices.md)
 - [Mobile UX principles](../references/ux_principles.md)
-- [Using design decisions](ui-ux/reference/using-design-decisions.md)
 - [Testing policy](testing.md)
 
 ## Supported platforms and visual interaction scope

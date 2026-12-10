@@ -182,6 +182,28 @@
             "timeout": 10
           }
         ]
+      },
+      {
+        "matcher": "Read|Grep|Glob|Bash|PowerShell|Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if command -v python >/dev/null 2>&1; then P=python; else P=python3; fi; \"$P\" -I \"$CLAUDE_PROJECT_DIR/.claude/scripts/doc-path-audit/audit_read_hook.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/scripts/prettier-hook.mjs\"",
+            "timeout": 30
+          }
+        ]
       }
     ]
   }
