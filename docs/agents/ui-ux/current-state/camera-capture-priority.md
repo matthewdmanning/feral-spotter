@@ -11,6 +11,7 @@ governs:
   - src/features/camera-control/hooks/useNativeCameraCapture.tsx
   - src/features/camera-control/hooks/useCameraCapture.tsx
   - modules/native-identification-camera/android/src/main/java/expo/modules/nativeidentificationcamera/NativeIdentificationCameraView.kt
+  - modules/native-identification-camera/android/core/src/main/java/feralspotter/camera/core/CameraSessionController.kt
   - modules/native-identification-camera/ios/NativeIdentificationCameraView.swift
 derives_from: ['#460']
 ---

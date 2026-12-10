@@ -102,7 +102,8 @@ modules/
 │   ├── src/                        # the JavaScript half
 │   │   ├── types.ts                # THE CONTRACT — props, events, ref methods
 │   │   └── NativeIdentificationCameraView.tsx
-│   ├── android/                    # Kotlin: ExpoView + CameraX
+│   ├── android/                    # Kotlin: the Expo adapter (ExpoView, props, events)
+│   │   └── core/                   # Expo-free CameraX session, shared with apps/ (ADR 0010)
 │   ├── ios/                        # Swift: ExpoView + AVFoundation
 │   ├── index.ts                    # public surface, re-exports types
 │   └── expo-module.config.json
@@ -115,8 +116,27 @@ same one-way rule applies.
 `types.ts` is the camera seam's contract and both platforms implement it. Adding
 a prop, an event or a ref method there obliges Kotlin and Swift equally, so keep
 it narrow: platform tuning belongs inside each platform's own files, not in the
-contract. Android's tuning table is `android/.../CaptureTuning.kt`; the iOS
+contract. Android's tuning table is `android/core/.../CaptureTuning.kt`; the iOS
 equivalents are `ios/CaptureTuning.swift` and `ios/CameraExposurePolicy.swift`.
+
+`android/core/` must not import `expo.*` or React Native
+(`scripts/check-camera-core-purity.sh`). Put Expo and React Native code in the
+adapter under `android/src/`.
+
+## Standalone apps
+
+Fully native apps that are not part of the Expo build live under `apps/`, one
+self-contained Gradle project each:
+
+```
+apps/
+└── feral-camera-android/      # native camera: capture, gallery save, share sheet
+    ├── core/                  # Gradle module over modules/native-identification-camera/android/core
+    └── app/                   # Compose UI, MediaStore save, FileProvider share
+```
+
+An app under `apps/` may compile a module's `core/` folder. It never imports
+from `src/`, and nothing in `src/` or `modules/` imports from `apps/`.
 
 ## What is verified where
 

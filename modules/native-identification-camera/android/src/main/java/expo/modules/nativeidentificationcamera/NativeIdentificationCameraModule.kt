@@ -5,6 +5,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
+import feralspotter.camera.core.FieldCondition
 
 class NativeCaptureOptions : Record {
   @Field

@@ -4,6 +4,7 @@ status: active
 last_reviewed: 2026-10-24
 governs:
   - modules/native-identification-camera/android/src/main/java/expo/modules/nativeidentificationcamera/NativeIdentificationCameraView.kt
+  - modules/native-identification-camera/android/core/src/main/java/feralspotter/camera/core/CameraSessionController.kt
   - src/features/settings/config/photoToggles.ts
   - src/features/settings/hooks/useSettingsStore.ts
 derives_from: []
