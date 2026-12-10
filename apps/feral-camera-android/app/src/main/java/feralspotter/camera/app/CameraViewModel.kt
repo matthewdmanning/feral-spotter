@@ -138,8 +138,11 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
    * Returns to the camera and keeps the cached files, because a share may
    * still be reading them. The cache sweep deletes them later.
    */
-  fun backToCamera() = _state.update { it.copy(screen = Screen.Camera) }
+  fun backToCamera() = _state.update { it.afterBackToCamera() }
 }
+
+internal fun CameraUiState.afterBackToCamera(): CameraUiState =
+  if ((screen as? Screen.Review)?.saveState == SaveState.Saving) this else copy(screen = Screen.Camera)
 
 /** One diagnostic event as a short line for the on-screen overlay. Pure. */
 object DiagnosticLine {

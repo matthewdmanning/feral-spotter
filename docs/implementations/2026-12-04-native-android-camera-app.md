@@ -217,3 +217,9 @@ lands in both.
   and the Expo module's `:native-identification-camera:testDebugUnitTest`
   passes. **Needs test drive:** a profiling trace in both apps must still close
   `FeralCam:bindToFirstFrame` and log `FeralCam:frameIntervalUs`.
+
+## 2026-12-10 — fix: save review navigation
+
+**Purpose:** Keep a capture available for retry if saving fails.
+
+**Change:** Back stays on the review screen while a save is in progress.

@@ -6,9 +6,22 @@ import androidx.camera.core.ImageCapture
 import feralspotter.camera.core.CaptureErrorCodes
 import feralspotter.camera.core.CaptureTuning
 import feralspotter.camera.core.ViewZoom
+import feralspotter.camera.core.CapturedPhoto
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+
+class BackDuringSaveTest {
+  @Test
+  fun backKeepsTheReviewUntilSavingFinishes() {
+    val photo = CapturedPhoto(File("capture.jpg"), null, 100, 100, "maximize_quality", emptyMap())
+    val saving = CameraUiState(screen = Screen.Review(photo, SaveState.Saving))
+    assertEquals(saving, saving.afterBackToCamera())
+    val failed = saving.copy(screen = Screen.Review(photo, SaveState.Failed))
+    assertEquals(Screen.Camera, failed.afterBackToCamera().screen)
+  }
+}
 
 class SubjectBoxZoomTest {
   private val zoomedTwice = ViewZoom.initial().scaledBy(2f)
