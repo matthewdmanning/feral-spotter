@@ -17,8 +17,9 @@ First read `docs/agents/code-review-protocol.md` and follow it exactly. Lens ID:
   scaling, Human reachability, Supported platforms.
 - `docs/agents/ui-ux/current-state/*.md` and `decision-records/*.md` for
   screens you review.
-- `docs/agents/ui-ux/reference/mobile-ux-layout-best-practices.md` when
-  judging layout.
+- `docs/references/mobile-ux-layout-best-practices.md` when judging layout.
+- The implementation note for the screens' feature or branch. It names the
+  intended Back and entry behavior.
 
 ## Navigation: look for
 

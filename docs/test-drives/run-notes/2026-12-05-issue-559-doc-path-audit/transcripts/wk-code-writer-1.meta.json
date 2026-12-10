@@ -1,0 +1,14 @@
+{
+  "agentType": "code-writer",
+  "isBuiltIn": false,
+  "launchedWithDefaults": true,
+  "description": "Baseline: code-writer #1",
+  "toolUseId": "toolu_01HQunMFUtCmZwP11pbjFeAK",
+  "spawnDepth": 1,
+  "requestShape": "foreground",
+  "requestNonInteractive": true,
+  "model": "claude-sonnet-5-5",
+  "modelNotNamed": true,
+  "pickedEffortModel": "claude-opus-5-5",
+  "finished": true
+}

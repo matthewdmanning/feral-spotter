@@ -12,9 +12,13 @@ First read `docs/agents/code-review-protocol.md` and follow it exactly. Lens ID:
 
 ## Also read
 
-- `docs/agents/domain.md` in full (rules live in the definitions).
+- `docs/agents/domain.md` (rules live in the definitions).
 - `docs/adr/` ADRs for every area you trace (location, time capture, draft
-  boundary, uploads, organizations).
+  boundary, uploads, organizations, consent records).
+- For a reported bug: the issue's implementation notes and run notes. Grep
+  `docs/implementations/` and `docs/test-drives/` for the issue number and
+  the feature. Read the current-state file for the screen (for example
+  `photo-library-consent.md` for the photo picker).
 - `docs/agents/backend.md` before reviewing `functions/`, uploads or rules.
 
 ## Priority areas

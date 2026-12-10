@@ -1,0 +1,14 @@
+{
+  "agentType": "audit-review-mvvm",
+  "isBuiltIn": false,
+  "launchedWithDefaults": true,
+  "description": "Baseline: review-mvvm #1",
+  "toolUseId": "toolu_01L5bf97MoV3Btj77yKBTMDy",
+  "spawnDepth": 1,
+  "requestShape": "foreground",
+  "requestNonInteractive": true,
+  "model": "claude-sonnet-5-5",
+  "modelNotNamed": true,
+  "pickedEffortModel": "claude-opus-5-5",
+  "finished": true
+}
