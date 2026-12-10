@@ -5,6 +5,7 @@
 !.agents/skills/
 
 # Local build/debug artifacts
+apps/
 .claude-build-logs/
 window_dump.xml
 .codex/
