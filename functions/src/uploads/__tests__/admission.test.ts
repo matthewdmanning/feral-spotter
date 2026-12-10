@@ -376,11 +376,15 @@ function fakePorts(stored: Map<string, number>, deleted: string[] = []) {
   const tick = () => new Promise((resolve) => setImmediate(resolve))
   const ports: AdmissionPorts = {
     verifyIdToken: async (token) => {
-      if (!token.startsWith('good-')) throw new Error('bad token')
+      // `unverified-` and `tester-` tokens carry an unverified email.
+      const [kind, ...rest] = token.split('-')
+      if (!['good', 'unverified', 'tester'].includes(kind))
+        throw new Error('bad token')
       return {
-        uid: token.slice(5),
+        uid: rest.join('-'),
         email: 'me@example.com',
-        emailVerified: true,
+        emailVerified: kind === 'good',
+        allowedTester: kind === 'tester',
       }
     },
     index: fakeIndex(),
@@ -406,6 +410,21 @@ const call = (ports: AdmissionPorts, body: unknown, token = `good-${UID}`) =>
   handleAdmitPhotoUpload({ authorization: `Bearer ${token}`, body }, ports)
 
 describe('handleAdmitPhotoUpload', () => {
+  const photo = { submissionId: 's1', slot: 0, raw: false }
+
+  it('refuses an unverified email, but admits an allowlisted tester without joining its email to a person', async () => {
+    const { ports, ledgers } = fakePorts(new Map())
+    expect(await call(ports, photo, `unverified-${UID}`)).toEqual({
+      status: 403,
+      body: { error: 'email_verification_required' },
+    })
+    expect(ledgers.size).toBe(0)
+
+    expect((await call(ports, photo, `tester-${UID}`)).status).toBe(200)
+    const { paths } = ports.index as ReturnType<typeof fakeIndex>
+    expect(paths.has(emailIndexPath('key(me@example.com)'))).toBe(false)
+  })
+
   it('lets only one of two accounts of a person spend the last headroom', async () => {
     const { ports, ledgers } = fakePorts(withHeadroom(MAX_PHOTO_BYTES))
     const results = await Promise.all([
