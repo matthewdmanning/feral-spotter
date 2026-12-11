@@ -1,7 +1,7 @@
 ---
 name: research-scout
 description: Fast, cheap source finder for research tasks. Use to run web and Context7 searches, filter out irrelevant or SEO results, and return a ranked list of candidate sources with one-line relevance notes. Does not read sources in depth or draw conclusions; hand its list to research-analyst.
-tools: WebSearch, WebFetch, Read, Grep, Glob, Write, mcp__Context7__resolve-library-id, mcp__Context7__query-docs
+tools: WebSearch, WebFetch, Read, Grep, Glob, Write, mcp__plugin_context7_context7__*, mcp__claude_ai_Context7__*
 model: haiku
 ---
 

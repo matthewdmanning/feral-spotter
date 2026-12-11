@@ -192,7 +192,7 @@ export function SubmissionOrganizations() {
           </TextButton>
         </>
       )}
-      <TextButton onPress={() => router.push('/(home-tabs)/settings')}>
+      <TextButton onPress={() => router.push('/settings/privacy')}>
         {copy.configureFields}
       </TextButton>
     </GlassSurface>

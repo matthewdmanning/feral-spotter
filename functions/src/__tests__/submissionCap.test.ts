@@ -1,5 +1,12 @@
 import type { StorageEvent } from 'firebase-functions/v2/storage'
 
+import {
+  MAX_SUBMISSIONS_PER_UID,
+  SUBMISSION_CAP_CLAIM,
+  onSubmissionDeleted,
+  onSubmissionSubmitted,
+} from '../index'
+
 /**
  * #270 without a database: the cap claim must follow the uid's count of
  * metadata.json objects, in both directions, and must keep the uid's
@@ -60,13 +67,6 @@ jest.mock('firebase-admin/auth', () => ({
     },
   }),
 }))
-
-import {
-  MAX_SUBMISSIONS_PER_UID,
-  SUBMISSION_CAP_CLAIM,
-  onSubmissionDeleted,
-  onSubmissionSubmitted,
-} from '../index'
 
 const metadata = (uid: string, n: number) =>
   `submissions/${uid}/sub-${n}/metadata.json`

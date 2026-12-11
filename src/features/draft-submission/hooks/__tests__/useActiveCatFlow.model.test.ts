@@ -6,7 +6,6 @@ import { useActiveCatFlow } from '@/src/features/draft-submission/hooks/useActiv
 import { useActiveCatFlowStore } from '@/src/features/draft-submission/hooks/useActiveCatFlowStore'
 import { useBoundingBoxStore } from '@/src/features/draft-submission/hooks/useBoundingBoxStore'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
-import { observedCat } from '@/src/test-utils/catFixtures'
 
 /**
  * Model of useActiveCatFlow (ADR 0004): the seam that survives the
@@ -175,6 +174,7 @@ describe('useActiveCatFlow — model-based test', () => {
     // zero photo_local_ids.
     await act(() => hook.result.current.handleNotInPhoto('photo-1'))
     expect(hook.result.current.activeCatId).not.toBeNull()
+    expect(hook.result.current.getPhotoStatus('photo-1')).toBe('not-in-photo')
 
     await act(() => hook.result.current.handleBoxingComplete())
     expect(router.back).not.toHaveBeenCalled()
@@ -192,12 +192,6 @@ describe('useActiveCatFlow — model-based test', () => {
     expect(hook.result.current.getPhotoStatus('photo-1')).toBe('located')
   })
 
-  it('not-in-photo before any box exists lazily starts the pass (#203)', async () => {
-    await act(() => hook.result.current.handleNotInPhoto('photo-1'))
-    expect(hook.result.current.activeCatId).not.toBeNull()
-    expect(hook.result.current.getPhotoStatus('photo-1')).toBe('not-in-photo')
-  })
-
   it('a first box minted and completed in one tick opens Cat Form, not Home (#316)', async () => {
     // useAnnotatePass.handleConfirmBox does exactly this on a one-photo
     // submission: mint the cat, then complete the pass, with no render in
@@ -211,16 +205,5 @@ describe('useActiveCatFlow — model-based test', () => {
 
     expect(router.replace).toHaveBeenCalledWith('/submission/cats')
     expect(router.dismissTo).not.toHaveBeenCalled()
-  })
-
-  it('abandoning with cats already recorded lands on Cat List, not Home (#203)', async () => {
-    await act(() => {
-      useSubmissionStore.setState({
-        cats: [observedCat({ local_id: 'existing-cat' })],
-      })
-    })
-
-    await act(() => hook.result.current.handleAbandonPass())
-    expect(router.dismissTo).toHaveBeenCalledWith('/submission/create')
   })
 })

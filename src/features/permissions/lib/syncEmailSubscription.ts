@@ -23,6 +23,8 @@ export async function syncEmailSubscription(
     body: JSON.stringify({ subscribed }),
   })
   if (!response.ok) {
-    throw new Error(`Email sync responded ${response.status}`)
+    const error = new Error(`Email sync responded ${response.status}`)
+    Object.assign(error, { status: response.status })
+    throw error
   }
 }

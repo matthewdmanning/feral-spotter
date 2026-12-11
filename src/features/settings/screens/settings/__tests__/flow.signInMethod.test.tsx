@@ -13,8 +13,7 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  * Flow: Settings shows the sign-in method (#400)
  * A signed-in user sees how they sign in and the one matching action. A
  * password account can reset its password; a provider account has no app
- * password and no unlink here; its switch to email is in flow.providerSwitch,
- * and without that switch it gets only a hint to delete the account.
+ * password and no unlink here; its switch to email is in flow.providerSwitch.
  * Why it matters: the wrong action locks a user out or mails a reset to
  * an account with no password.
  *
@@ -23,8 +22,8 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  * - Confirm: names the masked address; Cancel sends nothing.
  * - Sending: busy; one request.
  * - Sent: "Check your email". Failed: "Could not send the reset email".
- * - Provider: "Signed in with <Provider>"; no Reset Password; the hint only
- *   when the Account card is shown.
+ * - Provider: "Signed in with <Provider>"; no Reset Password and no
+ *   suggestion to delete the account when switching is unavailable.
  * - Signed out: no card.
  * Events: tap Reset Password, Cancel, confirm, success, failure.
  */
@@ -111,7 +110,7 @@ it.each([
   ['apple', 'Apple'],
   ['facebook', 'Facebook'],
 ] as const)(
-  'a %s account sees its provider, no reset, no unlink, and the hint while the switch is off',
+  'a %s account sees its provider without a destructive hint while the switch is off',
   async (id, name) => {
     jest.spyOn(authProvider, 'signInMethod').mockReturnValue(id)
     await renderSettings()
@@ -120,19 +119,8 @@ it.each([
     expect(
       screen.queryByRole('button', { name: /unlink|disconnect/i }),
     ).toBeNull()
-    expect(
-      screen.getByText(`To disconnect ${name}, delete your account.`),
-    ).toBeOnTheScreen()
   },
 )
-
-it('a provider account sees no hint when account deletion is off', async () => {
-  mockDeleteUrl = undefined
-  jest.spyOn(authProvider, 'signInMethod').mockReturnValue('google')
-  await renderSettings()
-  expect(screen.getByText('Signed in with Google')).toBeOnTheScreen()
-  expect(screen.queryByText(/delete your account/)).toBeNull()
-})
 
 it('signed out shows no card', async () => {
   await authProvider.signOut()

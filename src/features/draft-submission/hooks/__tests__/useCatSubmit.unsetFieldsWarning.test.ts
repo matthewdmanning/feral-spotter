@@ -49,7 +49,6 @@ const deliberatelyUnknownForm: CatFormValues = {
 
 describe('useCatSubmit — missing-field warning (#205)', () => {
   beforeEach(() => {
-    jest.spyOn(ui, 'showAlert')
     ui.useUIStore.setState({ dialog: null })
     useSubmissionStore.getState().clearDraft()
     useBoundingBoxStore.getState().clearAll()
@@ -68,7 +67,6 @@ describe('useCatSubmit — missing-field warning (#205)', () => {
     )
     await act(() => result.current.handleSave())
 
-    expect(ui.showAlert).toHaveBeenCalledTimes(1)
     expect(ui.useUIStore.getState().dialog).toEqual(
       expect.objectContaining({
         title: '8 fields not set',
@@ -118,7 +116,7 @@ describe('useCatSubmit — missing-field warning (#205)', () => {
     )
     await act(() => result.current.handleSave())
 
-    expect(ui.showAlert).not.toHaveBeenCalled()
+    expect(ui.useUIStore.getState().dialog).toBeNull()
     expect(useSubmissionStore.getState().cats).toEqual([
       {
         local_id: 'active-cat-id',

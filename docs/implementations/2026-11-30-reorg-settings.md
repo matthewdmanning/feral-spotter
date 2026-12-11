@@ -135,6 +135,22 @@
 
 **Tests:** `SegmentedControl.reflow.test.tsx` verifies large-font layout and saved-choice scrolling.
 
+## 2026-11-30 — fix (navigation and export audit)
+
+**Purpose:** audit findings NAV-1, NAV-4 and NAV-5 left a cleared Submission reachable, hid export picker errors, and placed the last Settings card against the system bar.
+**Change:** Delete My Data returns Home after a successful draft discard; export distinguishes native picker cancellation from failure, bounds the request, and removes an incomplete file after a failed write; pushed Settings pages include the bottom safe-area inset. See [Delete My Data](2026-11-29-feat-537-delete-sightings.md) and [Organizations](2026-11-07-feat-organizations.md) for the related navigation changes.
+
+**Tests:** `flow.userDataDeletion.test.tsx` checks Home navigation after discard; `flow.userDataExport.test.tsx` checks picker failure, both native cancel codes, failed-write cleanup, and the warning if cleanup also fails. Focused Jest, typecheck, and scoped ESLint passed. Native picker behavior and layout remain unverified on a device.
+
+**Correction (2026-12-11, merge):** the export part of this entry did not ship. The [link change below](#2026-12-01--extension-download-my-data-by-link-545) removed the folder picker and its tests. The request timeout has no equivalent in the link client yet.
+
+## 2026-11-30 — fix (P3 Settings audit)
+
+**Purpose:** the Settings audit found a missing iOS keyboard header offset, cramped Capture Priority labels at enlarged text, photo labels outside the copy owner, and a provider hint that directed people toward account deletion.
+**Change:** Settings pages use the native header height for keyboard avoidance. The one-row Capture Priority control scrolls horizontally when enlarged labels need more width, keeping equal-width options; it reveals the saved choice when the row first lays out. Photo labels live in `settingsCopy`. Provider accounts with no configured switch show their sign-in status without a delete-account hint; the [sign-in-method decision](../agents/ui-ux/decision-records/sign-in-method.md) reflects the user's direction. The PrivacyScreen link finding was excluded by request.
+
+**Tests:** `SegmentedControl.reflow.test.tsx` checks the enlarged one-row contract; `flow.signInMethod.test.tsx` and `flow.providerSwitch.test.tsx` check the provider card without the hint. Typecheck, scoped ESLint, and focused Jest passed. Native keyboard and enlarged layout remain unverified on a device.
+
 ## 2026-12-01 — refactor (settings test controls)
 
 **Purpose:** audit of how Settings tests drive user actions. Several stubbed app modules instead of using the libraries' test resources, so they could not catch client bugs.

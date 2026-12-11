@@ -146,6 +146,11 @@ With consent, an unusable PostHog answer (error, bad body, no configuration, off
 
 See also [2026-11-24-fix-audit-duplication.md](2026-11-24-fix-audit-duplication.md).
 
+## 2026-11-30 — fix (sharing Settings shortcut)
+
+**Purpose:** NAV-1 found that Configure Fields opened the Settings hub even though sharing controls moved to Privacy and Data.
+**Change:** the Submission sharing shortcut opens `/settings/privacy` directly. See [Settings](2026-11-30-reorg-settings.md).
+
 ## 2026-12-04 — extension
 
 **Purpose:** With every feature gate open for the online emulator build, a

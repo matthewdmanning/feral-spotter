@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { router } from 'expo-router'
 import {
   render,
   screen,
@@ -70,7 +71,12 @@ jest.mock('@/src/shared/config/constants', () => {
 })
 
 jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), push: jest.fn(), replace: jest.fn() },
+  router: {
+    back: jest.fn(),
+    push: jest.fn(),
+    replace: jest.fn(),
+    dismissTo: jest.fn(),
+  },
 }))
 
 let requests: unknown[]
@@ -201,6 +207,7 @@ it('Cancel on either step deletes nothing', async () => {
 
   expect(screen.queryByLabelText('Password')).toBeNull()
   expect(requests).toEqual([])
+  expect(router.dismissTo).not.toHaveBeenCalled()
   expect(await rowIds()).toEqual(
     expect.arrayContaining(['sent', 'other', 'draft']),
   )
@@ -214,6 +221,7 @@ it('a password account deletes its data from the device, keeps other accounts an
   // The request names no account: the server reads it from the token.
   expect(requests).toEqual([{ data: {} }])
   expect(await rowIds()).toEqual(['other'])
+  expect(router.dismissTo).toHaveBeenCalledWith('/')
   expect(await AsyncStorage.getItem('submission_cache_current')).toBeNull()
   expect(authProvider.getCurrentUser()).not.toBeNull()
   expect(screen.queryByLabelText('Password')).toBeNull()
@@ -324,6 +332,7 @@ it('a draft that cannot be discarded says some data is still on the device', asy
     'Your data was deleted from our servers. Some of it is still on this device. Try Delete My Data again after any sending has finished.',
   )
   expect(await rowIds()).toEqual(['other'])
+  expect(router.dismissTo).not.toHaveBeenCalled()
 })
 
 it('a provider account re-signs through the provider and never sees the password step', async () => {

@@ -14,6 +14,10 @@ export const settingsCopy = {
   verificationSentTemplate: 'Verification sent to {email}',
   useDifferentEmail: 'Use a Different Email',
   photos: 'Photos',
+  keepPhotosOnDevice: 'Keep Photos on Device',
+  improvedIphoneCapture: 'Improved iPhone Capture',
+  subjectMetering: 'Subject Metering',
+  cameraPerformanceChecks: 'Camera Performance Checks',
   capturePriority: 'Capture Priority',
   capturePrioritySpeed: 'Speed',
   capturePriorityBalanced: 'Balanced',
@@ -33,7 +37,6 @@ export const settingsCopy = {
   signedInWithEmail: 'Signed in with email',
   signedInWithTemplate: 'Signed in with {provider}',
   resetPassword: 'Reset Password',
-  disconnectHintTemplate: 'To disconnect {provider}, delete your account.',
   switchToEmail: 'Switch to Email Sign-In',
   finishSwitch: 'Finish Switch',
 

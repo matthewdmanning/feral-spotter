@@ -6,9 +6,8 @@ import {
   sharedPermissionPage,
   readOrganization,
 } from '../store'
-import { errorCode } from '../errors'
+import { errorCode, RequestError } from '../errors'
 import { isSharedPhotoPath, validId } from '../domain'
-import { RequestError } from '../errors'
 import { requireOrganizationAccess, sharedSighting } from '../permissions'
 
 export type OrganizationAuthorizer = (

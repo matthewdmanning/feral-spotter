@@ -4,6 +4,7 @@
  */
 
 import type { FeatureFlag } from '@/src/shared/config/constants'
+import { settingsCopy } from '@/src/features/settings/copy/settingsCopy'
 
 type TogglePlatform = 'android' | 'ios' | null
 
@@ -23,25 +24,25 @@ interface PhotoToggle {
 export const PHOTO_TOGGLES: readonly PhotoToggle[] = [
   {
     key: 'keep_photos_on_device',
-    label: 'Keep Photos on Device',
+    label: settingsCopy.keepPhotosOnDevice,
     flag: null,
     platform: null,
   },
   {
     key: 'ios_improved_camera_capture',
-    label: 'Improved iPhone Capture',
+    label: settingsCopy.improvedIphoneCapture,
     flag: 'experimentalCamera',
     platform: 'ios',
   },
   {
     key: 'camera_subject_metering',
-    label: 'Subject Metering',
+    label: settingsCopy.subjectMetering,
     flag: 'experimentalCamera',
     platform: null,
   },
   {
     key: 'camera_performance_checks',
-    label: 'Camera Performance Checks',
+    label: settingsCopy.cameraPerformanceChecks,
     flag: 'experimentalCamera',
     platform: null,
   },

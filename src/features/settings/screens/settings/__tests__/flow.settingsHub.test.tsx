@@ -1,6 +1,6 @@
 import { screen, userEvent } from '@testing-library/react-native'
 import { Stack } from 'expo-router'
-import { renderRouter } from 'expo-router/testing-library'
+import { renderRouter, testRouter } from 'expo-router/testing-library'
 import SettingsTab from '@/src/app/(home-tabs)/settings'
 import DataAgreementRoute from '@/src/app/data-agreement'
 import OrganizationsRoute from '@/src/app/organizations'
@@ -29,7 +29,7 @@ import { setConsent } from '@/src/test-utils/consent'
  * - Data Usage Agreement: over Privacy and Data.
  * - Organization memberships: over Account, while organizations are offered.
  * Events: tap a page row, tap the Data Usage Agreement link, tap Manage
- * Memberships.
+ * Memberships, Back.
  */
 
 // The app's own route modules: a moved file fails the import.
@@ -54,17 +54,31 @@ beforeEach(() => {
   useUIStore.setState({ isOnline: true })
 })
 
-it.each([
+const pageRows = [
   ['Account', '/settings/account', 'Communications'],
   ['Privacy and Data', '/settings/privacy', 'Policies'],
   ['Preferences', '/settings/preferences', 'Look and Feel'],
-])('the %s row opens its page', async (row, pathname, heading) => {
-  await openSettings()
+] as const
 
+it.each(pageRows)(
+  'the %s row opens its page',
+  async (row, pathname, heading) => {
+    await openSettings()
+
+    await userEvent.press(screen.getByRole('link', { name: row }))
+
+    expect(screen).toHavePathname(pathname)
+    expect(screen.getByText(heading)).toBeOnTheScreen()
+  },
+)
+
+it.each(pageRows)('Back from %s returns to Settings', async (row) => {
+  await openSettings()
   await userEvent.press(screen.getByRole('link', { name: row }))
 
-  expect(screen).toHavePathname(pathname)
-  expect(screen.getByText(heading)).toBeOnTheScreen()
+  await testRouter.back('/settings')
+
+  expect(screen.getByRole('link', { name: row })).toBeOnTheScreen()
 })
 
 it('Account opens organization memberships while organizations are offered', async () => {
