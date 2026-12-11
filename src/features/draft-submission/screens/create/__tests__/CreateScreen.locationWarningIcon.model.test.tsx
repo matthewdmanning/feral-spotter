@@ -73,12 +73,18 @@ describe('Submission Details location-warning icon — model-based test', () => 
         expect(router.push).not.toHaveBeenCalled()
       },
       noFix: () => {
+        expect(
+          screen.getByText(submissionCopy.location.choose),
+        ).toBeOnTheScreen()
         const icon = screen.getByLabelText(
           submissionCopy.location.accuracyUncertainAccessibility,
         )
         expect(icon.props.accessibilityState?.disabled).not.toBe(true)
       },
       acquired: () => {
+        expect(
+          screen.getByText(submissionCopy.location.label),
+        ).toBeOnTheScreen()
         const icon = screen.getByLabelText(
           submissionCopy.location.acquiredAccessibility,
         )

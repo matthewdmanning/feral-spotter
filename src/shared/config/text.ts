@@ -73,6 +73,9 @@ export const historyCopy = {
   catsRecorded: 'Cats Recorded',
   noCats: 'No cats recorded.',
   catProfile: 'Profile Pic of cat {number}',
+  spotSightings: 'Sightings at this spot',
+  noCatsCount: 'None',
+  catsCount: 'Cats: {count}',
   photoCount: { one: '1 photo', other: '{count} photos' },
   card: 'Sighting, {status}, {when}',
   resumeHint: 'Continues this sighting',
@@ -615,6 +618,8 @@ export const submissionCopy = {
     manualAccessibility: 'Edit location',
     acquiredAccessibility: 'Location acquired',
     label: 'Location',
+    choose: 'Choose location',
+    edit: 'Edit location',
   },
   time: {
     unknown: 'Time unknown',

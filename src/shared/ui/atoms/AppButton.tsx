@@ -78,14 +78,15 @@ export function AppButton({
         },
       ]}
     >
-      {loading ? (
-        <ActivityIndicator size="small" color={spinnerColor} />
-      ) : (
-        <>
-          {icon}
-          <Text style={styles.label}>{children}</Text>
-          {iconAfter}
-        </>
+      {icon}
+      <Text style={styles.label}>{children}</Text>
+      {iconAfter}
+      {loading && (
+        <ActivityIndicator
+          size="small"
+          color={spinnerColor}
+          style={styles.spinner}
+        />
       )}
     </Pressable>
   )
