@@ -1,5 +1,5 @@
 /**
- * Firebase adapter for `ExportLinkStore` (ADR-0010): the copy in Cloud
+ * Firebase adapter for `ExportLinkStore` (ADR-0011): the copy in Cloud
  * Storage under `exports/{uid}/`, one Firestore record per link under
  * `dataExports/{uid}/exportLinks`, and a V4 signed URL. Clients reach neither:
  * storage.rules and firestore.rules deny them.

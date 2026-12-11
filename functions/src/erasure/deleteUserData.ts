@@ -37,7 +37,7 @@ export interface UserDataDeletionPorts {
   ): Promise<void>
   /** Delete the objects of these Submissions only; other IDs stay. */
   deleteUserSubmissions(uid: string, submissionIds: string[]): Promise<void>
-  /** Stored Download My Data copies and their links (ADR-0010). */
+  /** Stored Download My Data copies and their links (ADR-0011). */
   exports: Pick<ExportLinkStore, 'deleteAll'>
   /** Delete the analytics persons, with their events. */
   analytics: AnalyticsEraser

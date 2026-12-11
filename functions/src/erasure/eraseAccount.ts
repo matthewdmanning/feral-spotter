@@ -53,7 +53,7 @@ export interface ConsentRecordStore {
 
 export interface ErasurePorts {
   email: EmailListProvider
-  /** Stored Download My Data copies and their links (ADR-0010). */
+  /** Stored Download My Data copies and their links (ADR-0011). */
   exports: Pick<ExportLinkStore, 'deleteAll'>
   consents: ConsentRecordStore
   analytics: AnalyticsEraser

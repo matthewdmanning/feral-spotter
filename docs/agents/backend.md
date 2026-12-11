@@ -50,7 +50,7 @@ Organization data and consent records use server-only Firestore (ADR-0008, ADR-0
   call the SDK's `unlink()` itself; only a modified client can, and it can only
   strip its own account, so there is no server-side repair. See
   [ADR-0001](../adr/0001-firebase-auth-over-google-signin.md).
-- **Download My Data** ([ADR-0010](../adr/0010-data-export-links.md)): the
+- **Download My Data** ([ADR-0011](../adr/0011-data-export-links.md)): the
   `exportUserData` callable stores one JSON copy of the token's account
   (Auth profile, consent snapshot and history, each Sighting's
   `metadata.json` with photos listed by name, type and size, organization

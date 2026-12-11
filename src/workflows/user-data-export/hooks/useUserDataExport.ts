@@ -1,6 +1,6 @@
 /**
  * workflows/user-data-export/hooks/useUserDataExport.ts
- * Download My Data (ADR-0010): the server stores the copy and answers a
+ * Download My Data (ADR-0011): the server stores the copy and answers a
  * short-lived link; the browser opens it and downloads the file. The app
  * saves nothing itself, so it needs no folder picker or file permissions.
  */

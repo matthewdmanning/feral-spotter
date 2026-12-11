@@ -1,6 +1,6 @@
 /**
  * workflows/user-data-export/lib/exportLink.ts
- * Download My Data (ADR-0010): ask the server for a short-lived link to one
+ * Download My Data (ADR-0011): ask the server for a short-lived link to one
  * JSON copy of the caller's account, consent records, Sighting metadata and
  * organization records. Photos are listed, not included. The request names
  * no account: the server reads it from the token, builds and stores the

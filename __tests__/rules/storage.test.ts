@@ -348,7 +348,7 @@ describe('service objects remain server-only', () => {
     'denies direct upload quota and data export reads/writes for %s',
     async (actor) => {
       // exports/: Download My Data copies, reached only by signed link
-      // (ADR-0010).
+      // (ADR-0011).
       const paths = [
         'upload-quota/owner/ledger.json',
         'exports/owner/copy.json',

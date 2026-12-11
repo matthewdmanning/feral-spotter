@@ -59,7 +59,7 @@ async function seedAccount(uid: string): Promise<void> {
   for (const path of objectPaths(uid)) {
     await bucket.file(path).save('x', { resumable: false })
   }
-  // A stored Download My Data copy, with its link record (ADR-0010).
+  // A stored Download My Data copy, with its link record (ADR-0011).
   await exportLinks().create(uid, '{}', new Date())
 }
 

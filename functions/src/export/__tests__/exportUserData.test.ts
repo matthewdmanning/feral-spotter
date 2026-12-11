@@ -11,7 +11,7 @@ import {
 } from '../exportLinks'
 
 /**
- * Download My Data at the callable (ADR-0010): only a signed-in caller gets
+ * Download My Data at the callable (ADR-0011): only a signed-in caller gets
  * a link, the copy behind it is of the token's uid however the request is
  * dressed, repeated taps reuse a live link, and a failed read stores
  * nothing instead of a copy with a hole.

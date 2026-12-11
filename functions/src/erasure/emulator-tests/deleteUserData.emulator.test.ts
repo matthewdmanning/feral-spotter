@@ -95,7 +95,7 @@ async function seedAccount(uid: string): Promise<void> {
     .file(metadataPath)
     .save(metadataJson, { resumable: false, contentType: 'application/json' })
   await primary().file(photoPath).save('x', { resumable: false })
-  // A stored Download My Data copy, with its link record (ADR-0010).
+  // A stored Download My Data copy, with its link record (ADR-0011).
   await createFirebaseExportLinkStore({ bucket: bucketName }).create(
     uid,
     metadataJson,

@@ -200,7 +200,7 @@
 
 ## 2026-12-01 — extension (Download My Data by link, #545)
 
-**Purpose:** serve the copy as a short-lived link instead of saving it through a folder picker ([ADR-0010](../adr/0010-data-export-links.md), [spec](../planning/grilling/2026-12-01-reorg-settings-export-link-spec.md)).
+**Purpose:** serve the copy as a short-lived link instead of saving it through a folder picker ([ADR-0011](../adr/0011-data-export-links.md), [spec](../planning/grilling/2026-12-01-reorg-settings-export-link-spec.md)).
 **Change:**
 
 - Server: `ExportLinkStore` port (`functions/src/export/exportLinks.ts`) with the Firebase adapter (`exportLinkStore.ts`): copy at `exports/{uid}/{exportId}.json`, record at `dataExports/{uid}/exportLinks/{exportId}`, V4 signed URL for one hour. `exportUserData` answers `{ url, expiresAt }` and reuses a link with at least 10 minutes left. Emulator lane: download-token URL.

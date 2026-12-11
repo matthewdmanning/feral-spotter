@@ -45,7 +45,7 @@ export const settingsCopy = {
   deleteMyData: 'Delete My Data',
 } as const
 
-/** Download My Data: a short-lived link to a JSON copy (ADR-0010). */
+/** Download My Data: a short-lived link to a JSON copy (ADR-0011). */
 export const userDataExportCopy = {
   failedTitle: 'Could not download data',
   failedMessage: 'Nothing was downloaded. Try again when you are online.',
