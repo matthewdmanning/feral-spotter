@@ -11,7 +11,7 @@ Decided 2026-12-11 by the project owner, when local and origin `reorg-settings` 
 ## Why
 
 - Two designs conflicted. One saved the copy through a device folder picker. The other served it from Cloud Storage by a signed link (ADR-0011). The owner kept the link.
-- The owner's reference on personal data downloads (`user_personal_data_download.md`, not committed, no sources cited) recommends a pre-signed cloud storage URL that expires, and lifecycle rules that delete old copies. ADR-0011 does both.
+- The owner's reference on personal data downloads ([user_personal_data_download.md](../references/user_personal_data_download.md), no sources cited) recommends a pre-signed cloud storage URL that expires, and lifecycle rules that delete old copies. ADR-0011 does both.
 - The same reference also asks for re-authentication before an export starts, rate limits, a README, ISO 8601 UTC times and an archive with media. The current tier has none of these.
 - Uploads will likely be reprocessed before storage and use. The copy contents will change, so a fixed archive layout now would be early.
 
