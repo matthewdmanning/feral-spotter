@@ -1,0 +1,45 @@
+# Punchlist
+
+## Settings
+
+### Organization
+- Every option has "Shared" -- unnecessary copy
+- Name opens the option to enter a custom name -- risk of impersonation, users can only share their official name, display as First Name, Last Initial
+- For injured cats: Users must share precise location, cat details, and at least one photo of the cat -- any less makes the report useless. Remove check boxes and add copy at the top saying those three items will be shared with organization.
+- Specific organizations cannot be selected when reporting an injured cat.
+- Open an issue to add a sample of the information available to an organization when using all info.
+
+### UI
+- Headings use different font, size, location on this one page.
+
+### Camera Settings
+- verify that makes actual changes in how android camera code works.
+
+## Annotation
+
+- "You are not on the 1st photo" when the user is on the first photo taken by the camera. This was after a library sighting was reset.
+
+## Submission Details
+
+### "Share with organizations"
+- "Report an injured cat" does not specific which cat is being report.
+- The copy below the textbox is vague. It seems to be triggered by no organizations identified. If so, cut to "No local organizations registered. The alert will be routed to Feral Spotter staff". Have this trigger an email to app email -- needs to be set up. 
+- "Retry organization coveragae" is confusing and has no action. Remove this. Open an issue to regularly connect with server to update list of orgnization -- very infrequently.
+- The "Configure shared fields in Settings" -> Settings route needs a back button to allow users to return to their submission. This overrides any previous routing decision.
+- "Share with organization" needs a surface to actually share details of the Sighting. This would be a dropdown checkbox menu with the different organizations within range of the Sighting -- clicking/unclicking completely turns sharing on/off. Granular control can be changed through values in user's orgnization shared settings. 
+
+
+##  "Observed Cat"
+- Verify that this is the copy used in origin/main -- terminology needs to be aligned across the app.
+- Individual buttons need slight difference from frame interior. Buttons should be the same size, regardless of text.
+- Use the same word for uncertain or unsure for every question on the form.
+- Remove "Observed Cat". It duplicates "Cat Observation". 
+- Profile pic can be selected but this doesn't seem to change the bubble picture, which should display the cat.
+- Injured should be a button in red in Health that automatically sets the same field / value / function as "Report an injured cat".
+
+
+## Future work - Open Issue for each
+- "Have you submitted this cat before?" question.
+- Decide when injured cat alert fires off, what screen(s) users select, how users select which organizations to alert.
+- Should clicking on a cat in Submission Details: "Cats Recorded" bring a modal where details can be recorded and the cropped photo(s) be visible -- alternate reporting surface to current "Obesrved Cat".
+- There is no surface for changing permissions -- analytics, account deletion, data deletion or downloading, notifications and communication preferences. 
