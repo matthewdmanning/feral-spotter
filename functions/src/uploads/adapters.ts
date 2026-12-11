@@ -213,9 +213,15 @@ export function createUploadAdmissionPorts(
     verifyIdToken: async (token) => {
       const auth = getAuth()
       const { uid } = await auth.verifyIdToken(token)
-      const { email, emailVerified, disabled } = await auth.getUser(uid)
+      const { email, emailVerified, disabled, customClaims } =
+        await auth.getUser(uid)
       if (disabled) throw new Error('Account disabled')
-      return { uid, email, emailVerified }
+      return {
+        uid,
+        email,
+        emailVerified,
+        allowedTester: customClaims?.allowedTester === true,
+      }
     },
     index: createPersonIndex(bucketName, identityKey),
     deletedSubmissions: async (uid) =>
