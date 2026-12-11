@@ -35,6 +35,9 @@ export function formatCount(
 export const navigationCopy = {
   home: 'Home',
   settings: 'Settings',
+  settingsAccount: 'Account',
+  settingsPrivacy: 'Privacy and Data',
+  settingsPreferences: 'Preferences',
   sighting: 'Sighting',
   sightings: 'Sightings',
   createAccount: 'Create account',
@@ -44,7 +47,6 @@ export const navigationCopy = {
   catObservations: 'Cat Observations',
   locateCat: 'Locate Cat',
   pickLocation: 'Pick Location',
-  openSettings: 'Open settings',
   openSystemSettings: 'Open Settings',
   preparingSighting: 'Preparing Your Sighting',
   goHome: 'Go Home',
@@ -256,8 +258,7 @@ export const authCopy = {
   registrationFailedTitle: 'Registration failed',
   registrationFailedMessage:
     'Could not create the account. Try a different email.',
-  addEmail: 'Add email',
-  addEmailTitle: 'Add your email',
+  addEmail: 'Add Email',
   sendVerificationLink: 'Send verification link',
   checkYourEmailTitle: 'Check your email',
   resetPasswordConfirmTitle: 'Reset your password?',
@@ -276,7 +277,7 @@ export const authCopy = {
   verificationSendFailedTitle: 'Could not send verification email',
   emailChangeSentMessage:
     'We sent a link to {email}. Your email changes once you follow it.',
-  validEmailMessage: 'Enter a valid email address',
+  validEmailMessage: 'Enter a valid email address.',
   changeEmailFailedTitle: 'Could not change email',
   recentSignInRequiredMessage: 'Updating your email requires a recent sign-in.',
   retryMessage: 'Something went wrong. Please try again.',
@@ -378,6 +379,7 @@ export const organizationCopy = {
   },
   membership: {
     title: 'Organizations',
+    manage: 'Manage Memberships',
     signIn: 'Sign in to join an organization.',
     offline: 'Connect to manage memberships.',
     loading: 'Loading memberships…',

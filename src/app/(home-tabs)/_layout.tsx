@@ -60,6 +60,10 @@ export default function HomeTabsLayout() {
       }}
       // Three tabs: Material shows every label.
       labelVisibilityMode="labeled"
+      // Android Back returns to the screen before this tab, not to Home
+      // (the default). Settings pages sit above the tabs, never in this
+      // history, so Back from the Settings hub skips them.
+      backBehavior="history"
       screenListeners={{ tabPress: () => selectionHaptic() }}
     >
       {TABS.map(({ name, title }) => {

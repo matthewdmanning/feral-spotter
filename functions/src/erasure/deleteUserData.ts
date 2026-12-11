@@ -14,6 +14,7 @@ import {
 } from './deleteAccount'
 import { analyticsDistinctIds } from './analyticsDistinctId'
 import type { AnalyticsEraser } from './eraseAccount'
+import type { ExportLinkStore } from '../export/exportLinks'
 
 /**
  * The account, its consent records, email subscription and organization
@@ -36,6 +37,8 @@ export interface UserDataDeletionPorts {
   ): Promise<void>
   /** Delete the objects of these Submissions only; other IDs stay. */
   deleteUserSubmissions(uid: string, submissionIds: string[]): Promise<void>
+  /** Stored Download My Data copies and their links (ADR-0010). */
+  exports: Pick<ExportLinkStore, 'deleteAll'>
   /** Delete the analytics persons, with their events. */
   analytics: AnalyticsEraser
   /** The account's analytics epoch (0 when it never advanced). */
@@ -100,6 +103,8 @@ export async function handleDeleteUserData(
   const submissionIds = await ports.fenceSubmissions(uid)
   await ports.purgeUserSubmissionBackups(uid, submissionIds)
   await ports.deleteUserSubmissions(uid, submissionIds)
+  // Stored Download My Data copies hold the Sightings just deleted.
+  await ports.exports.deleteAll(uid)
   const epoch = await ports.analyticsEpoch(uid)
   const analyticsEpoch = await ports.advanceAnalyticsEpoch(uid, epoch)
   await ports.analytics.erasePersons(analyticsDistinctIds(uid, epoch))

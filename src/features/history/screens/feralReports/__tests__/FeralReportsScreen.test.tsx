@@ -14,7 +14,7 @@ jest.mock('expo-router', () => ({
 }))
 // Focus this check on list/card wiring; the history rules have their own suite.
 jest.mock('@/src/features/history/hooks/useFeralReports')
-// Native map gestures and markers are driven through the map's screen contract.
+// The component contract and Retry press are covered by SightingsMap tests.
 jest.mock('@/src/features/history/components/SightingsMap', () => ({
   SightingsMap: jest.fn(() => null),
 }))
@@ -37,6 +37,7 @@ const showCaches = (
   caches: SubmissionCacheFile[],
   resumableId?: string,
   status: 'loading' | 'failed' | 'ready' = 'ready',
+  onRefresh = jest.fn(),
 ) =>
   jest.mocked(useFeralReports).mockReturnValue({
     caches,
@@ -45,7 +46,7 @@ const showCaches = (
     status,
     refreshing: false,
     load: jest.fn(),
-    onRefresh: jest.fn(),
+    onRefresh,
   })
 
 // The failure this guards: the title row, legend and empty state now live in
@@ -62,15 +63,17 @@ describe('Feral Reports screen', () => {
     expect(screen.queryByText('No sightings yet')).not.toBeOnTheScreen()
   })
 
-  it('offers Retry over the map when the read failed', async () => {
-    showCaches([], undefined, 'failed')
-    await render(<FeralReportsScreen />)
+  it('passes the history retry action to the map only when the read failed', async () => {
+    const onRefresh = jest.fn()
+    showCaches([], undefined, 'failed', onRefresh)
+    const { rerender } = await render(<FeralReportsScreen />)
 
-    expect(screen.queryByText('No sightings yet')).not.toBeOnTheScreen()
-    const props = jest.mocked(SightingsMap).mock.lastCall?.[0]
-    expect(props?.onRetry).toBe(
-      jest.mocked(useFeralReports).mock.results.at(-1)?.value.onRefresh,
-    )
+    const failedProps = jest.mocked(SightingsMap).mock.lastCall?.[0]
+    expect(failedProps?.onRetry).toBe(onRefresh)
+
+    showCaches([], undefined, 'ready', onRefresh)
+    await rerender(<FeralReportsScreen />)
+    expect(jest.mocked(SightingsMap).mock.lastCall?.[0].onRetry).toBeUndefined()
   })
 
   it('shows the empty state and no legend before any report exists', async () => {

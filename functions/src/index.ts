@@ -41,6 +41,9 @@ import {
 } from './erasure/adapters'
 import { handleDeleteAccount } from './erasure/deleteAccount'
 import { handleDeleteUserData } from './erasure/deleteUserData'
+import { createDataExportPorts } from './export/adapters'
+import { handleExportUserData } from './export/exportUserData'
+import { createFirebaseExportLinkStore } from './export/exportLinkStore'
 import { createUnlinkPorts } from './auth/adapters'
 import { handleUnlinkSignInProvider } from './auth/unlinkSignInProvider'
 import { handleConsentRecords } from './consent/consentRecords'
@@ -361,6 +364,18 @@ export const deleteAccount = onCall(
         backupBucket: BACKUP_BUCKET.value(),
       }),
     ),
+)
+
+// Settings → Download My Data (ADR-0010): a one-hour link to one JSON copy
+// of the caller's account, consent records, Sighting metadata (photos
+// listed, not sent) and organization records. Read-only. Signing needs
+// Service Account Token Creator on the Functions service account.
+export const exportUserData = onCall((request) =>
+  handleExportUserData(
+    request,
+    createDataExportPorts({ bucket: BUCKET_NAME }),
+    createFirebaseExportLinkStore({ bucket: BUCKET_NAME }),
+  ),
 )
 
 // #537: delete the caller's Submissions, their backups and their PostHog

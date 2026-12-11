@@ -167,3 +167,47 @@ tags:
 - `AnalyticsConsentScreen.test.tsx` expects `dismissTo('/')`.
 
 Verified: `tsc`, ESLint, full Jest. Unverified on device: a cold start with an unanswered step.
+
+## 2026-11-30 — extension
+
+**Purpose:** owner request: Settings' Communications card manages Email Updates with buttons, and an account without an address enters one inline instead of in an auto-opened dialog.
+**Change:**
+
+- Address on the account: "Your email: …", "Email Updates: On/Off", then Unsubscribe (revokes the opt-in; the backend drops the address) or Subscribe. Replaces the switch.
+- No address: an inline Email field with Add email and, when not subscribed, Subscribe. Both send the verification link only for a valid address; Subscribe also records the opt-in. The add-email dialog is gone.
+- Validation (`emailAddressProblem` in `shared/utils/validation.ts`, `useChangeEmail`): quiet while first typing; a non-empty invalid value errors on blur; a press errors on any invalid value, empty included; once shown, the error updates per keystroke. Buttons stay enabled; the value is kept. `TextField` gained an `error` prop (danger edge, message below).
+- `EmailSubscriptionRuntime` (AppProviders): a Subscribe made before the address exists cannot sync, since the backend reads the token's address. When the account's address arrives, it syncs the opt-in again with a fresh token. Meanwhile it reloads the account on each return to the foreground.
+- Tests: `flow.communications.test.tsx` (replaces `SettingsScreen.email.test.tsx`) drives invalid entry, the fix clearing the error, Subscribe, the address arriving and the re-sync, Unsubscribe, an empty press, a rejected link request, and an account switch. `SettingsScreen.saveScope.test.tsx` presses Subscribe instead of the switch.
+
+Verified: `tsc`, ESLint, full Jest. Unverified on device: layout at 2.0× text, keyboard over the field, the foreground reload after following a link.
+
+## 2026-11-30 — fix (UI review of the extension above)
+
+**Purpose:** an adversarial review found clutter and inconsistencies in the new Communications card.
+**Change:**
+
+- After a link is sent, the card shows "Verification sent to {email}" and "Use a Different Email", not an empty field.
+- The field has one action: Subscribe while Email Updates are offered, else Add Email. Only that action's button shows progress.
+- With an address: the address in body text, then an "Email Updates" row with a trailing compact Subscribe or Unsubscribe. The "Your email:" prefix and the On/Off line are gone.
+- Every Communications button uses the secondary style, like the rest of Settings. "Add Email" is title case. "Enter a valid email address." ends with a period.
+- `flow.communications.test.tsx` covers the sent state, retyping, and the flag-off Add Email path.
+
+Verified: `tsc`, ESLint, Settings Jest suites. Unverified: any rendered view; no device or emulator was reachable.
+
+## 2026-11-30 — fix (page-wide findings from the same review)
+
+**Purpose:** the review also found three older layout issues on Settings.
+**Change:**
+
+- Haptic Feedback joins the theme in one card, now titled "Look and Feel", with a divider between them. It no longer sits alone in an untitled card.
+- The Organizations link sits in its own "Organizations" card as "Manage Memberships", instead of floating between cards.
+- Unsubscribe uses the ghost style at Subscribe's size: rare, so less weight.
+
+Verified: `tsc`, ESLint, full Jest (one unrelated `posthogClient.test.ts` flake passed on rerun). Unverified: any rendered view.
+
+## 2026-11-30 — fix
+
+**Purpose:** a Subscribe made without an address never reached the mailing list if the app restarted before the user verified. The runtime only caught the address arriving while it ran. A failed sync was also never retried.
+**Change:** the consent store persists `emailSyncOwed`, set by each email choice and cleared by `settleEmailSync` once a sync of the current choice lands. `EmailSubscriptionRuntime` retries an owed sync with a fresh token whenever the account has an address and the device is online: at start, when the address arrives, and on each return to the foreground. Test: `flow.communications.test.tsx` "still subscribes when the app restarts…", which fails on the previous runtime.
+
+Verified: `tsc`, ESLint, full Jest (849).

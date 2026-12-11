@@ -1,6 +1,6 @@
 /** Bundled UI copy; changes take effect with the next application bundle. */
 export const settingsCopy = {
-  appearance: 'Appearance',
+  appearance: 'Look and Feel',
   theme: 'Theme',
   themeSystem: 'System',
   themeLight: 'Light',
@@ -9,7 +9,10 @@ export const settingsCopy = {
 
   communications: 'Communications',
   emailUpdates: 'Email Updates',
-  yourEmailTemplate: 'Your email: {email}',
+  subscribe: 'Subscribe',
+  unsubscribe: 'Unsubscribe',
+  verificationSentTemplate: 'Verification sent to {email}',
+  useDifferentEmail: 'Use a Different Email',
   photos: 'Photos',
   capturePriority: 'Capture Priority',
   capturePrioritySpeed: 'Speed',
@@ -17,10 +20,14 @@ export const settingsCopy = {
   capturePriorityQuality: 'Quality',
   developer: 'Developer Mode',
   versionTemplate: 'Version {version}',
+  policies: 'Policies',
   dataPolicy: 'Data Policy',
+  privacyPolicy: 'Privacy Policy',
+  analytics: 'Analytics',
+  usageAnalytics: 'Usage Analytics',
 
   account: 'Account',
-  deleteAccount: 'Delete Account',
+  deleteAccount: 'Delete My Account',
 
   signIn: 'Sign-In',
   signedInWithEmail: 'Signed in with email',
@@ -31,7 +38,14 @@ export const settingsCopy = {
   finishSwitch: 'Finish Switch',
 
   yourData: 'Your Data',
+  downloadMyData: 'Download My Data',
   deleteMyData: 'Delete My Data',
+} as const
+
+/** Download My Data: a short-lived link to a JSON copy (ADR-0010). */
+export const userDataExportCopy = {
+  failedTitle: 'Could not download data',
+  failedMessage: 'Nothing was downloaded. Try again when you are online.',
 } as const
 
 /** The Delete My Data guard (#537). */
@@ -65,7 +79,7 @@ export const accountDeletionCopy = {
   pastUseBody:
     'Deletion stops further use of the data it erases. It does not recall data already exported, analyzed or used to train models.',
   alsoDeleteSightings: 'Also delete my Sightings',
-  confirm: 'Delete Account',
+  confirm: 'Delete My Account',
   sightingsTitle: 'Delete your Sightings too?',
   sightingsBody:
     'Your Sightings and their photos will be deleted from the research database. Photos saved on this device stay.',

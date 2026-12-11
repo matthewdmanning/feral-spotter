@@ -1,0 +1,32 @@
+---
+status: accepted
+---
+
+# Data export by short-lived link
+
+Download My Data stores the copy in Cloud Storage and gives the app a signed link, valid one hour. Firestore records each link.
+
+Decided 2026-12-01 by the project owner (#545).
+
+## Why
+
+- The copy in the callable's response needed a folder picker and file-system code on the device, which differ between Android and iOS.
+- A link opens in the browser, which downloads the file. The app needs no file permissions.
+- Firebase covers each step: Admin SDK signed URLs, Storage lifecycle rules, Firestore TTL. No other service is needed.
+- Firestore is already server-only (ADR-0008, ADR-0009). It finds a caller's live link without listing Storage.
+
+## Decision
+
+- `exportUserData` builds the copy as before, stores it at `exports/{uid}/{exportId}.json` and answers `{ url, expiresAt }`. The uid comes from the verified ID token.
+- `dataExports/{uid}/exportLinks/{exportId}` holds `{ path, url, createdAt, expireAt }`. A live link is returned again instead of building a new copy.
+- The link is a V4 signed GET URL, valid one hour, with an attachment file name. Cloud Functions sign through IAM `signBlob`, so the Functions service account needs Service Account Token Creator on itself. A signed URL must stay under 12 hours: `signBlob` keys rotate.
+- `storage.rules` and `firestore.rules` deny clients.
+- Expiry: a TTL policy on `exportLinks.expireAt`; a Storage lifecycle rule deletes `exports/` objects one day after upload. TTL can lag about a day, so the server checks `expireAt` itself.
+- Erasure: `deleteAccount` and `deleteUserData` delete the caller's export files and records at once.
+- One port, `ExportLinkStore`, holds Storage, Firestore and signing. On the emulators, where signing fails, it returns a download-token URL; production never sets a token, since a token URL does not expire.
+
+## Consequences
+
+- Deploy the TTL policy (`firestore.indexes.json`) and apply `storage.lifecycle.json` with `gcloud storage buckets update --lifecycle-file`, or expired copies stay. That command replaces the bucket's whole lifecycle config: merge any rules already set.
+- Grant the signing role before deploying the function, or every request fails.
+- A leaked link gives the copy to whoever holds it, for up to an hour.

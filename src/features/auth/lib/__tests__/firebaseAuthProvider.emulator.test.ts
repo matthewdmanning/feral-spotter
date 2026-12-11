@@ -62,7 +62,7 @@ describe('createFirebaseAuthProvider emulator wiring', () => {
     const { createFirebaseAuthProvider } = loadAuthProvider()
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- see file-header comment
     const { connectAuthEmulator } = require('@react-native-firebase/auth')
-    spyOnFetch()
+    const fetchSpy = spyOnFetch()
 
     createFirebaseAuthProvider()
 
@@ -70,6 +70,7 @@ describe('createFirebaseAuthProvider emulator wiring', () => {
       expect.anything(),
       'http://localhost:9099',
     )
+    expect(fetchSpy).toHaveBeenCalledWith('http://localhost:9099')
   })
 
   it('does not connect to the emulator when the flag is unset', () => {
@@ -82,18 +83,6 @@ describe('createFirebaseAuthProvider emulator wiring', () => {
 
     expect(connectAuthEmulator).not.toHaveBeenCalled()
     expect(fetchSpy).not.toHaveBeenCalled()
-  })
-
-  it('pings the emulator to confirm it is actually reachable', () => {
-    process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATOR = 'true'
-    process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST = 'test-host'
-
-    const { createFirebaseAuthProvider } = loadAuthProvider()
-    const fetchSpy = spyOnFetch()
-
-    createFirebaseAuthProvider()
-
-    expect(fetchSpy).toHaveBeenCalledWith('http://test-host:9099')
   })
 
   it('logs a loud, clear error when the emulator is unreachable', async () => {

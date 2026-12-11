@@ -1,0 +1,211 @@
+# Settings split into Account, Privacy and Data, Preferences
+
+**Scope:** refactor (UI structure)
+**Issues/spec:** user request, 2026-11-30. Handoff `docs/scratchpad/2026-11-30-settings-email-management.md` was named but absent from the repo.
+**Date:** 2026-11-30
+**Branch/PR:** `reorg-settings`
+
+## Scope
+
+**In scope:**
+
+- [x] Settings tab becomes a hub with three page rows.
+- [x] Three pushed pages: Account, Privacy and Data, Preferences.
+- [x] Every existing card moved unchanged in behavior.
+
+**Out of scope / not addressed:**
+
+- New settings, new copy beyond the three page titles.
+- `governs:` paths in `docs/agents/ui-ux/current-state/` and `decision-records/`: edits need user confirmation.
+
+## Intent
+
+**Purpose:** one long Settings scroll mixed everyday preferences with rare account and destructive actions. Grouping by task shortens each page and isolates the danger actions.
+
+## Design decisions and reasoning
+
+### Hub plus pushed pages
+
+- **Decision:** Settings tab keeps its in-screen title. One glass card holds three link rows (icon, label, caret). A brand/version card follows. Each row pushes a root-Stack route with the shared stack header.
+- **Reason:** platform convention for grouped settings; matches the Organizations pages' push pattern. One card of rows, not a card per row.
+- **Affected journey/state:** Settings tab → page → Back.
+
+### Card placement
+
+| Page             | Cards, in order                                                         |
+| ---------------- | ----------------------------------------------------------------------- |
+| Account          | Sign-In, Communications, Organizations (flag), Account (Delete Account) |
+| Privacy and Data | Data Policy, Sharing + Organization permissions (flag), Your Data       |
+| Preferences      | Look and Feel, Photos                                                   |
+
+- **Reason:** Communications manages the account address, so it sits with sign-in. Sharing controls what data leaves the device, so it sits with privacy. Each destructive card stays last on its page.
+- **Related decision:** [[agents/ui-ux/decision-records/account-deletion]], [[agents/ui-ux/decision-records/user-data-deletion]]. "Last card in Settings" now means last on its page; "Your Data above Account" no longer applies, since they are on different pages.
+
+### Data Policy link
+
+- **Decision:** card titled "Data Policy"; link label reuses `navigationCopy.agreement` ("Data Usage Agreement"), the title of the screen it opens.
+- **Reason:** no duplicated heading/link text, no new copy.
+
+### Shared frame
+
+- **Decision:** `SettingsPage` owns backdrop, keyboard avoidance, scroll and the card column. Variant `inTab` sets top padding: status-bar inset on the hub, `spacing.lg` under a stack header.
+- **Reason:** one layout owner for four screens; styles stay in `index.styles.ts`.
+
+## What shipped
+
+- `src/features/settings/screens/settings/index.tsx`: hub.
+- `AccountScreen.tsx`, `PrivacyScreen.tsx`, `PreferencesScreen.tsx`, `SettingsPage.tsx` in the same folder. Dialog files unchanged.
+- Routes `src/app/settings/{account,privacy,preferences}.tsx`; titles registered in `src/app/_layout.tsx`.
+- `navigationCopy.settingsAccount|settingsPrivacy|settingsPreferences` in `src/shared/config/text.ts`.
+- Card titles now carry `accessibilityRole="header"`.
+
+## Tests
+
+**Model or flow covered:** Settings tab → page row → route.
+
+| Test file                                                                     | What it verifies                                                |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `__tests__/flow.settingsHub.test.tsx`                                         | Each hub row pushes a route whose file exists under `src/app/`. |
+| `__tests__/settingsPages.saveScope.test.tsx`                                  | Renamed; Organizations gate on Account, toggles on Preferences. |
+| `__tests__/flow.{accountDeletion,communications,providerSwitch,signInMethod}` | Now render `AccountScreen`.                                     |
+| `__tests__/flow.userDataDeletion.test.tsx`                                    | Now renders `PrivacyScreen`.                                    |
+
+**Not tested:** stack header titles (route options; no failure likely beyond a visual check).
+
+## Verification status
+
+**Run and passing:**
+
+- [x] Type checking: `npm run typecheck`
+- [x] Unit/model tests: `npx jest` (165 suites, 852 tests)
+- [x] Lint: `npx eslint src/features/settings src/app src/shared/config/text.ts`
+- [x] Formatting: `npx prettier --check` on changed files
+
+**Unverified:**
+
+- No device or emulator pass. Glass, header spacing, 2.0× text and both themes not observed.
+
+## Follow-ups and known limitations
+
+- [ ] Update `governs:` paths and placement lines in the current-state and decision-record files once confirmed.
+- On the Account page, the danger card's "Account" heading repeats the page title.
+
+## Implementation updates
+
+### 2026-11-30 — extension
+
+**Purpose:** user asked for an analytics opt-in/out, a hidden panel for the future privacy and data policies, and a way to download one's data.
+**Change:**
+
+- Privacy and Data → Analytics card: Usage Analytics `ToggleRow` → `setAnalyticsAccepted` (queues the consent record; the analytics gate closes at once).
+- Policies card (was Data Policy): Data Usage Agreement link + Privacy Policy and Data Policy links, hidden until `FEATURE_FLAGS.publishedPolicies` is on and `EXPO_PUBLIC_PRIVACY_POLICY_URL` / `EXPO_PUBLIC_DATA_POLICY_URL` are set. Opens in the browser.
+- Your Data card: Download My Data (secondary) above Delete My Data (danger). Shown when either URL is set.
+- Server: `functions/src/export/` — `exportUserData` callable. Copy = Auth profile, consent snapshot + history, each Sighting's `metadata.json` + photo listing (name, type, size; no bytes), organization memberships, sharing permissions, comments, reactions. Any read failing fails the export.
+- Client: `features/settings/lib/userDataExport.ts` (callable call), `hooks/useUserDataExport.ts` (folder picker → fetch → `feralspotter-data-YYYY-MM-DD.json`, `-2`, … never overwrites). Uses `expo-file-system`'s `Directory.pickDirectoryAsync`: no new native dependency.
+- Env `EXPO_PUBLIC_EXPORT_USER_DATA_URL`, policy URLs: `release.yml`, `builds.md`, `backend.md`.
+- `scripts/format-staged.mjs`: `git add -f` re-adds staged files, so a force-added handoff under the ignored `docs/scratchpad/` can commit.
+
+**Tests:**
+
+| Test file                                                                       | What it verifies                                                                            |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `functions/src/export/__tests__/exportUserData.test.ts`                         | Token uid only; no token refused; any failed read fails the export.                         |
+| `functions/src/export/emulator-tests/exportUserData.emulator.test.ts`           | Real adapters: trailing-slash prefix, metadata parsed, photo bytes absent, consent history. |
+| `src/features/settings/screens/settings/__tests__/flow.userDataExport.test.tsx` | Saves server copy; second download keeps the first; failure and picker cancel save nothing. |
+| `settingsPages.saveScope.test.tsx`                                              | Usage Analytics off applies at once and queues the `analytics` record.                      |
+
+**Verification:** `npm run typecheck`; `npx jest` (166 suites, 856 tests); `functions` jest (18 suites, 184 tests); emulator lane `src/export` + `src/erasure` passed; eslint 0 errors (warnings pre-existing). Unverified: device pass, the native folder picker on Android and iOS, a deployed `exportUserData`.
+
+**Follow-ups:**
+
+- [ ] Deploy `exportUserData`; set `EXPO_PUBLIC_EXPORT_USER_DATA_URL` in GitHub `production`.
+- [ ] Analytics events held by PostHog are not in the copy.
+- [ ] Response size: 250 Sightings × small metadata fits a callable response; revisit if metadata grows.
+- [ ] Write the policies; set their URLs; turn on `publishedPolicies`.
+
+### 2026-11-30 — fix
+
+**Purpose:** user asked to rename the account deletion button.
+**Change:** "Delete Account" → "Delete My Account" in Settings and in the guard's confirm action (`settingsCopy.deleteAccount`, `accountDeletionCopy.confirm`). Matches "Delete My Data". `flow.accountDeletion.test.tsx` updated.
+
+## 2026-11-30 — fix (single-row segmented control)
+
+**Purpose:** Capture Priority must remain usable at the 2× text scaling cap.
+**Change:** `singleRow` `SegmentedControl` supports horizontal scrolling when enlarged labels exceed the row width and brings the saved choice into view after layout.
+
+**Tests:** `SegmentedControl.reflow.test.tsx` verifies large-font layout and saved-choice scrolling.
+
+## 2026-12-01 — refactor (settings test controls)
+
+**Purpose:** audit of how Settings tests drive user actions. Several stubbed app modules instead of using the libraries' test resources, so they could not catch client bugs.
+**Change:**
+
+- Hub: `renderRouter` (`expo-router/testing-library`) with the app's own route modules replaces the mocked `router.push` plus a file-exists check. Each row lands on its page; Privacy and Data opens the Data Usage Agreement.
+- Delete My Data: MSW answers `deleteUserData` (was a mocked `deleteUserDataOnServer`); the real PostHog SDK replaces the mocked `posthogClient`. Assertions read SDK state: opted out at request time, new distinct id after success.
+- Provider switch: MSW answers `unlinkProvider` (was a mocked `unlinkProviderOnServer`). Refusal mapping is now under test; the `no-fallback` case asserts its own message.
+- Communications: the blanket `console.error` silencer now fails on any error source other than the two handled failures.
+- New: Usage Analytics both ways; Theme; Haptic Feedback; policy links hidden until published and each opening its own URL (`policyLinks.test.tsx`).
+- Dropped per-file `jest.restoreAllMocks` (config sets `restoreMocks`).
+
+**Finding (not changed):** after a successful or lost unlink, `useProviderSwitch` refreshes the account again after `unlinkProviderOnServer` already did.
+
+**Verification:** `npm run typecheck`; eslint; `npx jest` (169 suites, 833 tests). Mutation checks failed the new tests as expected: a hub path typo, no PostHog stop before the request, a dropped `no-fallback` refusal, swapped policy URLs.
+
+## 2026-12-01 — fix (audit follow-ups)
+
+**Purpose:** correct the three problems the settings test audit surfaced.
+**Change:**
+
+- `unlinkProviderOnServer` owns the account re-read. A failed re-read is reported and no longer turns a confirmed unlink into a failure, or a lost answer into another error. `useProviderSwitch` dropped its second re-read after success and after `UNLINK_UNCONFIRMED`.
+- Removed the account deletion test for a sign-out during the token refresh: that overlap needs millisecond timing, not a real user. Removed its Delete My Data twin in `userDataDeletion.test.ts` for the same reason.
+- `flow.settingsHub.test.tsx`: Account's Manage Memberships opens `/organizations` through the real route, answered by `fakeOrganizationsService`.
+
+**Tests:** `unlinkProvider.test.ts` adds two cases that failed before the fix (re-read fails after success; re-read fails after a lost answer). `flow.providerSwitch.test.tsx` asserts one re-read per switch again.
+
+**Verification:** `npm run typecheck`; eslint; `npx jest` (169 suites, 835 tests).
+
+## 2026-12-01 — fix (Back from the Settings hub)
+
+**Purpose:** owner rule: Back from the hub returns to the previous screen, unless that screen was a Settings page.
+**Change:** `(home-tabs)/_layout.tsx` sets `backBehavior="history"` on `NativeTabs` (default `initialRoute` sent Android Back to Home). Settings pages sit on the root stack, outside tab history, so they are skipped. Side effect: Back on any tab returns to the previously visited tab.
+
+**Tests:** `flow.settingsBack.test.tsx` (real tab layout, Android Back): Sightings → hub → Account → Back → Back lands on Sightings; location picker gear → hub → Back lands on the picker. Both failed before the fix.
+
+**Verification:** `npm run typecheck`; eslint; `npx jest` (170 suites, 836 tests). Unverified: device pass; iOS, where the hub has no Back control.
+
+## 2026-12-01 — refactor (remove the Settings gear)
+
+**Purpose:** owner decision: the gear on the location picker header added complexity and visual noise without a real need.
+**Change:** `src/app/submission/_layout.tsx` drops its `headerRight` gear and the per-step overrides that hid it; `navigationCopy.openSettings` removed. "Configure shared fields in Settings" on Submission Details is now the only way into Settings from a Sighting in progress.
+
+**Tests:** `flow.settingsBack.test.tsx` now opens Settings from that link instead of the gear; Back still returns to the Sighting.
+
+**Verification:** `npm run typecheck`; eslint; `npx jest` (170 suites, 836 tests). Unverified: device pass.
+
+## 2026-12-01 — extension (Download My Data by link, #545)
+
+**Purpose:** serve the copy as a short-lived link instead of saving it through a folder picker ([ADR-0010](../adr/0010-data-export-links.md), [spec](../planning/grilling/2026-12-01-reorg-settings-export-link-spec.md)).
+**Change:**
+
+- Server: `ExportLinkStore` port (`functions/src/export/exportLinks.ts`) with the Firebase adapter (`exportLinkStore.ts`): copy at `exports/{uid}/{exportId}.json`, record at `dataExports/{uid}/exportLinks/{exportId}`, V4 signed URL for one hour. `exportUserData` answers `{ url, expiresAt }` and reuses a link with at least 10 minutes left. Emulator lane: download-token URL.
+- Erasure: `deleteAccount` and `deleteUserData` call `exports.deleteAll(uid)`.
+- Config: TTL on `exportLinks.expireAt` (`firestore.indexes.json`, with the asc/desc indexes the live-link query needs); `storage.lifecycle.json` deletes `exports/` after a day. `storage.rules` and `firestore.rules` already deny clients.
+- App: `src/workflows/user-data-export/` (`requestExportLink`, `useUserDataExport`) replaces the settings hook and lib; Privacy and Data opens the link with `Linking.openURL`. Folder picker and success dialog removed.
+
+**Tests:**
+
+| Test file                                                                             | What it verifies                                                                                             |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `functions/src/export/__tests__/exportUserData.test.ts`                               | Token uid only; live link reused; nearly spent link replaced; failed read stores nothing.                    |
+| `functions/src/export/emulator-tests/exportUserData.emulator.test.ts`                 | Copy served by its link; record found again; `deleteAll` spares a longer uid.                                |
+| `functions/src/erasure/emulator-tests/{eraseAccount,deleteUserData}.emulator.test.ts` | Erasure removes the caller's copies and records only.                                                        |
+| `__tests__/rules/storage.test.ts`                                                     | No client reads or writes `exports/`.                                                                        |
+| `flow.userDataExport.test.tsx`                                                        | Opens the server's link; failure, non-link answer, lost answer or browser failure opens nothing and says so. |
+
+**Verification:** `npm run typecheck`; eslint (0 errors); `npx jest` (170 suites, 838 tests); `functions` jest (18 suites, 188 tests); emulator lane `src/export` + `src/erasure`; `npm run test:rules`. Unverified: signing on deployed Functions, the TTL policy and lifecycle rule live, a device pass.
+
+**Follow-ups (human):**
+
+- [ ] Grant the Functions service account Service Account Token Creator on itself.
+- [ ] Deploy `firestore.indexes.json` and the functions; apply `storage.lifecycle.json` (merge with any existing rules).
+- [ ] Set `EXPO_PUBLIC_EXPORT_USER_DATA_URL` in GitHub `production`.

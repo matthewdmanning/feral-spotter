@@ -27,6 +27,11 @@ import { requireLoopback } from '../../test-utils/emulator'
 import { fakeEmailProvider } from '../../test-utils/fakeEmailProvider'
 import { createErasurePorts } from '../adapters'
 import { eraseAccount, type ErasurePorts } from '../eraseAccount'
+import {
+  createFirebaseExportLinkStore,
+  exportPrefix,
+  exportRecords,
+} from '../../export/exportLinkStore'
 
 const bucketName = 'demo-feral-erasure.appspot.com'
 const backupBucketName = 'demo-feral-erasure-backup.appspot.com'
@@ -36,6 +41,8 @@ const run = `${process.pid}-${Date.now()}`
 const prefixUid = `erase-${run}`
 const longerUid = `${prefixUid}x`
 let app: App
+
+const exportLinks = () => createFirebaseExportLinkStore({ bucket: bucketName })
 
 function emailOf(uid: string): string {
   return `${uid}@example.test`
@@ -52,6 +59,16 @@ async function seedAccount(uid: string): Promise<void> {
   for (const path of objectPaths(uid)) {
     await bucket.file(path).save('x', { resumable: false })
   }
+  // A stored Download My Data copy, with its link record (ADR-0010).
+  await exportLinks().create(uid, '{}', new Date())
+}
+
+async function storedExports(uid: string): Promise<number> {
+  const [files] = await getStorage()
+    .bucket(bucketName)
+    .getFiles({ prefix: exportPrefix(uid) })
+  const records = await exportRecords(uid).get()
+  return files.length + records.size
 }
 
 async function storedPaths(uid: string): Promise<string[]> {
@@ -137,6 +154,9 @@ it('deletes only the chosen account and honors the Sightings choice', async () =
 
   expect(await storedPaths(prefixUid)).toEqual([])
   // The other uid shares the first's characters; its Sightings survive.
+  // Stored copies hold the profile: they go, the other uid's stay.
+  expect(await storedExports(prefixUid)).toBe(0)
+  expect(await storedExports(longerUid)).toBe(2)
   expect(await storedPaths(longerUid)).toEqual(objectPaths(longerUid).sort())
   expect(await authUserExists(prefixUid)).toBe(false)
   expect(await authUserExists(longerUid)).toBe(true)
@@ -153,6 +173,8 @@ it('deletes only the chosen account and honors the Sightings choice', async () =
 
   // Unchecked box: the account goes, its Sightings stay in the bucket.
   expect(await storedPaths(longerUid)).toEqual(objectPaths(longerUid).sort())
+  // Its stored copies go anyway: they hold the account profile.
+  expect(await storedExports(longerUid)).toBe(0)
   expect(await authUserExists(longerUid)).toBe(false)
   // Email and analytics go for either choice.
   expect(second.removed).toEqual([emailOf(longerUid)])

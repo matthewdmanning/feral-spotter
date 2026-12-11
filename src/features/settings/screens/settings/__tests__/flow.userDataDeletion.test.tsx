@@ -5,12 +5,18 @@ import {
   userEvent,
   waitFor,
 } from '@testing-library/react-native'
-import SettingsScreen from '@/src/features/settings/screens/settings'
+import { http, HttpResponse } from 'msw'
+import type { PostHog } from 'posthog-react-native'
+import PrivacyScreen from '@/src/features/settings/screens/settings/PrivacyScreen'
 import { authProvider } from '@/src/features/auth/lib'
 import * as accountConsent from '@/src/features/auth/lib/accountConsent'
 import * as draft from '@/src/features/draft-submission/lib/draft'
-import { currentAnalyticsId } from '@/src/shared/analytics/analyticsId'
-import * as posthogClient from '@/src/shared/analytics/posthogClient'
+import * as analytics from '@/src/shared/analytics/analytics'
+import {
+  POSTHOG_OPTIONS,
+  openPostHogClient,
+  resetPostHogClient,
+} from '@/src/shared/analytics/posthogClient'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import {
@@ -18,13 +24,8 @@ import {
   getAllSubmissionCaches,
   updateSubmissionCache,
 } from '@/src/shared/lib/submissionCache'
+import { server } from '@/src/test-utils/mswServer'
 import { queryWrapper } from '@/src/test-utils/queryClient'
-import {
-  AmbiguousDeletionError,
-  DeletionRefusedError,
-  RecentSignInRequiredError,
-  deleteUserDataOnServer,
-} from '@/src/workflows/user-data-deletion/lib/userDataDeletion'
 
 /**
  * Flow: Delete My Data from Settings (#537)
@@ -53,7 +54,11 @@ import {
  * Events: tap Delete My Data, Cancel, confirm, type the password,
  * provider sheet failure, server success, refusal, lost answer, stale
  * sign-in.
+ * The server is answered by MSW; analytics runs on the real PostHog SDK.
  */
+
+const URL = 'https://functions.example.com/deleteUserData'
+const POSTHOG_HOST = 'https://posthog.example.com'
 
 let mockUrl: string | undefined
 jest.mock('@/src/shared/config/constants', () => {
@@ -64,24 +69,58 @@ jest.mock('@/src/shared/config/constants', () => {
   })
 })
 
-jest.mock('@/src/workflows/user-data-deletion/lib/userDataDeletion', () => ({
-  deleteUserDataOnServer: jest.fn(),
-  RecentSignInRequiredError: class extends Error {},
-  DeletionRefusedError: class extends Error {},
-  AmbiguousDeletionError: class extends Error {},
-}))
-
-jest.mock('@/src/shared/analytics/posthogClient', () => ({
-  closePostHogClient: jest.fn(),
-  forgetPostHogDevice: jest.fn(),
-  resumePostHogClient: jest.fn(),
-}))
-
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn(), replace: jest.fn() },
 }))
 
-const deleteOnServer = jest.mocked(deleteUserDataOnServer)
+let requests: unknown[]
+
+/** Answers the deleteUserData callable; records each request body. */
+function answerDeletion(reply: () => Response | Promise<Response>) {
+  server.use(
+    http.post(URL, async ({ request }) => {
+      requests.push(await request.json())
+      return reply()
+    }),
+  )
+}
+
+const deleted = () =>
+  HttpResponse.json({ result: { deleted: true, analyticsEpoch: 1 } })
+const refused = () =>
+  HttpResponse.json(
+    { error: { message: 'PERMISSION_DENIED' } },
+    { status: 403 },
+  )
+const recentSignInRequired = () =>
+  HttpResponse.json(
+    { error: { message: 'requires-recent-login' } },
+    { status: 401 },
+  )
+const lostAnswer = () => HttpResponse.error()
+
+/**
+ * The app's PostHog client on the real SDK, identified as the account, with
+ * analytics allowed (Jest builds are not release candidates).
+ */
+async function openAnalytics(uid: string): Promise<PostHog> {
+  server.use(http.all(`${POSTHOG_HOST}/*`, () => HttpResponse.json({})))
+  jest.spyOn(analytics, 'analyticsAllowed').mockReturnValue(true)
+  useConsentStore.getState().bindChoicesTo(uid)
+  const posthog = openPostHogClient('public-project-token', POSTHOG_HOST, {
+    ...POSTHOG_OPTIONS,
+    persistence: 'memory',
+    disableRemoteFeatureFlags: true,
+    preloadFeatureFlags: false,
+    captureAppLifecycleEvents: false,
+    errorTracking: { autocapture: {} },
+    flushAt: 1000,
+    flushInterval: 0,
+  })
+  await posthog.ready()
+  posthog.identify(uid)
+  return posthog
+}
 
 async function seedRows() {
   const uid = authProvider.getCurrentUser()!.uid
@@ -108,7 +147,7 @@ async function seedRows() {
 const rowIds = async () => (await getAllSubmissionCaches()).map((r) => r.id)
 
 async function openWarning() {
-  await render(<SettingsScreen />, { wrapper: queryWrapper().wrapper })
+  await render(<PrivacyScreen />, { wrapper: queryWrapper().wrapper })
   await userEvent.press(screen.getByRole('button', { name: 'Delete My Data' }))
 }
 
@@ -127,26 +166,26 @@ const dialog = () => useUIStore.getState().dialog
 
 beforeEach(async () => {
   mockUrl = 'https://functions.example.com/deleteUserData'
-  deleteOnServer.mockReset().mockResolvedValue(1)
-  await AsyncStorage.clear()
+  requests = []
+  answerDeletion(deleted)
   await authProvider.signInWithEmail('me@example.com', 'secret')
   await seedRows()
 })
 
 afterEach(() => {
-  jest.restoreAllMocks()
+  resetPostHogClient()
   return authProvider.signOut()
 })
 
 it('hides the card without the URL', async () => {
   mockUrl = undefined
-  await render(<SettingsScreen />, { wrapper: queryWrapper().wrapper })
+  await render(<PrivacyScreen />, { wrapper: queryWrapper().wrapper })
   expect(screen.queryByText('Your Data')).toBeNull()
 })
 
 it('hides the card when nobody is signed in', async () => {
   await authProvider.signOut()
-  await render(<SettingsScreen />, { wrapper: queryWrapper().wrapper })
+  await render(<PrivacyScreen />, { wrapper: queryWrapper().wrapper })
   expect(screen.queryByText('Your Data')).toBeNull()
 })
 
@@ -161,7 +200,7 @@ it('Cancel on either step deletes nothing', async () => {
   await userEvent.press(screen.getByRole('button', { name: 'Cancel' }))
 
   expect(screen.queryByLabelText('Password')).toBeNull()
-  expect(deleteOnServer).not.toHaveBeenCalled()
+  expect(requests).toEqual([])
   expect(await rowIds()).toEqual(
     expect.arrayContaining(['sent', 'other', 'draft']),
   )
@@ -172,9 +211,8 @@ it('a password account deletes its data from the device, keeps other accounts an
   await confirmWithPassword()
 
   await waitFor(() => expect(dialog()?.title).toBe('Data deleted'))
-  expect(deleteOnServer).toHaveBeenCalledWith(
-    authProvider.getCurrentUser()!.uid,
-  )
+  // The request names no account: the server reads it from the token.
+  expect(requests).toEqual([{ data: {} }])
   expect(await rowIds()).toEqual(['other'])
   expect(await AsyncStorage.getItem('submission_cache_current')).toBeNull()
   expect(authProvider.getCurrentUser()).not.toBeNull()
@@ -183,54 +221,48 @@ it('a password account deletes its data from the device, keeps other accounts an
 
 it('analytics stops before the request and starts fresh, under a new analytics id, after success', async () => {
   const uid = authProvider.getCurrentUser()!.uid
-  useConsentStore.getState().bindChoicesTo(uid)
-  // What identification would read when analytics resumes.
-  const idWhenResumed: string[] = []
-  jest
-    .mocked(posthogClient.resumePostHogClient)
-    .mockImplementation((resumed) => {
-      idWhenResumed.push(currentAnalyticsId(resumed))
-    })
-  expect(currentAnalyticsId(uid)).toBe(uid)
+  const posthog = await openAnalytics(uid)
+  expect(posthog.getDistinctId()).toBe(uid)
+  const optedOutAtRequest: boolean[] = []
+  answerDeletion(() => {
+    optedOutAtRequest.push(posthog.optedOut)
+    return deleted()
+  })
 
   await openWarning()
   await confirmWithPassword()
 
   await waitFor(() => expect(dialog()?.title).toBe('Data deleted'))
-  expect(
-    jest.mocked(posthogClient.closePostHogClient).mock.invocationCallOrder[0],
-  ).toBeLessThan(deleteOnServer.mock.invocationCallOrder[0])
-  expect(posthogClient.forgetPostHogDevice).toHaveBeenCalledTimes(1)
-  expect(posthogClient.resumePostHogClient).toHaveBeenCalledTimes(1)
-  expect(posthogClient.resumePostHogClient).toHaveBeenCalledWith(uid)
+  expect(optedOutAtRequest).toEqual([true])
   expect(useConsentStore.getState().analyticsEpoch).toBe(1)
-  expect(idWhenResumed).toEqual([`${uid}~1`])
+  await waitFor(() => expect(posthog.getDistinctId()).toBe(`${uid}~1`))
+  expect(posthog.optedOut).toBe(false)
 })
 
 it('a refused deletion keeps analytics shut until the server is read again', async () => {
   // Finding: the server can have advanced the epoch and erased the old
   // person before refusing, so reopening under the old id reused it.
   const uid = authProvider.getCurrentUser()!.uid
-  useConsentStore.getState().bindChoicesTo(uid)
+  const posthog = await openAnalytics(uid)
   useConsentStore.getState().restoreChoices(uid, {})
   useConsentStore.getState().noteAnalyticsEpoch(uid, 1)
   const refresh = jest
     .spyOn(accountConsent, 'refreshConsentChoices')
     .mockResolvedValue()
-  deleteOnServer.mockRejectedValue(new DeletionRefusedError('no'))
+  answerDeletion(refused)
   await openWarning()
   await confirmWithPassword()
 
   await waitFor(() => expect(dialog()?.title).toBe('Could not delete data'))
-  expect(posthogClient.closePostHogClient).toHaveBeenCalled()
-  expect(posthogClient.resumePostHogClient).not.toHaveBeenCalled()
-  expect(posthogClient.forgetPostHogDevice).not.toHaveBeenCalled()
+  expect(posthog.optedOut).toBe(true)
+  expect(posthog.getDistinctId()).toBe(uid)
   expect(useConsentStore.getState().verifiedUid).toBeNull()
   expect(refresh).toHaveBeenCalledWith(uid)
 })
 
 it('a wrong password resumes analytics: no request was sent', async () => {
   const uid = authProvider.getCurrentUser()!.uid
+  const posthog = await openAnalytics(uid)
   jest
     .spyOn(authProvider, 'reauthenticate')
     .mockRejectedValueOnce(
@@ -242,8 +274,9 @@ it('a wrong password resumes analytics: no request was sent', async () => {
   await waitFor(() =>
     expect(dialog()?.message).toBe('That password is not correct.'),
   )
-  expect(deleteOnServer).not.toHaveBeenCalled()
-  expect(posthogClient.resumePostHogClient).toHaveBeenCalledWith(uid)
+  expect(requests).toEqual([])
+  expect(posthog.optedOut).toBe(false)
+  expect(posthog.getDistinctId()).toBe(uid)
 })
 
 it('offers a forgotten password a reset email', async () => {
@@ -259,25 +292,24 @@ it('offers a forgotten password a reset email', async () => {
   )
 
   await waitFor(() => expect(reset).toHaveBeenCalledTimes(1))
-  expect(deleteOnServer).not.toHaveBeenCalled()
+  expect(requests).toEqual([])
 })
 
 it('a lost answer keeps analytics shut until the server is read again', async () => {
   // The server may have moved the account to a new analytics id: nothing
   // may send under the old, possibly erased one.
   const uid = authProvider.getCurrentUser()!.uid
-  useConsentStore.getState().bindChoicesTo(uid)
+  const posthog = await openAnalytics(uid)
   useConsentStore.getState().restoreChoices(uid, {})
   const refresh = jest
     .spyOn(accountConsent, 'refreshConsentChoices')
     .mockResolvedValue()
-  deleteOnServer.mockRejectedValue(new AmbiguousDeletionError('lost'))
+  answerDeletion(lostAnswer)
   await openWarning()
   await confirmWithPassword()
 
   await waitFor(() => expect(dialog()?.title).toBe('Could not delete data'))
-  expect(posthogClient.closePostHogClient).toHaveBeenCalled()
-  expect(posthogClient.resumePostHogClient).not.toHaveBeenCalled()
+  expect(posthog.optedOut).toBe(true)
   expect(useConsentStore.getState().verifiedUid).toBeNull()
   expect(refresh).toHaveBeenCalledWith(uid)
 })
@@ -318,7 +350,7 @@ it('a provider failure never opens the password step and deletes nothing', async
 
   await waitFor(() => expect(dialog()?.title).toBe('Could not delete data'))
   expect(screen.queryByLabelText('Password')).toBeNull()
-  expect(deleteOnServer).not.toHaveBeenCalled()
+  expect(requests).toEqual([])
   expect(await rowIds()).toEqual(
     expect.arrayContaining(['sent', 'other', 'draft']),
   )
@@ -326,8 +358,9 @@ it('a provider failure never opens the password step and deletes nothing', async
 
 it('while deleting, the dialog cannot be dismissed', async () => {
   let finish!: () => void
-  deleteOnServer.mockReturnValue(
-    new Promise<number>((r) => (finish = () => r(1))),
+  answerDeletion(
+    () =>
+      new Promise<Response>((resolve) => (finish = () => resolve(deleted()))),
   )
   await openWarning()
   await confirmWithPassword()
@@ -335,7 +368,7 @@ it('while deleting, the dialog cannot be dismissed', async () => {
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled(),
   )
-  expect(deleteOnServer).toHaveBeenCalledTimes(1)
+  await waitFor(() => expect(requests).toHaveLength(1))
   expect(await rowIds()).toEqual(expect.arrayContaining(['sent']))
 
   finish()
@@ -343,23 +376,19 @@ it('while deleting, the dialog cannot be dismissed', async () => {
 })
 
 it.each([
-  [
-    'refused',
-    () => new DeletionRefusedError('no'),
-    'Something went wrong. Please try again.',
-  ],
+  ['refused', refused, 'Something went wrong. Please try again.'],
   [
     'recent sign-in required',
-    () => new RecentSignInRequiredError(),
+    recentSignInRequired,
     'Sign in again, then delete your data.',
   ],
   [
     'lost answer',
-    () => new AmbiguousDeletionError('lost'),
+    lostAnswer,
     'We could not confirm the deletion. Try Delete My Data again.',
   ],
-])('%s: keeps the list and says so', async (_, makeError, message) => {
-  deleteOnServer.mockRejectedValue(makeError())
+])('%s: keeps the list and says so', async (_, reply, message) => {
+  answerDeletion(reply)
   await openWarning()
   await confirmWithPassword()
 
@@ -380,5 +409,5 @@ it('is blocked while a send is running', async () => {
   expect(dialog()?.message).toBe(
     'A Sighting is being sent. Try again after it has finished.',
   )
-  expect(deleteOnServer).not.toHaveBeenCalled()
+  expect(requests).toEqual([])
 })

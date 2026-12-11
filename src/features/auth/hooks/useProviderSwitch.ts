@@ -183,10 +183,8 @@ export function useProviderSwitch() {
     } else if (code === 'UNLINK_REFUSED') {
       message = formatCopy(authCopy.switchRefusedMessage, { provider: name })
     } else if (code === 'UNLINK_UNCONFIRMED') {
+      // unlinkProviderOnServer has already re-read the account.
       message = authCopy.switchUnconfirmedMessage
-      authProvider
-        .refreshUser()
-        .catch((e) => reportError('[settings] refresh failed:', e))
     }
     if (opts.added) {
       message = `${message} ${authCopy.switchAddedKeptMessage}`
@@ -195,7 +193,10 @@ export function useProviderSwitch() {
     showError(title, message)
   }
 
-  /** Step 6: the server unlinks. A stale sign-in is renewed once, then retried. */
+  /**
+   * Step 6: the server unlinks. A stale sign-in is renewed once, then retried.
+   * unlinkProviderOnServer re-reads the account, so the card is current.
+   */
   const unlink = async (target: FederatedProviderId) => {
     try {
       await unlinkProviderOnServer(target)
@@ -206,9 +207,6 @@ export function useProviderSwitch() {
     }
     if (uid) usePendingSwitchStore.getState().end(uid)
     reset()
-    await authProvider.refreshUser().catch((e) => {
-      reportError('[settings] refresh after switch failed:', e)
-    })
     showSuccess(
       authCopy.switchDoneTitle,
       formatCopy(authCopy.switchDoneMessageTemplate, {

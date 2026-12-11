@@ -4,7 +4,7 @@ import {
   userEvent,
   waitFor,
 } from '@testing-library/react-native'
-import SettingsScreen from '@/src/features/settings/screens/settings'
+import AccountScreen from '@/src/features/settings/screens/settings/AccountScreen'
 import { authProvider } from '@/src/features/auth/lib'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import { queryWrapper } from '@/src/test-utils/queryClient'
@@ -24,7 +24,7 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  * - Sending: busy; one request.
  * - Sent: "Check your email". Failed: "Could not send the reset email".
  * - Provider: "Signed in with <Provider>"; no Reset Password; the hint only
- *   when the Delete Account card is shown.
+ *   when the Account card is shown.
  * - Signed out: no card.
  * Events: tap Reset Password, Cancel, confirm, success, failure.
  */
@@ -46,7 +46,7 @@ const sendReset = jest.fn()
 const dialog = () => useUIStore.getState().dialog
 
 const renderSettings = () =>
-  render(<SettingsScreen />, { wrapper: queryWrapper().wrapper })
+  render(<AccountScreen />, { wrapper: queryWrapper().wrapper })
 
 beforeEach(async () => {
   mockDeleteUrl = 'https://functions.example.com/deleteAccount'
@@ -55,10 +55,7 @@ beforeEach(async () => {
   jest.spyOn(authProvider, 'sendPasswordReset').mockImplementation(sendReset)
 })
 
-afterEach(() => {
-  jest.restoreAllMocks()
-  return authProvider.signOut()
-})
+afterEach(() => authProvider.signOut())
 
 it('a password account sees its status and Reset Password only', async () => {
   await renderSettings()
