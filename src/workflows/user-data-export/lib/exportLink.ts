@@ -7,11 +7,15 @@
  * copy, and answers a link that expires.
  *
  * This is the app's whole interface to the export: where the copy lives and
- * how the link is made stay on the server.
+ * how the link is made stay on the server. A request that runs past
+ * EXPORT_USER_DATA_TIMEOUT_MS is aborted and fails.
  */
 
 import { authProvider } from '@/src/features/auth/lib'
-import { EXPORT_USER_DATA_URL } from '@/src/shared/config/constants'
+import {
+  EXPORT_USER_DATA_TIMEOUT_MS,
+  EXPORT_USER_DATA_URL,
+} from '@/src/shared/config/constants'
 
 export interface ExportLink {
   url: string
@@ -35,6 +39,26 @@ const isLink = (value: unknown): value is ExportLink => {
 export const requestExportLink: RequestExportLink = async () => {
   const url = EXPORT_USER_DATA_URL
   if (!url) throw new Error('EXPORT_USER_DATA_URL is not set')
+  const controller = new AbortController()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  // Covers the token refresh too, which can stall on the network as well.
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort()
+      reject(new Error('Download data timed out'))
+    }, EXPORT_USER_DATA_TIMEOUT_MS)
+  })
+  try {
+    return await Promise.race([fetchLink(url, controller.signal), deadline])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function fetchLink(
+  url: string,
+  signal: AbortSignal,
+): Promise<ExportLink> {
   const token = await authProvider.getToken()
   const response = await fetch(url, {
     method: 'POST',
@@ -43,6 +67,7 @@ export const requestExportLink: RequestExportLink = async () => {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ data: {} }),
+    signal,
   })
   const body = (await response.json().catch(() => null)) as {
     result?: unknown

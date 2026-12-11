@@ -225,3 +225,17 @@
 - [ ] Grant the Functions service account Service Account Token Creator on itself.
 - [ ] Deploy `firestore.indexes.json` and the functions; apply `storage.lifecycle.json` (merge with any existing rules).
 - [ ] Set `EXPO_PUBLIC_EXPORT_USER_DATA_URL` in GitHub `production`.
+
+## 2026-12-11 — fix (Download My Data timeout)
+
+**Purpose:** the link client had no time limit. A stalled request left Download My Data busy until the app restarted. The 2026-11-30 picker fix had one, but it did not ship.
+**Change:** `requestExportLink` aborts after `EXPORT_USER_DATA_TIMEOUT_MS`, covering the token refresh and the request. The default is 60 s, the callable's own limit. `EXPO_PUBLIC_EXPORT_USER_DATA_TIMEOUT_MS` overrides it at bundle time; `asTimeoutMs` rejects a value a timer cannot use and keeps the default.
+
+**Tests:**
+
+| Test file                      | What it verifies                                                                       |
+| ------------------------------ | -------------------------------------------------------------------------------------- |
+| `flow.userDataExport.test.tsx` | A server that never answers opens nothing, says so, and frees the button.              |
+| `asTimeoutMs.test.ts`          | Whole positive values within the timer limit pass; typos, zero and overflow fall back. |
+
+**Verification:** `npx tsc --noEmit`; `npx expo lint`; `npx jest` (169 suites, 819 tests); `functions` jest (16 suites, 182 tests). The new flow case failed before the fix. Unverified: a device pass.

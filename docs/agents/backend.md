@@ -58,6 +58,9 @@ Organization data and consent records use server-only Firestore (ADR-0008, ADR-0
   signed link. `dataExports/{uid}/exportLinks` records each link; a live one
   is reused. Read-only; no recent sign-in needed. The app opens the link in
   the browser. Erasure deletes the copies and records.
+  - App timeout: the app gives up after 60 s, the callable's own limit.
+    `EXPO_PUBLIC_EXPORT_USER_DATA_TIMEOUT_MS` overrides it; an invalid
+    value falls back to 60 s. Raise the callable's `timeoutSeconds` with it.
   - Signing: the Functions service account needs Service Account Token
     Creator on itself (`signBlob`).
   - Expiry: TTL on `exportLinks.expireAt` (`firestore.indexes.json`) and

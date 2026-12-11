@@ -4,7 +4,7 @@ import {
   userEvent,
   waitFor,
 } from '@testing-library/react-native'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { Linking } from 'react-native'
 import PrivacyScreen from '@/src/features/settings/screens/settings/PrivacyScreen'
 import { authProvider } from '@/src/features/auth/lib'
@@ -24,15 +24,21 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  * - Privacy and Data: "Your Data" card with Download My Data.
  * - Waiting: the button is busy.
  * - Opened: the browser has the link.
- * - Failed: "Could not download data"; nothing opened.
- * Events: tap Download My Data; the server answers a link, fails, or
- * answers something that is not a link; the browser cannot open it.
+ * - Failed: "Could not download data"; nothing opened; the button can be
+ *   pressed again.
+ * Events: tap Download My Data; the server answers a link, fails, answers
+ * something that is not a link, or does not answer in time; the browser
+ * cannot open it.
  */
 
 const URL = 'https://functions.example.com/exportUserData'
+let mockTimeoutMs = 60_000
 jest.mock('@/src/shared/config/constants', () => ({
   ...jest.requireActual('@/src/shared/config/constants'),
   EXPORT_USER_DATA_URL: 'https://functions.example.com/exportUserData',
+  get EXPORT_USER_DATA_TIMEOUT_MS() {
+    return mockTimeoutMs
+  },
 }))
 
 jest.mock('expo-router', () => ({
@@ -46,7 +52,7 @@ const LINK = {
 const dialog = () => useUIStore.getState().dialog
 
 let requests: { auth: string | null; body: unknown }[]
-function answer(reply: () => Response) {
+function answer(reply: () => Response | Promise<Response>) {
   server.use(
     http.post(URL, async ({ request }) => {
       requests.push({
@@ -63,6 +69,7 @@ const download = () =>
 
 beforeEach(async () => {
   requests = []
+  mockTimeoutMs = 60_000
   await authProvider.signInWithEmail('me@example.com', 'secret')
   await render(<PrivacyScreen />, { wrapper: queryWrapper().wrapper })
 })
@@ -107,4 +114,21 @@ it('a link the browser cannot open says so', async () => {
   await download()
 
   await waitFor(() => expect(dialog()?.title).toBe('Could not download data'))
+})
+
+it('a server that does not answer in time opens nothing and frees the button', async () => {
+  mockTimeoutMs = 50
+  const open = jest.spyOn(Linking, 'openURL')
+  answer(async () => {
+    await delay('infinite')
+    return HttpResponse.json({ result: LINK })
+  })
+
+  await download()
+
+  await waitFor(() => expect(dialog()?.title).toBe('Could not download data'))
+  expect(open).not.toHaveBeenCalled()
+  expect(
+    screen.getByRole('button', { name: 'Download My Data' }),
+  ).not.toBeBusy()
 })

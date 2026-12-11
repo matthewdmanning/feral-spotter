@@ -170,6 +170,29 @@ export const DELETE_USER_DATA_URL: string | undefined =
 export const EXPORT_USER_DATA_URL: string | undefined =
   process.env.EXPO_PUBLIC_EXPORT_USER_DATA_URL || undefined
 
+/** Longest delay `setTimeout` keeps; a larger one fires at once. */
+const MAX_TIMER_MS = 2_147_483_647
+
+/** A whole number of milliseconds a timer can wait, or the fallback. */
+export const asTimeoutMs = (
+  value: string | undefined,
+  fallback: number,
+): number => {
+  const ms = Number(value)
+  return Number.isInteger(ms) && ms > 0 && ms <= MAX_TIMER_MS ? ms : fallback
+}
+
+/**
+ * Download My Data gives up after this, so a stalled request frees the
+ * button and can be tried again. Set EXPO_PUBLIC_EXPORT_USER_DATA_TIMEOUT_MS
+ * to change it. Unset or invalid means 60 s, the callable's own time limit:
+ * past it the server has already stopped.
+ */
+export const EXPORT_USER_DATA_TIMEOUT_MS: number = asTimeoutMs(
+  process.env.EXPO_PUBLIC_EXPORT_USER_DATA_TIMEOUT_MS,
+  60_000,
+)
+
 /** Published Privacy Policy page. Not written yet; see `publishedPolicies`. */
 export const PRIVACY_POLICY_URL: string | undefined =
   process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || undefined
