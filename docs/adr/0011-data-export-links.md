@@ -4,7 +4,7 @@ status: accepted
 
 # Data export by short-lived link
 
-Download My Data stores the copy in Cloud Storage and gives the app a signed link, valid one hour. Firestore records each link.
+Download My Data stores the copy in Cloud Storage and gives the app a signed link, valid one hour. Firestore records each link. Amended 2026-12-12: the copy is kept a day, and each request signs a fresh link of up to 12 hours (see the amendment below).
 
 Decided 2026-12-01 by the project owner (#545).
 
@@ -30,3 +30,20 @@ Decided 2026-12-01 by the project owner (#545).
 - Deploy the TTL policy (`firestore.indexes.json`) and apply `storage.lifecycle.json` with `gcloud storage buckets update --lifecycle-file`, or expired copies stay. That command replaces the bucket's whole lifecycle config: merge any rules already set.
 - Grant the signing role before deploying the function, or every request fails.
 - A leaked link gives the copy to whoever holds it, for up to an hour.
+
+## Amendment 2026-12-12: the copy is kept a day, with a fresh link per request
+
+Decided by the project owner: a person needs at least 24 hours to download their data. One hour was too short.
+
+- A copy is kept 24 hours (`EXPORT_COPY_TTL_MS`). The record's `expireAt` is the copy's expiry, not a link's. The record holds `{ path, createdAt, expireAt }` and no link.
+- Each request within that day signs a fresh link to the same copy. The server does not build it again. A link lasts 12 hours (`EXPORT_LINK_TTL_MS`) or until the copy expires, whichever comes first. The file name keeps the date the copy was built.
+- A link cannot simply last 24 hours. `signBlob` guarantees a key verifies for at least 12 hours after signing. A longer link can stop working once the key rotates. A key that does not rotate would be a long-lived secret to guard.
+- A copy with less than an hour left gets no new link (`EXPORT_COPY_MIN_REMAINING_MS`). The request builds a new copy instead.
+- The record is written before the link is signed. A failed signing leaves a copy that the next request links to, not a stray copy per retry.
+- `storage.lifecycle.json` deletes `exports/` objects two days after upload, not one. A copy then outlives its last link.
+
+Consequences:
+
+- A leaked link gives the copy to whoever holds it for up to 12 hours. Anyone signed in to the account can get a new link for the rest of the day.
+- A request within the day returns the copy as it was built. Data changed since then is not in it until the next copy.
+- Apply the changed `storage.lifecycle.json` with the same `gcloud storage buckets update` command.

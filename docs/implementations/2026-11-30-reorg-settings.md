@@ -239,3 +239,26 @@
 | `asTimeoutMs.test.ts`          | Whole positive values within the timer limit pass; typos, zero and overflow fall back. |
 
 **Verification:** `npx tsc --noEmit`; `npx expo lint`; `npx jest` (169 suites, 819 tests); `functions` jest (16 suites, 182 tests). The new flow case failed before the fix. Unverified: a device pass.
+
+## 2026-12-12 — extension (a day to download)
+
+**Purpose:** a one-hour link gave a person too little time to download their data. The owner asked for at least 24 hours. A single signed link cannot last that long: `signBlob` guarantees verification for only 12 hours after signing ([ADR-0011 amendment](../adr/0011-data-export-links.md)).
+**Change:**
+
+- A copy is kept 24 hours. Each request in that day signs a fresh link to the same copy, up to 12 hours and never past the copy. Under an hour left, a new copy is built. `exportLinks` records hold `{ path, createdAt, expireAt }`, with no link.
+- The record is written before signing, so a failed signing leaves one reusable copy, not one per retry (review LOGIC-1, [logic audit](../reviews/2026-12-12-code-audit-logic.md)).
+- `storage.lifecycle.json` deletes `exports/` after two days, so a copy outlives its last link.
+- ADR-0012 now records the app timeout as shipped.
+
+**Tests:**
+
+| Test file                                                             | What it verifies                                                                                                                                            |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `functions/src/export/emulator-tests/exportUserData.emulator.test.ts` | The real store: 12-hour first link; a later link stops with the copy; under an hour left, none; a failed signing leaves one copy the next request links to. |
+| `functions/src/export/__tests__/exportUserData.test.ts`               | The callable reuses a copy within its day and builds a new one when it is nearly spent.                                                                     |
+
+**Verification:** the emulator lane (`npm run test:organizations:emulator` via `scripts/run-rules-tests.mjs --organizations`): 11 suites, 65 tests. Dropping the clamp to the copy's expiry fails the new store test. Unverified: production signing, and the lifecycle and TTL policies on the live project.
+
+**Follow-ups (human):**
+
+- [ ] Apply the changed `storage.lifecycle.json` (merge with any existing rules).

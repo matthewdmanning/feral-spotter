@@ -54,17 +54,23 @@ Organization data and consent records use server-only Firestore (ADR-0008, ADR-0
   `exportUserData` callable stores one JSON copy of the token's account
   (Auth profile, consent snapshot and history, each Sighting's
   `metadata.json` with photos listed by name, type and size, organization
-  records) at `exports/{uid}/{exportId}.json` and answers a one-hour V4
-  signed link. `dataExports/{uid}/exportLinks` records each link; a live one
-  is reused. Read-only; no recent sign-in needed. The app opens the link in
-  the browser. Erasure deletes the copies and records.
+  records) at `exports/{uid}/{exportId}.json` and answers a V4 signed link.
+  `dataExports/{uid}/exportLinks` records each copy, kept 24 hours. Each
+  request in that day signs a fresh link to the same copy, lasting 12 hours
+  or until the copy expires. Under an hour left, a new copy is built.
+  Read-only; no recent sign-in needed. The app opens the link in the
+  browser. Erasure deletes the copies and records.
+  - Link lifetime: `signBlob` keys verify for 12 hours after signing, so a
+    link never runs longer. The day comes from re-signing, not a longer
+    link.
   - App timeout: the app gives up after 60 s, the callable's own limit.
     `EXPO_PUBLIC_EXPORT_USER_DATA_TIMEOUT_MS` overrides it; an invalid
     value falls back to 60 s. Raise the callable's `timeoutSeconds` with it.
   - Signing: the Functions service account needs Service Account Token
     Creator on itself (`signBlob`).
   - Expiry: TTL on `exportLinks.expireAt` (`firestore.indexes.json`) and
-    `storage.lifecycle.json`, applied with
+    `storage.lifecycle.json` (two days, so a copy outlives its last link),
+    applied with
     `gcloud storage buckets update gs://<bucket> --lifecycle-file=storage.lifecycle.json`.
     That replaces the bucket's whole lifecycle config: merge first.
   - Emulator: signing fails there, so the adapter returns a download-token

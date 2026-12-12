@@ -1,7 +1,8 @@
 /**
  * Firebase adapter for `ExportLinkStore` (ADR-0011): the copy in Cloud
- * Storage under `exports/{uid}/`, one Firestore record per link under
- * `dataExports/{uid}/exportLinks`, and a V4 signed URL. Clients reach neither:
+ * Storage under `exports/{uid}/`, one Firestore record per copy under
+ * `dataExports/{uid}/exportLinks`, and a fresh V4 signed URL per request.
+ * The record holds no link: links are signed on demand. Clients reach neither:
  * storage.rules and firestore.rules deny them.
  */
 
@@ -10,9 +11,11 @@ import { Timestamp } from 'firebase-admin/firestore'
 import { getStorage } from 'firebase-admin/storage'
 import { db } from '../organizations/store'
 import {
-  EXPORT_LINK_MIN_REMAINING_MS,
-  EXPORT_LINK_TTL_MS,
+  EXPORT_COPY_MIN_REMAINING_MS,
+  EXPORT_COPY_TTL_MS,
   exportFileName,
+  linkExpiry,
+  type ExportLink,
   type ExportLinkStore,
 } from './exportLinks'
 
@@ -79,11 +82,26 @@ export function createFirebaseExportLinkStore(config: {
 }): ExportLinkStore {
   const sign = config.sign ?? signExportUrl
   const bucket = () => getStorage().bucket(config.bucket)
+  /** A fresh link to the copy at `path`, never outliving the copy. */
+  const link = async (
+    path: string,
+    createdAt: Date,
+    copyExpires: Date,
+    now: Date,
+  ): Promise<ExportLink> => {
+    const expires = linkExpiry(now, copyExpires)
+    const url = await sign(
+      bucket().file(path),
+      expires,
+      exportFileName(createdAt),
+    )
+    return { url, expiresAt: expires.toISOString() }
+  }
   return {
     current: async (uid, now) => {
       // TTL deletes expired records only within about a day, so the
       // expiry is checked here, with time left to use the link.
-      const usableUntil = new Date(now.getTime() + EXPORT_LINK_MIN_REMAINING_MS)
+      const usableUntil = new Date(now.getTime() + EXPORT_COPY_MIN_REMAINING_MS)
       const found = await exportRecords(uid)
         .where('expireAt', '>', Timestamp.fromDate(usableUntil))
         .orderBy('expireAt', 'desc')
@@ -91,32 +109,33 @@ export function createFirebaseExportLinkStore(config: {
         .get()
       const record = found.docs[0]
       if (!record) return null
-      return {
-        url: record.get('url'),
-        expiresAt: (record.get('expireAt') as Timestamp).toDate().toISOString(),
-      }
+      return link(
+        record.get('path') as string,
+        (record.get('createdAt') as Timestamp).toDate(),
+        (record.get('expireAt') as Timestamp).toDate(),
+        now,
+      )
     },
     create: async (uid, body, now) => {
       const exportId = randomUUID()
       const path = `${exportPrefix(uid)}${exportId}.json`
-      const file = bucket().file(path)
-      await file.save(body, {
+      await bucket().file(path).save(body, {
         resumable: false,
         contentType: 'application/json',
       })
-      const expires = new Date(now.getTime() + EXPORT_LINK_TTL_MS)
-      const url = await sign(file, expires, exportFileName(now))
+      const copyExpires = new Date(now.getTime() + EXPORT_COPY_TTL_MS)
       // The file first: a record never points at nothing. A file without a
-      // record is removed by the bucket's lifecycle rule.
+      // record is removed by the bucket's lifecycle rule. The record before
+      // the link: a failed signing leaves a copy that the next request
+      // links to, instead of a stray copy per retry.
       await exportRecords(uid)
         .doc(exportId)
         .set({
           path,
-          url,
           createdAt: Timestamp.fromDate(now),
-          expireAt: Timestamp.fromDate(expires),
+          expireAt: Timestamp.fromDate(copyExpires),
         })
-      return { url, expiresAt: expires.toISOString() }
+      return link(path, now, copyExpires, now)
     },
     deleteAll: async (uid) => {
       await bucket().deleteFiles({ prefix: exportPrefix(uid) })

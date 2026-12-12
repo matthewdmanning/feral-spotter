@@ -4,17 +4,17 @@ import {
   type DataExportPorts,
 } from '../exportUserData'
 import {
-  EXPORT_LINK_MIN_REMAINING_MS,
-  EXPORT_LINK_TTL_MS,
-  type ExportLink,
+  EXPORT_COPY_MIN_REMAINING_MS,
+  EXPORT_COPY_TTL_MS,
   type ExportLinkStore,
 } from '../exportLinks'
 
 /**
  * Download My Data at the callable (ADR-0011): only a signed-in caller gets
  * a link, the copy behind it is of the token's uid however the request is
- * dressed, repeated taps reuse a live link, and a failed read stores
- * nothing instead of a copy with a hole.
+ * dressed, repeated taps within the copy's day reuse the copy, and a failed
+ * read stores nothing instead of a copy with a hole. The link times
+ * themselves are the Firebase store's, checked on the emulators.
  */
 
 const NOW = new Date('2026-11-30T12:00:00.000Z')
@@ -52,24 +52,25 @@ function fakePorts(failing?: keyof DataExportPorts) {
   return { ports, asked }
 }
 
-/** The port's contract in memory: one record per link, honoring expiry. */
+/** The port's contract in memory: one record per copy, a link per ask. */
 function fakeLinks() {
-  const stored: { uid: string; body: string; link: ExportLink }[] = []
+  const stored: { uid: string; body: string; expiresAt: number }[] = []
+  const linkTo = (index: number) => ({
+    url: `https://links.test/${stored[index].uid}/${index}`,
+    expiresAt: new Date(stored[index].expiresAt).toISOString(),
+  })
   const links: ExportLinkStore = {
-    current: async (uid, now) =>
-      stored.find(
+    current: async (uid, now) => {
+      const index = stored.findIndex(
         (s) =>
           s.uid === uid &&
-          Date.parse(s.link.expiresAt) - now.getTime() >=
-            EXPORT_LINK_MIN_REMAINING_MS,
-      )?.link ?? null,
+          s.expiresAt - now.getTime() >= EXPORT_COPY_MIN_REMAINING_MS,
+      )
+      return index < 0 ? null : linkTo(index)
+    },
     create: async (uid, body, now) => {
-      const link = {
-        url: `https://links.test/${uid}/${stored.length}`,
-        expiresAt: new Date(now.getTime() + EXPORT_LINK_TTL_MS).toISOString(),
-      }
-      stored.push({ uid, body, link })
-      return link
+      stored.push({ uid, body, expiresAt: now.getTime() + EXPORT_COPY_TTL_MS })
+      return linkTo(stored.length - 1)
     },
     deleteAll: async () => undefined,
   }
@@ -103,10 +104,10 @@ it('stores a copy of the token uid only, whatever the request names, and links t
     exportedAt: NOW.toISOString(),
     sightings: [{ submissionId: 's1' }],
   })
-  expect(link).toEqual(stored[0].link)
+  expect(link.url).toBe('https://links.test/u1/0')
 })
 
-it('hands a live link out again instead of building another copy', async () => {
+it('links to the live copy again instead of building another', async () => {
   const { ports, asked } = fakePorts()
   const { links, stored } = fakeLinks()
   const first = await handleExportUserData(request({}), ports, links, NOW)
@@ -116,26 +117,26 @@ it('hands a live link out again instead of building another copy', async () => {
     request({}),
     ports,
     links,
-    new Date(NOW.getTime() + 5 * 60 * 1000),
+    new Date(NOW.getTime() + 20 * 60 * 60 * 1000),
   )
 
-  expect(again).toEqual(first)
+  expect(again.url).toBe(first.url)
   expect(asked).toEqual([])
   expect(stored).toHaveLength(1)
 })
 
-it('builds a new copy once the link is nearly spent', async () => {
+it('builds a new copy once the copy is nearly spent', async () => {
   const { ports } = fakePorts()
   const { links, stored } = fakeLinks()
   await handleExportUserData(request({}), ports, links, NOW)
 
   const late = new Date(
-    NOW.getTime() + EXPORT_LINK_TTL_MS - EXPORT_LINK_MIN_REMAINING_MS + 1,
+    NOW.getTime() + EXPORT_COPY_TTL_MS - EXPORT_COPY_MIN_REMAINING_MS + 1,
   )
   const link = await handleExportUserData(request({}), ports, links, late)
 
   expect(stored).toHaveLength(2)
-  expect(link).toEqual(stored[1].link)
+  expect(link.url).toBe('https://links.test/u1/1')
 })
 
 it('refuses a caller with no token', async () => {

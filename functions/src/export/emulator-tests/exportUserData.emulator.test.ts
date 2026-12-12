@@ -7,8 +7,10 @@
  * is not exported; metadata.json is parsed into the copy; photos are listed
  * by name and size, never with their bytes; the consent history comes
  * from the real Firestore layout; the copy is stored under `exports/{uid}/`
- * and served by its link; a live link is found again through its Firestore
- * record; and erasure removes one uid's copies and records only.
+ * and served by its link; a live copy is found again through its Firestore
+ * record and linked to afresh; each link's expiry follows the copy's day;
+ * a failed signing leaves no stray copy; and erasure removes one uid's
+ * copies and records only.
  */
 
 import { deleteApp, initializeApp, type App } from 'firebase-admin/app'
@@ -146,17 +148,19 @@ it('links to the caller’s own records, with photos listed but not included', a
   })
 })
 
-it('reuses a live link from its Firestore record, and erasure removes only the caller’s copies', async () => {
+it('links to a live copy again from its Firestore record, and erasure removes only the caller’s copies', async () => {
+  await createFirebaseExportLinkStore({ bucket: bucketName }).deleteAll(
+    callerUid,
+  )
   const first = await exportFor(callerUid)
   const again = await exportFor(callerUid)
   await exportFor(longerUid)
 
   // One copy behind both answers; its record names the stored file.
-  expect(again).toEqual(first)
   const records = await exportRecords(callerUid).get()
-  const paths = records.docs.map((doc) => doc.get('path'))
-  expect(await storedExports(callerUid)).toEqual(expect.arrayContaining(paths))
-  expect(records.docs.some((doc) => doc.get('url') === first.url)).toBe(true)
+  expect(records.size).toBe(1)
+  expect(await storedExports(callerUid)).toEqual([records.docs[0].get('path')])
+  expect(await download(again.url)).toEqual(await download(first.url))
 
   await createFirebaseExportLinkStore({ bucket: bucketName }).deleteAll(
     callerUid,
@@ -167,4 +171,66 @@ it('reuses a live link from its Firestore record, and erasure removes only the c
   // `exports/{uid}/` ends in '/': a uid that starts the same is untouched.
   expect(await storedExports(longerUid)).toHaveLength(1)
   expect((await exportRecords(longerUid).get()).size).toBe(1)
+})
+
+const HOUR = 60 * 60 * 1000
+const BUILT = new Date('2026-12-01T08:00:00.000Z')
+const at = (hours: number) => new Date(BUILT.getTime() + hours * HOUR)
+
+/** The real store with a signer that records what it was asked to sign. */
+function recordingStore(failFirst = false) {
+  const signed: { path: string; expires: string; fileName: string }[] = []
+  const store = createFirebaseExportLinkStore({
+    bucket: bucketName,
+    sign: async (file, expires, fileName) => {
+      if (failFirst && signed.length === 0) {
+        signed.push({ path: file.name, expires: '', fileName })
+        throw new Error('signBlob refused')
+      }
+      signed.push({ path: file.name, expires: expires.toISOString(), fileName })
+      return `https://signed.test/${signed.length}`
+    },
+  })
+  return { store, signed }
+}
+
+it('signs a fresh link to the same copy within its day, never past the copy', async () => {
+  const uid = `${callerUid}-times`
+  const { store, signed } = recordingStore()
+
+  const first = await store.create(uid, '{}', BUILT)
+  const sameDay = await store.current(uid, at(20))
+  const nearlySpent = await store.current(uid, at(23.5))
+
+  // A new copy's link runs 12 hours; a later one stops with the copy.
+  expect(first.expiresAt).toBe(at(12).toISOString())
+  expect(sameDay).toEqual({
+    url: 'https://signed.test/2',
+    expiresAt: at(24).toISOString(),
+  })
+  // Under an hour left: no link, so the callable builds a new copy.
+  expect(nearlySpent).toBeNull()
+  // Both links name the copy and the day it was built.
+  expect(signed.map(({ path, fileName }) => ({ path, fileName }))).toEqual([
+    { path: signed[0].path, fileName: 'feralspotter-data-2026-12-01.json' },
+    { path: signed[0].path, fileName: 'feralspotter-data-2026-12-01.json' },
+  ])
+
+  await store.deleteAll(uid)
+})
+
+it('a failed signing leaves one copy, which the next request links to', async () => {
+  const uid = `${callerUid}-signing`
+  const { store, signed } = recordingStore(true)
+
+  await expect(store.create(uid, '{}', BUILT)).rejects.toThrow(
+    'signBlob refused',
+  )
+  const retry = await store.current(uid, at(1))
+
+  expect(retry?.url).toBe('https://signed.test/2')
+  expect(await storedExports(uid)).toHaveLength(1)
+  expect(signed[1].path).toBe(signed[0].path)
+
+  await store.deleteAll(uid)
 })

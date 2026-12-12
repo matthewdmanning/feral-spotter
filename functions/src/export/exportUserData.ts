@@ -1,8 +1,8 @@
 /**
- * The callable behind Settings → Download My Data: a short-lived link to
- * one JSON copy of what the server holds about the caller (ADR-0011). The
- * caller is the account exported: the uid comes from the verified token,
- * never from the request.
+ * The callable behind Settings → Download My Data: a link to one JSON copy
+ * of what the server holds about the caller (ADR-0011). The caller is the
+ * account exported: the uid comes from the verified token, never from the
+ * request.
  *
  * Photo bytes are left out. Each photo is listed by name, type and size, so
  * the copy says what is stored without shipping the images.
@@ -75,9 +75,9 @@ export type ExportUserDataRequest = DeleteAccountRequest
 
 /**
  * Read-only, so any signed-in caller may run it at any time; no recent
- * sign-in is needed. A caller with a live link gets it again, so repeated
- * taps build one copy. Otherwise the copy is built and stored behind a new
- * link (ADR-0011).
+ * sign-in is needed. A caller whose copy is still live gets a fresh link to
+ * it, so repeated taps within a day build one copy. Otherwise the copy is
+ * built, stored and linked to (ADR-0011).
  */
 export async function handleExportUserData(
   request: ExportUserDataRequest,

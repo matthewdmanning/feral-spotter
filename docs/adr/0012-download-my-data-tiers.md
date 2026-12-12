@@ -4,7 +4,7 @@ status: accepted
 
 # Download My Data in tiers
 
-Download My Data grows in tiers. The current tier ships one JSON copy by the signed link of ADR-0011. Re-authentication, a request timeout and a documented archive come in a later release.
+Download My Data grows in tiers. The current tier ships one JSON copy by the signed link of ADR-0011. The app's request for the link times out. Re-authentication and a documented archive come in a later release.
 
 Decided 2026-12-11 by the project owner, when local and origin `reorg-settings` were merged.
 
@@ -17,12 +17,11 @@ Decided 2026-12-11 by the project owner, when local and origin `reorg-settings` 
 
 ## Decision
 
-- Current tier: ADR-0011 as built. One JSON copy of the account, consent records, Sighting metadata (photos listed, not included) and organization records.
+- Current tier: ADR-0011 as built and amended. The app's link request times out (`EXPO_PUBLIC_EXPORT_USER_DATA_TIMEOUT_MS`, 60 s by default). One JSON copy of the account, consent records, Sighting metadata (photos listed, not included) and organization records.
 - The copy contents are not a contract. They follow what the server holds after reprocessing.
 - Later release, security:
   - Re-authenticate before an export starts.
   - Limit how often one account can export.
-- Later release, client: bound the link request with a timeout, as organization requests do.
 - Later release, format:
   - Add a README.
   - Use ISO 8601 UTC times.
@@ -32,6 +31,5 @@ Decided 2026-12-11 by the project owner, when local and origin `reorg-settings` 
 
 ## Consequences
 
-- The download link needs no sign-in. Anyone who has the link can download the copy until it expires (one hour).
+- The download link needs no sign-in. Anyone who has the link can download the copy until it expires (up to 12 hours; ADR-0011 amendment 2026-12-12).
 - Only the request for a link needs sign-in: a Firebase Auth ID token from any provider (Google or email). The account need not have signed in recently. A thief with a signed-in phone can get the whole copy with one tap until re-authentication ships.
-- A stalled link request keeps the busy state until the user leaves the page, until the timeout ships.

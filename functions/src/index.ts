@@ -366,9 +366,9 @@ export const deleteAccount = onCall(
     ),
 )
 
-// Settings → Download My Data (ADR-0011): a one-hour link to one JSON copy
-// of the caller's account, consent records, Sighting metadata (photos
-// listed, not sent) and organization records. Read-only. Signing needs
+// Settings → Download My Data (ADR-0011): a link to one JSON copy of the
+// caller's account, consent records, Sighting metadata (photos listed, not
+// sent) and organization records, kept a day. Read-only. Signing needs
 // Service Account Token Creator on the Functions service account.
 export const exportUserData = onCall((request) =>
   handleExportUserData(
