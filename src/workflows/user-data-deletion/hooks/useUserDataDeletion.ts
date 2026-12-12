@@ -8,6 +8,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useRef, useState } from 'react'
 import { authProvider } from '@/src/features/auth/lib'
+import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { refreshConsentChoices } from '@/src/features/auth/lib/accountConsent'
 import {
   isSignInCancelled,
@@ -42,6 +43,7 @@ export type UserDataDeletionStep =
 
 export function useUserDataDeletion() {
   const queryClient = useQueryClient()
+  const signedIn = useAuthStore((s) => s.user !== null)
   const [step, setStep] = useState<UserDataDeletionStep>('closed')
   const [password, setPassword] = useState('')
   const running = useRef(false)
@@ -195,8 +197,8 @@ export function useUserDataDeletion() {
   }, [run, usesPassword])
 
   return {
-    // Delete My Data is offered only where its server endpoint is set.
-    available: !!DELETE_USER_DATA_URL,
+    // Offered to a signed-in account where its server endpoint is set.
+    available: signedIn && !!DELETE_USER_DATA_URL,
     step,
     usesPassword,
     password,

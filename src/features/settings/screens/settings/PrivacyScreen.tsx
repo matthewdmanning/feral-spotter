@@ -1,13 +1,12 @@
 import { settingsCopy } from '@/src/features/settings/copy/settingsCopy'
 import { useUserDataExport } from '@/src/workflows/user-data-export/hooks/useUserDataExport'
-import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { useOrganizationsEnabled } from '@/src/features/organizations/hooks/useOrganizationsFlag'
 import { OrganizationPermissions } from '@/src/features/organizations/sharing/components/OrganizationPermissions'
 import { SharingSettings } from '@/src/features/organizations/sharing/components/SharingSettings'
 import { publishedPolicies } from '@/src/features/settings/config/policies'
 import { openPolicy } from '@/src/features/settings/lib/openPolicy'
 import { navigationCopy } from '@/src/shared/config/text'
-import { useConsentStore } from '@/src/shared/consent/useConsentStore'
+import { useAnalyticsChoice } from '@/src/features/settings/hooks/useAnalyticsChoice'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { Text } from '@/src/shared/ui/atoms/Text'
@@ -32,10 +31,7 @@ const PUBLISHED_POLICIES = publishedPolicies()
 export default function PrivacyScreen() {
   const { theme } = useUnistyles()
   const organizationsEnabled = useOrganizationsEnabled()
-  const signedIn = useAuthStore((s) => s.user !== null)
-  // The account's own choice; a change applies at once and is recorded.
-  const analyticsOn = useConsentStore((s) => s.analyticsAccepted === true)
-  const setAnalyticsAccepted = useConsentStore((s) => s.setAnalyticsAccepted)
+  const analytics = useAnalyticsChoice()
   const userDataDeletion = useUserDataDeletion()
   const dataExport = useUserDataExport()
 
@@ -83,8 +79,8 @@ export default function PrivacyScreen() {
         </Text>
         <ToggleRow
           label={settingsCopy.usageAnalytics}
-          value={analyticsOn}
-          onValueChange={setAnalyticsAccepted}
+          value={analytics.on}
+          onValueChange={analytics.setOn}
         />
       </GlassSurface>
 
@@ -96,7 +92,7 @@ export default function PrivacyScreen() {
       )}
 
       {/* Rare: last. Download first; the destructive action at the end. */}
-      {signedIn && (dataExport.available || userDataDeletion.available) && (
+      {(dataExport.available || userDataDeletion.available) && (
         <GlassSurface kind="card" style={styles.card}>
           <Text accessibilityRole="header" style={styles.cardTitle}>
             {settingsCopy.yourData}

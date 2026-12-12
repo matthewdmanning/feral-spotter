@@ -5,6 +5,7 @@ last_reviewed: 2026-11-30
 governs:
   - src/features/settings/hooks/useCommunications.ts
   - src/features/auth/hooks/useChangeEmail.ts
+  - src/features/permissions/hooks/useEmailSyncRetry.ts
   - src/features/permissions/components/EmailSubscriptionRuntime.tsx
   - src/features/permissions/screens/email-opt-in/index.tsx
   - src/features/settings/screens/settings/index.tsx

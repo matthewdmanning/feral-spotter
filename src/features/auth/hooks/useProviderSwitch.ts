@@ -273,6 +273,8 @@ export function useProviderSwitch() {
 
   return {
     provider,
+    /** The provider's display name, for the card and the dialogs. */
+    providerName: provider ? PROVIDER_NAMES[provider] : null,
     available,
     canFinish,
     step,

@@ -15,8 +15,10 @@ import { reportError } from '@/src/shared/analytics/analytics'
 import { EXPORT_USER_DATA_URL } from '@/src/shared/config/constants'
 import { showError } from '@/src/shared/hooks/useUIStore'
 import { requestExportLink } from '@/src/workflows/user-data-export/lib/exportLink'
+import { useAuthStore } from '@/src/features/auth/lib/authStore'
 
 export function useUserDataExport() {
+  const signedIn = useAuthStore((s) => s.user !== null)
   const [exporting, setExporting] = useState(false)
   const running = useRef<AbortController | null>(null)
 
@@ -44,5 +46,10 @@ export function useUserDataExport() {
     }
   }, [])
 
-  return { available: !!EXPORT_USER_DATA_URL, exporting, download }
+  // Offered to a signed-in account where its server endpoint is set.
+  return {
+    available: signedIn && !!EXPORT_USER_DATA_URL,
+    exporting,
+    download,
+  }
 }

@@ -3,6 +3,8 @@
  * representation.
  */
 
+import type { FeatureFlag } from '@/src/shared/config/constants'
+
 export type CapturePriority = 'speed' | 'balanced' | 'quality'
 
 export interface CapturePrioritySettings {
@@ -27,4 +29,15 @@ export function capturePriorityOf(
 ): CapturePriority {
   if (!settings.camera_max_detail) return 'speed'
   return settings.camera_motion_priority ? 'balanced' : 'quality'
+}
+
+/** The native camera runs on these platforms only. */
+const CAPTURE_PRIORITY_PLATFORMS: readonly string[] = ['android', 'ios']
+
+/** Capture priority tunes the native camera, so it shows only with it. */
+export function capturePriorityVisible(
+  flags: Readonly<Record<FeatureFlag, boolean>>,
+  os: string,
+): boolean {
+  return flags.experimentalCamera && CAPTURE_PRIORITY_PLATFORMS.includes(os)
 }

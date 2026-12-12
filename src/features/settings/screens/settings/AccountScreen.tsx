@@ -2,7 +2,6 @@ import { settingsCopy } from '@/src/features/settings/copy/settingsCopy'
 import { useCommunications } from '@/src/features/settings/hooks/useCommunications'
 import { usePasswordReset } from '@/src/features/auth/hooks/usePasswordReset'
 import { useProviderSwitch } from '@/src/features/auth/hooks/useProviderSwitch'
-import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { useOrganizationsEnabled } from '@/src/features/organizations/hooks/useOrganizationsFlag'
 import {
   authCopy,
@@ -23,12 +22,6 @@ import { ProviderSwitchDialog } from '@/src/features/settings/components/Provide
 import { SettingsPage } from '@/src/features/settings/components/SettingsPage'
 import { styles } from '@/src/features/settings/components/settingsPage.styles'
 
-const PROVIDER_NAMES = {
-  google: authCopy.providerNameGoogle,
-  apple: authCopy.providerNameApple,
-  facebook: authCopy.providerNameFacebook,
-} as const
-
 /** Who the user is: sign-in, email, organizations, and account deletion. */
 export default function AccountScreen() {
   const organizationsEnabled = useOrganizationsEnabled()
@@ -36,10 +29,8 @@ export default function AccountScreen() {
   // at once.
   const communications = useCommunications()
   const { accountEmail, emailField } = communications
-  const signedIn = useAuthStore((s) => s.user !== null)
   const passwordReset = usePasswordReset()
   const providerSwitch = useProviderSwitch()
-  const signInProvider = providerSwitch.provider
   const deletion = useAccountDeletion()
 
   return (
@@ -52,16 +43,16 @@ export default function AccountScreen() {
         </>
       }
     >
-      {signedIn && passwordReset.method && (
+      {passwordReset.method && (
         <GlassSurface kind="card" style={styles.card}>
           <Text accessibilityRole="header" style={styles.cardTitle}>
             {settingsCopy.signIn}
           </Text>
-          {signInProvider ? (
+          {providerSwitch.providerName ? (
             <>
               <Text style={styles.subtitle}>
                 {formatCopy(settingsCopy.signedInWithTemplate, {
-                  provider: PROVIDER_NAMES[signInProvider],
+                  provider: providerSwitch.providerName,
                 })}
               </Text>
               {providerSwitch.available && (
@@ -171,7 +162,7 @@ export default function AccountScreen() {
       )}
 
       {/* Rare and destructive: last, in its own card. */}
-      {deletion.available && signedIn && (
+      {deletion.available && (
         <GlassSurface kind="card" style={styles.card}>
           <Text accessibilityRole="header" style={styles.cardTitle}>
             {settingsCopy.account}

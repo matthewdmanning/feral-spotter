@@ -11,12 +11,6 @@ import type { useProviderSwitch } from '@/src/features/auth/hooks/useProviderSwi
 import { settingsCopy } from '@/src/features/settings/copy/settingsCopy'
 import { styles } from './settingsPage.styles'
 
-const PROVIDER_NAMES = {
-  google: authCopy.providerNameGoogle,
-  apple: authCopy.providerNameApple,
-  facebook: authCopy.providerNameFacebook,
-} as const
-
 /**
  * The provider switch dialogs (#400): verify the email, explain, set a
  * password, and finish. While working, one spinner dialog that cannot be dismissed.
@@ -27,9 +21,8 @@ export function ProviderSwitchDialog({
   providerSwitch: ReturnType<typeof useProviderSwitch>
 }) {
   const { theme } = useUnistyles()
-  const { step, provider, busy } = providerSwitch
-  if (step === 'idle' || !provider) return null
-  const name = PROVIDER_NAMES[provider]
+  const { step, providerName: name, busy } = providerSwitch
+  if (step === 'idle' || !name) return null
 
   if (busy) {
     return (

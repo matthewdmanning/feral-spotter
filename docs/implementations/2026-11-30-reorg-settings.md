@@ -291,3 +291,18 @@
 | `src/features/settings/config/__tests__/capturePriority.test.ts`                  | Each priority's stored pair reads back as itself.                                      |
 
 **Verification:** `npx tsc --noEmit` and `npx expo lint`: clean. Jest: 172 suites, 846 tests. Functions: 18 suites, 184 tests. Emulator lane: 11 suites, 65 tests. Removing `&& hadDraft` fails the new deletion case.
+
+## 2026-12-12 — refactor (MVVM pass on PR #566)
+
+**Purpose:** take business rules out of the Settings pages and the email retry component, and remove a triplicated provider-name map.
+**Change:**
+
+- `usePreferences` (`settings/hooks/`) owns the Preferences page: theme and haptics saves, the Photos and Developer toggle groups, and capture priority. `capturePriorityVisible` (`settings/config/capturePriority.ts`) holds the flag-and-platform rule the screen used to compute.
+- `useAnalyticsChoice` (`settings/hooks/`) reads the analytics choice; undecided reads as off. Privacy and Data no longer reads the consent store.
+- The Download My Data, Delete My Data and account deletion hooks fold "signed in" into `available`. The Account and Privacy pages no longer read the auth store.
+- `useProviderSwitch` returns `providerName`. The Account page and `ProviderSwitchDialog` dropped their own copies of the provider-name map.
+- `useEmailSyncRetry` (`permissions/hooks/`) holds the email sync retry. `EmailSubscriptionRuntime` only mounts it.
+
+**Tests:** none added. The existing Settings flow tests cover each moved rule, including the runtime flag flip for capture priority.
+
+**Verification:** `npx expo lint src`: clean. Jest: 172 suites, 846 tests. `npm run typecheck`: one error, in `src/features/history/lib/__tests__/history.test.ts` (`SpotCoordinates` not found). It is already on the branch tip and not from this change.

@@ -1,28 +1,13 @@
 import { settingsCopy } from '@/src/features/settings/copy/settingsCopy'
-import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
-import { visiblePhotoToggles } from '@/src/features/settings/config/photoToggles'
-import {
-  CAPTURE_PRIORITY_SETTINGS,
-  capturePriorityOf,
-  type CapturePriority,
-} from '@/src/features/settings/config/capturePriority'
-import { FEATURE_FLAGS } from '@/src/shared/config/constants'
-import {
-  getThemeMode,
-  setThemeMode,
-  type ThemeMode,
-} from '@/src/shared/config/unistyles'
-import {
-  getHapticsEnabled,
-  selectionHaptic,
-  setHapticsEnabled,
-} from '@/src/shared/lib/haptics'
+import { usePreferences } from '@/src/features/settings/hooks/usePreferences'
+import type { CapturePriority } from '@/src/features/settings/config/capturePriority'
+import type { ThemeMode } from '@/src/shared/config/unistyles'
 import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { SegmentedControl } from '@/src/shared/ui/atoms/SegmentedControl'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { ToggleRow } from '@/src/shared/ui/molecules/ToggleRow'
-import { Fragment, useState } from 'react'
-import { Platform, View } from 'react-native'
+import { Fragment } from 'react'
+import { View } from 'react-native'
 import { SettingsPage } from '@/src/features/settings/components/SettingsPage'
 import { styles } from '@/src/features/settings/components/settingsPage.styles'
 
@@ -41,28 +26,10 @@ const CAPTURE_PRIORITY_OPTIONS: {
   { value: 'quality', label: settingsCopy.capturePriorityQuality },
 ]
 
-const VISIBLE_TOGGLES = visiblePhotoToggles(FEATURE_FLAGS, Platform.OS)
-const PHOTO_TOGGLES = VISIBLE_TOGGLES.filter((toggle) => !toggle.flag)
-const DEVELOPER_TOGGLES = VISIBLE_TOGGLES.filter((toggle) => toggle.flag)
-
-const CAPTURE_PRIORITY_PLATFORMS = ['android', 'ios']
-
 /** Device preferences: look and feel, and photo capture. Each applies at once. */
 export default function PreferencesScreen() {
-  const [themeMode, setSelectedThemeMode] = useState<ThemeMode>(getThemeMode)
-  const [hapticsOn, setHapticsOn] = useState(getHapticsEnabled)
-  const toggleHaptics = (next: boolean) => {
-    setHapticsEnabled(next)
-    setHapticsOn(next)
-    selectionHaptic()
-  }
-  const settings = useSettingsStore((s) => s.settings)
-  const updateSetting = useSettingsStore((s) => s.updateSetting)
-  const updateSettings = useSettingsStore((s) => s.updateSettings)
-  const capturePriority = capturePriorityOf(settings)
-  const showCapturePriority =
-    FEATURE_FLAGS.experimentalCamera &&
-    CAPTURE_PRIORITY_PLATFORMS.includes(Platform.OS)
+  const preferences = usePreferences()
+  const { settings, setToggle } = preferences
 
   return (
     <SettingsPage>
@@ -73,20 +40,18 @@ export default function PreferencesScreen() {
         <SegmentedControl
           label={settingsCopy.theme}
           options={THEME_OPTIONS}
-          value={themeMode}
+          value={preferences.themeMode}
           required
           onChange={(next) => {
-            if (!next) return // never: required
-            setThemeMode(next)
-            setSelectedThemeMode(next)
+            if (next) preferences.setThemeMode(next) // never null: required
           }}
           accessibilityLabel={settingsCopy.theme}
         />
         <View style={styles.divider} />
         <ToggleRow
           label={settingsCopy.hapticFeedback}
-          value={hapticsOn}
-          onValueChange={toggleHaptics}
+          value={preferences.hapticsOn}
+          onValueChange={preferences.setHaptics}
         />
       </GlassSurface>
 
@@ -95,38 +60,38 @@ export default function PreferencesScreen() {
           {settingsCopy.photos}
         </Text>
         {[
-          { title: settingsCopy.photos, toggles: PHOTO_TOGGLES },
-          { title: settingsCopy.developer, toggles: DEVELOPER_TOGGLES },
+          { title: null, toggles: preferences.photoToggles },
+          {
+            title: settingsCopy.developer,
+            toggles: preferences.developerToggles,
+          },
         ].map(
           ({ title, toggles }) =>
             toggles.length > 0 && (
-              <View key={title} style={styles.toggleGroup}>
-                {title === settingsCopy.developer && (
-                  <Text style={styles.groupTitle}>{title}</Text>
-                )}
+              <View key={title ?? 'photos'} style={styles.toggleGroup}>
+                {title && <Text style={styles.groupTitle}>{title}</Text>}
                 {toggles.map(({ key, label }, i) => (
                   <Fragment key={key}>
                     {i > 0 && <View style={styles.divider} />}
                     <ToggleRow
                       label={label}
                       value={settings[key]}
-                      onValueChange={(value) => updateSetting(key, value)}
+                      onValueChange={(value) => setToggle(key, value)}
                     />
                   </Fragment>
                 ))}
               </View>
             ),
         )}
-        {showCapturePriority && (
+        {preferences.showCapturePriority && (
           <SegmentedControl
             label={settingsCopy.capturePriority}
             options={CAPTURE_PRIORITY_OPTIONS}
-            value={capturePriority}
+            value={preferences.capturePriority}
             required
             singleRow
             onChange={(next) => {
-              if (!next) return
-              updateSettings(CAPTURE_PRIORITY_SETTINGS[next])
+              if (next) preferences.setCapturePriority(next)
             }}
             accessibilityLabel={settingsCopy.capturePriority}
           />
