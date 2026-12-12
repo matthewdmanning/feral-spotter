@@ -24,6 +24,9 @@ export const styles = StyleSheet.create((theme) => ({
   group: { gap: theme.spacing.sm },
   label: { ...theme.textVariants.labelSmall, color: theme.colors.muted },
   focused: { borderColor: theme.colors.accent },
+  // After `focused`: an invalid value keeps its danger edge while typing.
+  invalid: { borderColor: theme.colors.danger },
+  error: { ...theme.textVariants.bodySmall, color: theme.colors.danger },
   input: {
     ...theme.textVariants.body,
     ...fieldSurface(theme),

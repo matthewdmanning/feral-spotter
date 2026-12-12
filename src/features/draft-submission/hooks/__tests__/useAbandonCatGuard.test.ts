@@ -99,7 +99,7 @@ describe('useAbandonCatGuard (#304)', () => {
     const { blocked } = await attemptLeave()
 
     expect(blocked).toBe(false)
-    expect(ui.showAlert).not.toHaveBeenCalled()
+    expect(ui.useUIStore.getState().dialog).toBeNull()
   })
 
   it('lets a save through that navigates before the guard re-renders', async () => {
@@ -113,7 +113,7 @@ describe('useAbandonCatGuard (#304)', () => {
     const { blocked } = await attemptLeave()
 
     expect(blocked).toBe(true)
-    expect(ui.showAlert).not.toHaveBeenCalled()
+    expect(ui.useUIStore.getState().dialog).toBeNull()
     expect(mockDisablePrevention).toHaveBeenCalled()
     expect(mockRepeat).toHaveBeenCalledTimes(1)
   })
@@ -125,7 +125,7 @@ describe('useAbandonCatGuard (#304)', () => {
     const { blocked } = await attemptLeave()
 
     expect(blocked).toBe(false)
-    expect(ui.showAlert).not.toHaveBeenCalled()
+    expect(ui.useUIStore.getState().dialog).toBeNull()
   })
 
   it('removing clears the abandoned cat’s boxes, absences and id — and nothing else', async () => {

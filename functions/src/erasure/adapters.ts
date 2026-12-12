@@ -15,6 +15,7 @@ import {
   purgeSubmissionBackups,
 } from '../backups/submissionBackup'
 import type { UserDataDeletionPorts } from './deleteUserData'
+import { createFirebaseExportLinkStore } from '../export/exportLinkStore'
 import { retireConsentRecords } from '../consent/consentRecords'
 import { firestoreConsentDb } from '../consent/firestoreConsentDb'
 import type { EmailListProvider } from '../email/EmailListProvider'
@@ -130,6 +131,7 @@ export function createUserDataDeletionPorts(config: {
           .bucket(bucket)
           .deleteFiles({ prefix: submissionPrefix(uid, id) })
     },
+    exports: createFirebaseExportLinkStore({ bucket }),
     analytics,
     analyticsEpoch: (uid) => firestoreConsentDb.analyticsEpoch(uid),
     advanceAnalyticsEpoch: (uid, from) =>
@@ -161,6 +163,7 @@ export function createErasurePorts(config: {
 }): ErasurePorts {
   return {
     email: config.email,
+    exports: createFirebaseExportLinkStore({ bucket: config.bucket }),
     analytics: config.analytics,
     submissions: createStorageSubmissionStore(
       config.bucket,

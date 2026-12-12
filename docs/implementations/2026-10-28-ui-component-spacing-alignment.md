@@ -174,3 +174,33 @@ Second-pass validation: application/server/test typechecks and changed-file
 ESLint passed. The two new measured-width tests fail when width-based stacking
 is removed and pass with the restored condition. Final complete-suite results
 and native validation limits are recorded in the linked review.
+
+## 2026-12-03 — fix: audit feedback and action hierarchy
+
+**Purpose:** Keep action context visible during loading and make location recovery and organization refresh easier to identify.
+**Change:** Shared buttons retain their labels during loading, the sighting summary names its available location action, and organization refresh uses a secondary button. See [history map](2026-10-26-feat-reports-history-map.md) for its related chooser and reflow changes.
+
+## 2026-12-12 — refactor: keyboard handling and radio roles
+
+**Purpose:** Keep focused fields clear of the keyboard under Android edge-to-edge, and announce required segmented controls as single choices.
+**Change:** `KeyboardScreen` uses `react-native-keyboard-controller`'s `KeyboardAwareScrollView` on both platforms, under a root `KeyboardProvider`. It measures the focused input in window space, so callers no longer pass a header offset. A required `SegmentedControl` is a `radiogroup` of `radio` options with a checked state; optional controls stay buttons. The new native dependency needs a fresh dev build on Android and iOS.
+
+## 2026-12-12 — fix: design review of PR #566
+
+**Purpose:** Fix the clear placement, copy and token findings from a visual design review of the Settings, auth, Home and History changes.
+**Change:** Capture Priority sits with the photo toggles, above the Developer Mode group. History cards and map pins share `catCountLabel`: "1 cat", "3 cats", "No cats", matching the photo count. The reticle bend ratio is the `reticle.bendRatio` theme token. Sign In's "no account" row wraps at large font sizes. See [history map](2026-10-26-feat-reports-history-map.md) for the History screens.
+
+## 2026-12-12 — fix: dates follow the device's region
+
+**Purpose:** Follow `ui-ux-standards.md`: dates use the device's locale, with US English only as a fallback.
+**Change:** `formatDateTime`, `formatDate` and `formatTime` use the runtime's default locale, falling back to `en-US` when it has none. Explicit fields replace `dateStyle`, which Hermes lacks on older Android. The five-space gap between date and time is gone: History cards show the date over the time, and other places use the locale's own date-and-time join. `formatInlineDateTime` merged into `formatDateTime`.
+
+## 2026-12-12 — fix: design review decisions
+
+**Purpose:** Apply the owner's decisions on the open design review items for PR #566.
+**Change:**
+
+- Maps follow the app's theme mode on both platforms (`PlatformMap`), as `GlassSurface` does. Pin contrast on the dark map still needs a device check.
+- Sign In, Register and Account Name fields have visible labels above them, not placeholder-only names. Password fields give `current-password` or `new-password` autofill hints. Field groups are spaced wider than a label is from its field.
+- The Create screen status row reads "Recorded Location", "Enter Location" or "Edit Location", and "Date & Time Recorded" or "Time Unknown". Status and action labels use title case, the app's existing convention.
+- Dates leave the year off for this year, as calendar and mail apps do: "Dec 5" this year, "Dec 5, 2025" before.

@@ -34,6 +34,11 @@ import {
 } from '../../uploads/adapters'
 import { handleAdmitPhotoUpload } from '../../uploads/admission'
 import { createUserDataDeletionPorts } from '../adapters'
+import {
+  createFirebaseExportLinkStore,
+  exportPrefix,
+  exportRecords,
+} from '../../export/exportLinkStore'
 import { handleDeleteUserData } from '../deleteUserData'
 
 const bucketName = 'demo-feral-erasure.appspot.com'
@@ -90,6 +95,12 @@ async function seedAccount(uid: string): Promise<void> {
     .file(metadataPath)
     .save(metadataJson, { resumable: false, contentType: 'application/json' })
   await primary().file(photoPath).save('x', { resumable: false })
+  // A stored Download My Data copy, with its link record (ADR-0011).
+  await createFirebaseExportLinkStore({ bucket: bucketName }).create(
+    uid,
+    metadataJson,
+    new Date(),
+  )
   await firestoreConsentDb.append(uid, {
     kind: 'analytics',
     granted: true,
@@ -114,6 +125,11 @@ async function objectEvent(name: string) {
     generation: Number(info.generation),
     size: Number(info.size),
   }
+}
+
+async function storedExports(uid: string): Promise<number> {
+  const [files] = await primary().getFiles({ prefix: exportPrefix(uid) })
+  return files.length + (await exportRecords(uid).get()).size
 }
 
 async function storedPaths(uid: string): Promise<string[]> {
@@ -164,6 +180,7 @@ afterAll(async () => {
   const db = getFirestore()
   for (const uid of [prefixUid, longerUid, concurrentUid]) {
     await db.recursiveDelete(db.collection('consentRecords').doc(uid))
+    await db.recursiveDelete(db.collection('dataExports').doc(uid))
   }
   await db.recursiveDelete(db.collection('submissionBackupAccounts'))
   await deleteApp(app)
@@ -201,10 +218,13 @@ it('deletes the caller’s data, fences what was in flight, and keeps the accoun
 
   expect(await storedPaths(prefixUid)).toEqual([])
   expect((await backupRecord(prefixUid, 'sighting').get()).exists).toBe(false)
+  // Stored copies hold the deleted Sightings: they go too.
+  expect(await storedExports(prefixUid)).toBe(0)
   // The analytics person of the caller only.
   expect(erasedPersons).toEqual([[prefixUid]])
   // The other uid shares the first's characters; its data survives.
   expect(await storedPaths(longerUid)).toEqual(objectPaths(longerUid).sort())
+  expect(await storedExports(longerUid)).toBe(2)
   expect((await backupRecord(longerUid, 'sighting').get()).exists).toBe(true)
   // The account stays: Auth user and consent records, for both uids.
   expect(await authUserExists(prefixUid)).toBe(true)

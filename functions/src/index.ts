@@ -41,6 +41,10 @@ import {
 } from './erasure/adapters'
 import { handleDeleteAccount } from './erasure/deleteAccount'
 import { handleDeleteUserData } from './erasure/deleteUserData'
+import { forEachLimit } from './concurrency'
+import { createDataExportPorts } from './export/adapters'
+import { handleExportUserData } from './export/exportUserData'
+import { createFirebaseExportLinkStore } from './export/exportLinkStore'
 import { createUnlinkPorts } from './auth/adapters'
 import { handleUnlinkSignInProvider } from './auth/unlinkSignInProvider'
 import { handleConsentRecords } from './consent/consentRecords'
@@ -281,21 +285,14 @@ export const sweepPhotosWithoutMetadata = onSchedule(
       )
     }
 
-    let next = 0
-    const worker = async () => {
-      while (next < doomed.length) {
-        const name = doomed[next++]
-        // One failure must not abandon the rest of the sweep.
-        try {
-          await bucket.file(name).delete()
-        } catch (error) {
-          console.error(`[sweep] failed to delete ${name}`, error)
-        }
+    await forEachLimit(doomed, SWEEP_DELETE_CONCURRENCY, async (name) => {
+      // One failure must not abandon the rest of the sweep.
+      try {
+        await bucket.file(name).delete()
+      } catch (error) {
+        console.error(`[sweep] failed to delete ${name}`, error)
       }
-    }
-    await Promise.all(
-      Array.from({ length: SWEEP_DELETE_CONCURRENCY }, () => worker()),
-    )
+    })
   },
 )
 
@@ -361,6 +358,18 @@ export const deleteAccount = onCall(
         backupBucket: BACKUP_BUCKET.value(),
       }),
     ),
+)
+
+// Settings → Download My Data (ADR-0011): a link to one JSON copy of the
+// caller's account, consent records, Sighting metadata (photos listed, not
+// sent) and organization records, kept a day. Read-only. Signing needs
+// Service Account Token Creator on the Functions service account.
+export const exportUserData = onCall((request) =>
+  handleExportUserData(
+    request,
+    createDataExportPorts({ bucket: BUCKET_NAME }),
+    createFirebaseExportLinkStore({ bucket: BUCKET_NAME }),
+  ),
 )
 
 // #537: delete the caller's Submissions, their backups and their PostHog

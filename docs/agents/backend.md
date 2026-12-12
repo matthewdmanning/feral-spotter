@@ -50,6 +50,31 @@ Organization data and consent records use server-only Firestore (ADR-0008, ADR-0
   call the SDK's `unlink()` itself; only a modified client can, and it can only
   strip its own account, so there is no server-side repair. See
   [ADR-0001](../adr/0001-firebase-auth-over-google-signin.md).
+- **Download My Data** ([ADR-0011](../adr/0011-data-export-links.md)): the
+  `exportUserData` callable stores one JSON copy of the token's account
+  (Auth profile, consent snapshot and history, each Sighting's
+  `metadata.json` with photos listed by name, type and size, organization
+  records) at `exports/{uid}/{exportId}.json` and answers a V4 signed link.
+  `dataExports/{uid}/exportLinks` records each copy, kept 24 hours. Each
+  request in that day signs a fresh link to the same copy, lasting 12 hours
+  or until the copy expires. Under an hour left, a new copy is built.
+  Read-only; no recent sign-in needed. The app opens the link in the
+  browser. Erasure deletes the copies and records.
+  - Link lifetime: `signBlob` keys verify for 12 hours after signing, so a
+    link never runs longer. The day comes from re-signing, not a longer
+    link.
+  - App timeout: the app gives up after 60 s, the callable's own limit.
+    `EXPO_PUBLIC_EXPORT_USER_DATA_TIMEOUT_MS` overrides it; an invalid
+    value falls back to 60 s. Raise the callable's `timeoutSeconds` with it.
+  - Signing: the Functions service account needs Service Account Token
+    Creator on itself (`signBlob`).
+  - Expiry: TTL on `exportLinks.expireAt` (`firestore.indexes.json`) and
+    `storage.lifecycle.json` (two days, so a copy outlives its last link),
+    applied with
+    `gcloud storage buckets update gs://<bucket> --lifecycle-file=storage.lifecycle.json`.
+    That replaces the bucket's whole lifecycle config: merge first.
+  - Emulator: signing fails there, so the adapter returns a download-token
+    URL instead.
 - **Tester allowlist**: `gateTesterAllowlist` (`beforeUserSignedIn`) sets an
   `allowedTester` claim at sign-in, from `TESTER_ALLOWLIST_EMAILS`.
   `storage.rules` does not check it yet (#267). `admitPhotoUpload` does: an
@@ -112,6 +137,7 @@ precedence over the GitHub values pulled into `.env.development.local`.
 | `EXPO_PUBLIC_UPLOAD_ADMISSION_URL`   | `http://<host>:5001/<project>/us-central1/admitPhotoUpload`     | Photo and metadata uploads need a grant (#486)                                          |
 | `EXPO_PUBLIC_DELETE_ACCOUNT_URL`     | `http://<host>:5001/<project>/us-central1/deleteAccount`        | Optional. Unset hides account deletion in Settings (#433)                               |
 | `EXPO_PUBLIC_DELETE_USER_DATA_URL`   | `http://<host>:5001/<project>/us-central1/deleteUserData`       | Optional. Unset hides Delete My Data in Settings (#537)                                 |
+| `EXPO_PUBLIC_EXPORT_USER_DATA_URL`   | `http://<host>:5001/<project>/us-central1/exportUserData`       | Optional. Unset hides Download My Data in Settings                                      |
 | `EXPO_PUBLIC_CONSENT_RECORDS_URL`    | `http://<host>:5001/<project>/us-central1/consentRecords`       | Optional. Unset keeps consent choices on the device (ADR-0009)                          |
 | `EXPO_PUBLIC_UNLINK_PROVIDER_URL`    | `http://<host>:5001/<project>/us-central1/unlinkSignInProvider` | Optional. Unset hides switching to email sign-in in Settings (#400)                     |
 

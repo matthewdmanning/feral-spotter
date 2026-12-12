@@ -31,6 +31,15 @@ describe('buildCacheMetadata', () => {
       accuracy: 5,
     })
   })
+
+  it('carries report_injured only when it is true', () => {
+    expect(
+      buildCacheMetadata({ ...submission, report_injured: true }),
+    ).toMatchObject({ report_injured: true })
+    expect(
+      buildCacheMetadata({ ...submission, report_injured: false }),
+    ).not.toHaveProperty('report_injured')
+  })
 })
 
 describe('foldBoxesIntoCat', () => {

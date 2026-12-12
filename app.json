@@ -41,6 +41,7 @@
       "./plugins/withCmakeVersion",
       "./plugins/withPixel7Architecture",
       "./plugins/withKotlinVersion",
+      "./plugins/withSdkVersion",
       "react-native-liquid-glassmorphism",
       "./plugins/withPhosphorTabDrawables",
       "./plugins/withProfileable",

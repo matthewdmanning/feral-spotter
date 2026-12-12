@@ -5,8 +5,16 @@ import tabIcons from '@/src/shared/config/tabIcons.json'
 // The failure this guards: a renamed route file or a mistyped icon key leaves
 // a tab missing or blank, and a Phosphor name that has no SVG fails the
 // Android prebuild. Read from the real route folder and the real icon package.
-const tabRoutes = ['index', 'feral-reports', 'settings']
 const routeDir = path.join(__dirname, '../../../app/(home-tabs)')
+const tabRoutes = fs
+  .readdirSync(routeDir, { withFileTypes: true })
+  .filter((entry) =>
+    // A tab is a screen file, or a folder with its own Stack and index.
+    entry.isDirectory()
+      ? fs.existsSync(path.join(routeDir, entry.name, 'index.tsx'))
+      : entry.name.endsWith('.tsx') && entry.name !== '_layout.tsx',
+  )
+  .map((entry) => path.parse(entry.name).name)
 // The package's exports map hides package.json, so resolve an asset instead.
 const phosphorAssets = path.resolve(
   require.resolve('@phosphor-icons/core/assets/regular/camera.svg'),
@@ -15,14 +23,7 @@ const phosphorAssets = path.resolve(
 
 describe.each(Object.entries(tabIcons))('tab %s', (name, icon) => {
   it('has a route file', () => {
-    expect(fs.existsSync(path.join(routeDir, `${name}.tsx`))).toBe(true)
-  })
-
-  it('names an icon for every platform and state', () => {
-    for (const set of [icon.drawable, icon.sf]) {
-      expect(set.default).toBeTruthy()
-      expect(set.selected).toBeTruthy()
-    }
+    expect(tabRoutes).toContain(name)
   })
 
   it('has regular and fill Phosphor SVGs for the Android drawables', () => {

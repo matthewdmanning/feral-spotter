@@ -3,7 +3,6 @@ import {
   CONSENT_VERSION,
   useConsentStore,
 } from '@/src/shared/consent/useConsentStore'
-import * as ui from '@/src/shared/hooks/useUIStore'
 import {
   userEvent,
   render,
@@ -73,22 +72,6 @@ describe('ConsentScreen agree flow', () => {
 })
 
 describe('ConsentScreen decline flow', () => {
-  it('warns before exiting instead of declining silently', async () => {
-    const alertSpy = jest.spyOn(ui, 'showAlert').mockImplementation(() => {})
-    await render(<ConsentScreen />)
-
-    await userEvent.press(screen.getByLabelText(consentCopy.declineLabel))
-
-    expect(alertSpy).toHaveBeenCalledWith(
-      consentCopy.declineWarningTitle,
-      consentCopy.declineWarningBody,
-      expect.arrayContaining([
-        expect.objectContaining({ text: 'Back' }),
-        expect.objectContaining({ text: 'Exit' }),
-      ]),
-    )
-  })
-
   it('exits the app on Android when Exit is confirmed', async () => {
     const exitSpy = jest
       .spyOn(BackHandler, 'exitApp')

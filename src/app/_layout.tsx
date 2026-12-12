@@ -10,9 +10,9 @@
  */
 
 import { reportError } from '@/src/shared/analytics/analytics'
-import { useOrganizationsEnabled } from '@/src/features/organizations/hooks/useOrganizationsFlag'
 import { navigationCopy } from '@/src/shared/config/text'
 import { stackScreenOptions } from '@/src/shared/ui/molecules/stackScreenOptions'
+import { useOrganizationsEnabled } from '@/src/features/organizations/hooks/useOrganizationsFlag'
 import '@/src/shared/config/unistyles'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import { initializeDraft } from '@/src/features/draft-submission/hooks/useDraftStartupStore'
@@ -78,6 +78,19 @@ export default function RootLayout() {
           name="sighting/[id]"
           options={{ title: navigationCopy.sighting }}
         />
+        {/* Settings pages, opened from the Settings tab */}
+        <Stack.Screen
+          name="settings/account"
+          options={{ title: navigationCopy.settingsAccount }}
+        />
+        <Stack.Screen
+          name="settings/privacy"
+          options={{ title: navigationCopy.settingsPrivacy }}
+        />
+        <Stack.Screen
+          name="settings/preferences"
+          options={{ title: navigationCopy.settingsPreferences }}
+        />
         <Stack.Screen
           name="intro-flow"
           options={{ headerShown: false, gestureEnabled: false }}
@@ -125,12 +138,13 @@ export default function RootLayout() {
           }}
         />
 
-        {/* Organizations routes exist only while the feature is on */}
+        {/* Organization Sharing sits above the tabs, so Back from a Sighting
+            returns to it. Only while the feature is on. */}
         <Stack.Protected guard={organizationsEnabled}>
-          <Stack.Screen name="organizations/index" />
-          <Stack.Screen name="organizations/[id]/index" />
-          <Stack.Screen name="organizations/[id]/members" />
-          <Stack.Screen name="organizations/[id]/sightings" />
+          <Stack.Screen
+            name="organization-sharing"
+            options={{ title: navigationCopy.organizationSharing }}
+          />
         </Stack.Protected>
 
         {/* Submission nested Stack owns its own headers */}

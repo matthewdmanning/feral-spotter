@@ -11,7 +11,7 @@
 
 import { useUnistyles } from 'react-native-unistyles'
 import { MAX_FONT_SIZE_MULTIPLIER } from '@/src/shared/config/text'
-import { BUTTON_ROW_STACK_FONT_SCALE } from '@/src/shared/config/constants'
+import { useStackForFontScale } from '@/src/shared/hooks/useStackForFontScale'
 import { Children, isValidElement, useState, type ReactNode } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import { styles } from './ButtonRow.styles'
@@ -28,6 +28,7 @@ export function ButtonRow({
 }: ButtonRowProps) {
   // useWindowDimensions updates when the OS font size changes.
   const { fontScale, width } = useWindowDimensions()
+  const largeText = useStackForFontScale()
   const { theme } = useUnistyles()
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null)
   const items = Children.toArray(children)
@@ -37,8 +38,7 @@ export function ButtonRow({
       theme.controlWidth[cellWidth] *
       Math.min(fontScale, MAX_FONT_SIZE_MULTIPLIER) +
     Math.max(0, items.length - 1) * theme.layout.stackGap
-  const stacked =
-    fontScale >= BUTTON_ROW_STACK_FONT_SCALE || requiredWidth > availableWidth
+  const stacked = largeText || requiredWidth > availableWidth
   styles.useVariants({ stacked })
 
   return (

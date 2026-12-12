@@ -34,20 +34,22 @@ at an SDK that has platform 37:
 | Install on USB | `./gradlew :app:installDebug`                              |
 
 Its app ID is `com.mmanning.feralcamera`, so it installs beside the Expo app.
-Its `gradle/libs.versions.toml` pins React Native's AGP, minSdk and compileSdk,
-and the camera module's CameraX version, because both builds compile the same
-camera core ([ADR 0010](../adr/0010-shared-android-camera-core.md)). After an
-Expo or React Native upgrade, update that catalog to match. CI builds it in
+Its `gradle/libs.versions.toml` pins the Expo app's AGP, Kotlin, minSdk,
+compileSdk and targetSdk, and the camera module's CameraX version, because both
+builds compile the same camera core
+([ADR 0010](../adr/0010-shared-android-camera-core.md)). After an Expo or React
+Native upgrade, update that catalog to match. CI builds it in
 `.github/workflows/standalone-camera-app.yml`.
 
 ## Emulator builds
 
 Both emulator builds make a debug APK for an Android emulator. They build only
-`x86_64` and compile and target Android 17 (API 37) with the
-[API 37 init script](../../scripts/gradle/target-sdk-37.gradle). The release
-build keeps the React Native default target. Android 17 has no 32-bit `x86`
-system images. Both builds keep the app ID and the debug signing key, so
-`adb install -r` keeps the app's saved state.
+`x86_64` and compile and target Android 17 (API 37). All Expo Android builds
+now pin `compileSdkVersion` and `targetSdkVersion` to 37 via
+[withSdkVersion.js](../../plugins/withSdkVersion.js), and the emulator script
+also passes the [API 37 init script](../../scripts/gradle/target-sdk-37.gradle).
+Android 17 has no 32-bit `x86` system images. Both builds keep the app ID and
+the debug signing key, so `adb install -r` keeps the app's saved state.
 
 ### Local emulator build
 
@@ -140,6 +142,8 @@ builds that do not test analytics. Use `.env.example` for their names.
   reach the build. Map new build settings there when release needs them.
   `EXPO_PUBLIC_UPLOAD_ADMISSION_URL`, `EXPO_PUBLIC_CONSENT_RECORDS_URL` and
   `EXPO_PUBLIC_DELETE_ACCOUNT_URL`, `EXPO_PUBLIC_DELETE_USER_DATA_URL`,
+  `EXPO_PUBLIC_EXPORT_USER_DATA_URL`, `EXPO_PUBLIC_PRIVACY_POLICY_URL`,
+  `EXPO_PUBLIC_DATA_POLICY_URL`
   and `EXPO_PUBLIC_UNLINK_PROVIDER_URL` are GitHub variables.
 - `EXPO_PUBLIC_*` values are embedded in the bundle. Restart Metro after changing
   them for a debug drive. Rebuild standalone artifacts to update their bundle.

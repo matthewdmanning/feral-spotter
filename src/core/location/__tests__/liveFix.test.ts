@@ -77,22 +77,4 @@ describe('startLocationCapture', () => {
     expect(getLocationCaptureState().status).toBe('idle')
     expect(mockWatchPositionAsync).not.toHaveBeenCalled()
   })
-
-  it('resolves to a stubbed fix in dev without watching for a real one', async () => {
-    useConsentStore.getState().markAccepted()
-    mockGetForegroundPermissionsAsync.mockResolvedValue({
-      granted: true,
-      android: { accuracy: 'fine' },
-    })
-
-    await startLocationCapture()
-
-    const state = getLocationCaptureState()
-    expect(state.status).toBe('resolved')
-    expect(state.result).toMatchObject({
-      latitude: 34.6834,
-      longitude: -82.8374,
-    })
-    expect(mockWatchPositionAsync).not.toHaveBeenCalled()
-  })
 })

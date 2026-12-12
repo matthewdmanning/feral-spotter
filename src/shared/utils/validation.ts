@@ -2,7 +2,17 @@
  * Validation utilities for submission data
  */
 
-import { formatCopy, validationCopy } from '@/src/shared/config/text'
+import { authCopy, formatCopy, validationCopy } from '@/src/shared/config/text'
+
+/** One `@`, a dot in the domain, no spaces. The server makes the real check. */
+const EMAIL_FORMAT = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** Why `value` cannot be sent as an email address, as inline copy; null when it can. */
+export function emailAddressProblem(value: string): string | null {
+  const address = value.trim()
+  if (!address) return validationCopy.missingEmailMessage
+  return EMAIL_FORMAT.test(address) ? null : authCopy.validEmailMessage
+}
 
 /**
  * The #265 hard blocks on sending a draft, as alert lines.

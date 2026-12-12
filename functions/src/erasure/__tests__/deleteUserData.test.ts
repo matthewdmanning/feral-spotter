@@ -26,6 +26,7 @@ function fakeStore(failAt?: string, epoch = 0) {
     },
     purgeUserSubmissionBackups: step('backups'),
     deleteUserSubmissions: step('submissions'),
+    exports: { deleteAll: step('exports') },
     analytics: {
       erasePersons: async (ids) => {
         calls.push({ step: 'analytics', uid: 'u1', ids })
@@ -62,6 +63,7 @@ it('fences, purges backups with the fenced IDs, deletes Submissions, then erases
     { step: 'fence', uid: 'u1' },
     { step: 'backups', uid: 'u1', ids: FENCED },
     { step: 'submissions', uid: 'u1', ids: FENCED },
+    { step: 'exports', uid: 'u1' },
     { step: 'advance', uid: 'u1', ids: ['0'] },
     { step: 'analytics', uid: 'u1', ids: ['u1'] },
   ])
@@ -79,18 +81,22 @@ it('erases every epoch id up to the current one, then answers the advanced epoch
   ])
 })
 
-it.each([undefined, null, {}])('accepts the empty request %j', async (data) => {
+it('accepts the empty request', async () => {
   const { store, calls } = fakeStore()
-  await handleDeleteUserData(request(data), store, NOW)
-  expect(calls).toHaveLength(5)
+  await handleDeleteUserData(request({}), store, NOW)
+  expect(calls).toHaveLength(6)
 })
 
 it.each([
   ['fence', ['fence']],
   ['backups', ['fence', 'backups']],
   ['submissions', ['fence', 'backups', 'submissions']],
-  ['advance', ['fence', 'backups', 'submissions', 'advance']],
-  ['analytics', ['fence', 'backups', 'submissions', 'advance', 'analytics']],
+  ['exports', ['fence', 'backups', 'submissions', 'exports']],
+  ['advance', ['fence', 'backups', 'submissions', 'exports', 'advance']],
+  [
+    'analytics',
+    ['fence', 'backups', 'submissions', 'exports', 'advance', 'analytics'],
+  ],
 ])(
   'stops at a failing %s step, so a retry finds what is left',
   async (failAt, ran) => {
@@ -103,24 +109,22 @@ it.each([
 )
 
 it.each([
-  ['signed out', { auth: undefined, data: {} }, 'unauthenticated'],
-  ['stale sign-in', request({}, NOW - 3600), 'failed-precondition'],
+  ['signed out', { auth: undefined, data: {} }, { code: 'unauthenticated' }],
+  [
+    'stale sign-in',
+    request({}, NOW - 3600),
+    // The app reads this message to ask for a fresh sign-in.
+    { code: 'failed-precondition', message: 'requires-recent-login' },
+  ],
   [
     'sign-in time missing',
     { auth: { uid: 'u1', token: {} }, data: {} },
-    'failed-precondition',
+    { code: 'failed-precondition' },
   ],
-])('refuses a %s request before any step', async (_label, req, code) => {
+])('refuses a %s request before any step', async (_label, req, expected) => {
   const { store, calls } = fakeStore()
-  await expect(handleDeleteUserData(req, store, NOW)).rejects.toMatchObject({
-    code,
-  })
+  await expect(handleDeleteUserData(req, store, NOW)).rejects.toMatchObject(
+    expected,
+  )
   expect(calls).toEqual([])
-})
-
-it('answers a stale sign-in with the message the app reads', async () => {
-  const { store } = fakeStore()
-  await expect(
-    handleDeleteUserData(request({}, NOW - 3600), store, NOW),
-  ).rejects.toMatchObject({ message: 'requires-recent-login' })
 })

@@ -6,12 +6,15 @@
  */
 
 import { useQueryClient } from '@tanstack/react-query'
+import { DELETE_ACCOUNT_URL } from '@/src/shared/config/constants'
 import { useCallback, useRef, useState } from 'react'
 import { authProvider } from '@/src/features/auth/lib'
+import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import {
   isSignInCancelled,
   isWrongPasswordError,
 } from '@/src/features/auth/lib/reauthErrors'
+import type { AccountDeletionStep } from '@/src/features/settings/config/deletionSteps'
 import { accountDeletionCopy } from '@/src/features/settings/copy/settingsCopy'
 import { reportError } from '@/src/shared/analytics/analytics'
 import {
@@ -30,11 +33,9 @@ import {
   reconcileDeletion,
 } from '@/src/workflows/account-deletion/lib/accountDeletion'
 
-export type AccountDeletionStep =
-  'closed' | 'warning' | 'sightingsWarning' | 'password' | 'deleting'
-
 export function useAccountDeletion() {
   const queryClient = useQueryClient()
+  const signedIn = useAuthStore((s) => s.user !== null)
   const [step, setStep] = useState<AccountDeletionStep>('closed')
   const [deleteSightings, setDeleteSightings] = useState(false)
   const [password, setPassword] = useState('')
@@ -158,6 +159,8 @@ export function useAccountDeletion() {
   }, [run, usesPassword])
 
   return {
+    // Offered to a signed-in account where its server endpoint is set.
+    available: signedIn && !!DELETE_ACCOUNT_URL,
     step,
     usesPassword,
     deleteSightings,

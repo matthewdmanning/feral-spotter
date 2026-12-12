@@ -1,5 +1,6 @@
 import type { SubmissionCacheFile } from '@/src/shared/lib/submissionCache'
 import { observedCat } from '@/src/test-utils/catFixtures'
+import { sighting } from '@/src/test-utils/sightingFixtures'
 import {
   groupSightingsBySpot,
   ownSightings,
@@ -7,35 +8,17 @@ import {
   profilePicUri,
   reportCardTime,
   sightingCardAction,
+  sightingRoute,
+  spotPress,
   sightingTime,
   sortBySightingTime,
-  type SpotCoordinates,
+  type SightingSpot,
 } from '@/src/features/history/lib/history'
-import { mapViewForSpots, type MapSize } from '@/src/shared/lib/mapView'
-
-function sighting(
-  id: string,
-  created_at: string,
-  at: SpotCoordinates | null,
-  catCount: number,
-  extra: Partial<SubmissionCacheFile> = {},
-): SubmissionCacheFile {
-  return {
-    id,
-    created_at,
-    updated_at: created_at,
-    status: 'Submitted',
-    metadata: {
-      location_method: 'device',
-      time_method: 'device',
-      ...(at ?? {}),
-    },
-    cats: Array.from({ length: catCount }, (_, i) =>
-      observedCat({ local_id: `${id}-c${i}` }),
-    ),
-    ...extra,
-  }
-}
+import {
+  mapViewForSpots,
+  type MapPoint,
+  type MapSize,
+} from '@/src/shared/lib/mapView'
 
 // ~11 m per 0.0001° of latitude.
 const COLONY = { latitude: 34.6834, longitude: -82.8374 }
@@ -175,7 +158,7 @@ describe('mapViewForSpots', () => {
     Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))
 
   // Every pin must land inside the map frame at the chosen zoom.
-  function allInside(spots: SpotCoordinates[], size: MapSize) {
+  function allInside(spots: MapPoint[], size: MapSize) {
     const view = mapViewForSpots(spots, size)!
     const world = TILE * 2 ** view.zoom
     return spots.every((s) => {
@@ -253,5 +236,88 @@ describe('profilePicUri', () => {
     expect(
       profilePicUri(withPic, { ...observedCat(), profile_box: box('p1') }),
     ).toBe('file:///cache/p1.jpg')
+  })
+})
+
+describe('sightingRoute', () => {
+  const draft = (id: string) =>
+    sighting(id, '2026-10-01T00:00:00Z', null, 0, { status: 'In Progress' })
+
+  it('a sent Sighting pushes its read-only page', () => {
+    expect(
+      sightingRoute(sighting('s', '2026-10-01T00:00:00Z', null, 1), 'current'),
+    ).toEqual({
+      method: 'push',
+      href: { pathname: '/sighting/[id]', params: { id: 's' } },
+    })
+  })
+
+  it('the resumable draft goes back to the create screen', () => {
+    expect(sightingRoute(draft('current'), 'current')).toEqual({
+      method: 'navigate',
+      href: '/submission/create',
+    })
+  })
+
+  it('an abandoned draft has nowhere to go', () => {
+    expect(sightingRoute(draft('stale'), 'current')).toBeNull()
+  })
+})
+
+describe('spotPress', () => {
+  const at = (
+    id: string,
+    status: SubmissionCacheFile['status'] = 'Submitted',
+  ) => sighting(id, '2026-10-01T00:00:00Z', null, 1, { status })
+  const spot = (...sightingIds: string[]): SightingSpot => ({
+    id: sightingIds[0],
+    latitude: 0,
+    longitude: 0,
+    catCount: sightingIds.length,
+    sightingIds,
+  })
+
+  it('one sent Sighting opens it', () => {
+    expect(spotPress(spot('a'), [at('a')], undefined)).toEqual({
+      kind: 'open',
+      route: {
+        method: 'push',
+        href: { pathname: '/sighting/[id]', params: { id: 'a' } },
+      },
+    })
+  })
+
+  it('one resumable draft resumes it', () => {
+    expect(spotPress(spot('d'), [at('d', 'In Progress')], 'd')).toEqual({
+      kind: 'open',
+      route: { method: 'navigate', href: '/submission/create' },
+    })
+  })
+
+  it('one abandoned draft does nothing', () => {
+    expect(spotPress(spot('d'), [at('d', 'In Progress')], undefined)).toEqual({
+      kind: 'none',
+    })
+  })
+
+  it('several Sightings open the chooser, in the spot order', () => {
+    const rows = [at('a'), at('b')]
+    expect(spotPress(spot('b', 'a'), rows, undefined)).toEqual({
+      kind: 'choose',
+      caches: [rows[1], rows[0]],
+    })
+  })
+
+  it('a Sighting gone since the pin was drawn is left out', () => {
+    expect(spotPress(spot('gone'), [at('a')], undefined)).toEqual({
+      kind: 'none',
+    })
+    expect(spotPress(spot('a', 'gone'), [at('a')], undefined)).toEqual({
+      kind: 'open',
+      route: {
+        method: 'push',
+        href: { pathname: '/sighting/[id]', params: { id: 'a' } },
+      },
+    })
   })
 })

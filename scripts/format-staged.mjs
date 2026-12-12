@@ -68,7 +68,8 @@ const checkOnly = formattable.filter((f) => partlyStaged.has(f))
 
 if (rewritable.length > 0) {
   prettier(['--write', '--log-level', 'warn', '--', ...rewritable])
-  git('add', '--', ...rewritable)
+  // -f: each path is already staged, even one under a .gitignore rule.
+  git('add', '-f', '--', ...rewritable)
 }
 
 if (checkOnly.length > 0) {

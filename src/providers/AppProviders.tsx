@@ -15,6 +15,8 @@
  *   GestureHandlerRootView — required at the app root for
  *     react-native-gesture-handler-backed gestures (react-navigation
  *     native-stack swipe-back included) to work at all.
+ *   KeyboardProvider — react-native-keyboard-controller's keyboard tracking,
+ *     which KeyboardScreen's scroll column reads on both platforms.
  *   PostHogProvider — analytics; a third-party data-collection library, so it
  *     only mounts once the user has accepted the consent disclosure AND the
  *     narrower analytics opt-in (see useConsentStore) — in addition to the
@@ -35,6 +37,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { createQueryClient } from '@/src/shared/lib/queryClient'
 import { OrganizationsRuntime } from '@/src/features/organizations/components/OrganizationsRuntime'
 import { AccountConsentRuntime } from '@/src/features/auth/components/AccountConsentRuntime'
+import { EmailSubscriptionRuntime } from '@/src/features/permissions/components/EmailSubscriptionRuntime'
 import { AccountDeletionRuntime } from '@/src/workflows/account-deletion/components/AccountDeletionRuntime'
 import { usePendingDeletionStore } from '@/src/shared/lib/pendingDeletion'
 import { AlertHost } from '@/src/shared/ui/organisms/AlertHost'
@@ -79,6 +82,7 @@ import { PostHogProvider, usePostHog, type PostHog } from 'posthog-react-native'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Appearance } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { UnistylesRuntime } from 'react-native-unistyles'
 
 // Expo embeds values from app.config.js extras into native builds.
@@ -247,6 +251,7 @@ export function AppProviders({ children }: AppProvidersProps) {
         <SystemThemeSync />
         <OrganizationsRuntime />
         <AccountConsentRuntime />
+        <EmailSubscriptionRuntime />
         <AccountDeletionRuntime />
         {/* Outside ErrorBoundary's children so a caught render error still
           leaves the app able to raise a dialog. */}
@@ -268,7 +273,9 @@ export function AppProviders({ children }: AppProvidersProps) {
             <AnalyticsBridge key={uid} uid={uid} />
           </PostHogProvider>
         )}
-        <ErrorBoundary>{children}</ErrorBoundary>
+        <KeyboardProvider>
+          <ErrorBoundary>{children}</ErrorBoundary>
+        </KeyboardProvider>
       </GestureHandlerRootView>
     </QueryClientProvider>
   )

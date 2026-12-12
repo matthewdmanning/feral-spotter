@@ -4,7 +4,7 @@
  * forgets it. A workflow because the device half spans every feature that
  * keeps account data.
  *
- * Kept on the device: photos in the media library ("Keep Photos on Device").
+ * Kept on the device: photos in the media library ("Keep on Device").
  * They belong to the user, not the app.
  */
 
@@ -21,6 +21,7 @@ import { forgetPostHogDevice } from '@/src/shared/analytics/posthogClient'
 import { DELETE_ACCOUNT_URL } from '@/src/shared/config/constants'
 import { setThemeMode } from '@/src/shared/config/unistyles'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
+import { postCallable, type CallableAnswer } from '@/src/shared/lib/callable'
 import { mmkvInstance } from '@/src/shared/lib/storage'
 import {
   getPendingDeletion,
@@ -69,6 +70,12 @@ export async function deleteAccountOnServer(
  * sign-in time of the re-authentication just done. Resolves with the
  * callable's result once the server answers `deleted`.
  */
+/** What the deletion callables return in `result`. */
+interface DeletionAnswer {
+  deleted?: boolean
+  analyticsEpoch?: unknown
+}
+
 export async function callDeletionCallable(
   url: string,
   uid: string,
@@ -80,23 +87,13 @@ export async function callDeletionCallable(
   const token = await authProvider.getToken(true)
   if (authProvider.getCurrentUser()?.uid !== uid)
     throw new Error('ACCOUNT_CHANGED')
-  let response: Response
+  let answer: CallableAnswer<DeletionAnswer>
   try {
-    response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ data }),
-    })
+    answer = await postCallable<DeletionAnswer>(url, token, data)
   } catch (error) {
     throw new AmbiguousDeletionError(String(error))
   }
-  const body = (await response.json().catch(() => null)) as {
-    result?: { deleted?: boolean; analyticsEpoch?: unknown }
-    error?: { message?: string }
-  } | null
+  const { response, body } = answer
   if (response.ok && body?.result?.deleted) {
     return { deleted: true, analyticsEpoch: body.result.analyticsEpoch }
   }

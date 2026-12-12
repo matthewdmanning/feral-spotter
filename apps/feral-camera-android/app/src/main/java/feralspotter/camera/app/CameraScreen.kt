@@ -58,9 +58,15 @@ fun CameraScreen(
 
     Column(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
       TopBar(state = state, viewModel = viewModel)
-      if (state.settings.diagnostics) DiagnosticsOverlay(state.diagnostics)
-      state.error?.let { ErrorBanner(it) }
-      Box(modifier = Modifier.weight(1f))
+      Column(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        if (state.settings.diagnostics) {
+          DiagnosticsOverlay(
+            lines = state.diagnostics,
+            modifier = Modifier.weight(1f, fill = false)
+          )
+        }
+        state.error?.let { ErrorBanner(it) }
+      }
       BottomBar(state = state, viewModel = viewModel, controller = controller)
     }
   }
@@ -153,9 +159,14 @@ private fun BottomBar(
 }
 
 @Composable
-private fun DiagnosticsOverlay(lines: List<String>) {
+private fun DiagnosticsOverlay(lines: List<String>, modifier: Modifier = Modifier) {
   Column(
-    modifier = Modifier.fillMaxWidth().padding(8.dp).background(Scrim).padding(8.dp)
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(8.dp)
+      .background(Scrim)
+      .verticalScroll(rememberScrollState())
+      .padding(8.dp)
   ) {
     lines.forEach { Text(it, color = Color.White, fontSize = 11.sp, maxLines = 4) }
   }

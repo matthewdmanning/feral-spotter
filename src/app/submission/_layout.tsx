@@ -12,9 +12,7 @@ import {
   RestoreFailedGate,
 } from '@/src/shared/ui/molecules/GateScreen'
 import { useDraftStartupStore } from '@/src/features/draft-submission/hooks/useDraftStartupStore'
-import { Stack, router } from 'expo-router'
-import { GearIcon } from 'phosphor-react-native/src/icons/Gear'
-import { Pressable } from 'react-native'
+import { Stack } from 'expo-router'
 import { useUnistyles } from 'react-native-unistyles'
 
 const STEPS = ['create', 'cats'] as const
@@ -23,25 +21,6 @@ type Step = (typeof STEPS)[number]
 const STEP_TITLES: Record<Step, string> = {
   create: navigationCopy.submissionDetails,
   cats: navigationCopy.catObservations,
-}
-
-// Settings shortcut in the header. Every step screen below turns it off;
-// only the location picker keeps it.
-function HeaderRight() {
-  const { theme } = useUnistyles()
-  return (
-    <Pressable
-      onPress={() => router.push('/settings')}
-      accessibilityLabel={navigationCopy.openSettings}
-      accessibilityRole="button"
-      // 24dp icon; hitSlop brings the touch target to the 48dp floor without
-      // changing header layout.
-      hitSlop={12}
-      style={{ marginRight: theme.spacing.xs }}
-    >
-      <GearIcon size={theme.iconSize.lg} color={theme.colors.text} />
-    </Pressable>
-  )
 }
 
 export default function SubmissionLayout() {
@@ -60,12 +39,7 @@ export default function SubmissionLayout() {
 
   return (
     <ErrorBoundary>
-      <Stack
-        screenOptions={{
-          ...stackScreenOptions(theme),
-          headerRight: HeaderRight,
-        }}
-      >
+      <Stack screenOptions={stackScreenOptions(theme)}>
         {STEPS.map((step) => (
           <Stack.Screen
             key={step}
@@ -73,7 +47,6 @@ export default function SubmissionLayout() {
             options={{
               title: STEP_TITLES[step],
               headerBackTitle: '',
-              headerRight: () => null,
               // Submission Details (#156) has its own bottom action instead
               // of a back path — header back and swipe-back are disabled for
               // this screen only; the rest of the stack keeps its defaults.

@@ -21,7 +21,17 @@ export const styles = StyleSheet.create((theme) => ({
     borderColor: theme.colors.borderStrong,
     boxShadow: theme.depth.well,
   },
-  rowSingle: { flexWrap: 'nowrap' },
+  // Keep equal-width options on one row while giving enlarged labels the
+  // full track width; their text can grow vertically instead of being clipped.
+  // A small gap and track padding stay, so pills never touch each other or
+  // the rim; overflow goes to the scroller.
+  rowSingle: {
+    flexWrap: 'nowrap',
+    gap: theme.spacing.xs,
+    minWidth: '100%',
+  },
+  scrollSingle: { width: '100%' },
+  scrollContentSingle: { minWidth: '100%' },
   // Base option — combined with selected/idle variant below
   option: {
     flexGrow: 1,
@@ -33,8 +43,11 @@ export const styles = StyleSheet.create((theme) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Equal shares of one row: let a long label shrink instead of wrapping.
-  optionSingle: { flexShrink: 1, minWidth: 0 },
+  // Equal shares of one row: keep labels within their option as they grow.
+  optionSingle: {
+    flexShrink: 1,
+    minWidth: 0,
+  },
   // Named variants for selected state — applied as array in JSX
   optionSelected: {
     backgroundColor: theme.colors.selection,
@@ -57,4 +70,5 @@ export const styles = StyleSheet.create((theme) => ({
     textAlign: 'center',
     flexShrink: 1,
   },
+  textSingle: { width: '100%' },
 }))

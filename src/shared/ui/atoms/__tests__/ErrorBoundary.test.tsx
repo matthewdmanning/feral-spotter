@@ -18,11 +18,9 @@ describe('ErrorBoundary crash reporting', () => {
     registerCaptureException(captureExceptionSpy)
     jest.spyOn(console, 'error').mockImplementation(() => {})
   })
-  it.each([
-    { accepted: false, analyticsAccepted: false },
-    { accepted: true, analyticsAccepted: false },
-    { accepted: false, analyticsAccepted: true },
-  ])(
+  // The full consent gate is tested with analyticsAllowed(); one denied row
+  // proves the boundary goes through it.
+  it.each([{ accepted: true, analyticsAccepted: false }])(
     'does not report the crash with consent state %p',
     async ({ accepted, analyticsAccepted }) => {
       if (accepted) useConsentStore.getState().markAccepted()

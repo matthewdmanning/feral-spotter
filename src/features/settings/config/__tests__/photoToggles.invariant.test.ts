@@ -25,5 +25,5 @@ it.each(['android', 'ios'])(
 it('a build with flags on hides only the other platform’s toggles', () => {
   const visible = visiblePhotoToggles(FLAGS_ON, 'android')
   const hidden = PHOTO_TOGGLES.filter((t) => !visible.includes(t))
-  expect(hidden.map((t) => t.platform)).toEqual(['ios'])
+  expect(hidden.map((t) => t.platforms)).toEqual([['ios']])
 })

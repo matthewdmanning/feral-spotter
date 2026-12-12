@@ -169,10 +169,20 @@ it('a restored draft the user finished photographing opens without asking', asyn
   expect(useUIStore.getState().dialog).toBeNull()
 })
 
-it('adding a photo again re-arms the prompt for its removal', async () => {
+it('a new photo re-arms the prompt when the last photo is removed', async () => {
   usePhotoStore.setState({ done_adding_photos: true })
+  recordCat()
   addPhoto()
+  await openCatList()
+  expect(useUIStore.getState().dialog).toBeNull()
+  await userEvent.press(screen.getByText('Annotate Photos'))
+  expect(submissionStack()).toEqual(['create', 'annotate'])
+  await act(async () => {
+    removePhotoFromDraft('p1')
+  })
+
   expect(usePhotoStore.getState().done_adding_photos).toBe(false)
+  expect(useUIStore.getState().dialog?.title).toBe(noPhotosCopy.title)
 })
 
 it('Cancel Sighting asks to confirm the reset', async () => {
@@ -225,17 +235,6 @@ it('with a cat recorded, removing the last photo offers Back to Cat List', async
   await pressDialogButton(noPhotosCopy.backToCatList)
   expect(useUIStore.getState().dialog).toBeNull()
   expect(screen.getByText('Annotate Photos')).toBeOnTheScreen()
-})
-
-it('Annotate Photos with no photos asks instead of opening Annotate', async () => {
-  recordCat()
-  await openCatList()
-  await act(async () => {
-    useUIStore.getState().dismissDialog()
-  })
-  await userEvent.press(screen.getByText('Annotate Photos'))
-  expect(submissionStack()).toEqual(['create'])
-  expect(useUIStore.getState().dialog?.title).toBe(noPhotosCopy.title)
 })
 
 it('a library draft offers Upload Photos', async () => {

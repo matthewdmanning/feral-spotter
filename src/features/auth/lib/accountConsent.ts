@@ -12,6 +12,7 @@ import Constants from 'expo-constants'
 import { Platform } from 'react-native'
 import { authProvider } from '@/src/features/auth/lib'
 import { CONSENT_RECORDS_URL } from '@/src/shared/config/constants'
+import { withDeadline } from '@/src/shared/lib/deadline'
 import {
   useConsentStore,
   type ConsentChoices,
@@ -45,33 +46,22 @@ async function request(
   init: RequestInit,
 ): Promise<Response | undefined> {
   if (!isCurrentAccount(uid)) return
-  const controller = new AbortController()
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      controller.abort()
-      reject(new RequestTimeoutError('Consent records request timed out'))
-    }, REQUEST_TIMEOUT_MS)
-  })
-  try {
-    return await Promise.race([
-      (async () => {
-        const token = await authProvider.getToken()
-        if (!isCurrentAccount(uid)) return undefined
-        return fetch(url, {
-          ...init,
-          signal: controller.signal,
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
-        })
-      })(),
-      deadline,
-    ])
-  } finally {
-    clearTimeout(timer)
-  }
+  return withDeadline(
+    REQUEST_TIMEOUT_MS,
+    () => new RequestTimeoutError('Consent records request timed out'),
+    async (signal) => {
+      const token = await authProvider.getToken()
+      if (!isCurrentAccount(uid)) return undefined
+      return fetch(url, {
+        ...init,
+        signal,
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+      })
+    },
+  )
 }
 
 // ─── Retry with backoff ──────────────────────────────────────────────────────

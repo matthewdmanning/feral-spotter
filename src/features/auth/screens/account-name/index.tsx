@@ -1,8 +1,8 @@
 import { authCopy } from '@/src/shared/config/text'
 import { useState } from 'react'
 import { Text } from '@/src/shared/ui/atoms/Text'
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
-import { AmbientBackground } from '@/src/shared/ui/atoms/AmbientBackground'
+import { View } from 'react-native'
+import { KeyboardScreen } from '@/src/shared/ui/organisms/KeyboardScreen'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { TextField } from '@/src/shared/ui/atoms/TextField'
 import { useBackHandler } from '@/src/shared/hooks/useBackHandler'
@@ -25,32 +25,21 @@ export default function AccountNameScreen() {
   useBackHandler(stayOnStep)
 
   return (
-    <KeyboardAvoidingView
-      style={styles.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={0}
-    >
-      <AmbientBackground />
-      <ScrollView
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={styles.title}>{authCopy.accountNameTitle}</Text>
-        <View style={styles.fields}>
-          <TextField
-            value={name}
-            onChangeText={setName}
-            placeholder={authCopy.name}
-            autoComplete="name"
-            autoCapitalize="words"
-            maxLength={MEMBER_NAME_MAX_LENGTH}
-            accessibilityLabel={authCopy.name}
-          />
-        </View>
-        <AppButton onPress={() => void submitName(name)} loading={busy}>
-          {authCopy.accountNameContinue}
-        </AppButton>
-      </ScrollView>
-    </KeyboardAvoidingView>
+    <KeyboardScreen style={styles.root} contentContainerStyle={styles.content}>
+      <Text style={styles.title}>{authCopy.accountNameTitle}</Text>
+      <View style={styles.fields}>
+        <TextField
+          value={name}
+          onChangeText={setName}
+          label={authCopy.name}
+          autoComplete="name"
+          autoCapitalize="words"
+          maxLength={MEMBER_NAME_MAX_LENGTH}
+        />
+      </View>
+      <AppButton onPress={() => void submitName(name)} loading={busy}>
+        {authCopy.accountNameContinue}
+      </AppButton>
+    </KeyboardScreen>
   )
 }

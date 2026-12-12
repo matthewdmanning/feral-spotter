@@ -11,8 +11,11 @@ import { SortableList } from '@/src/shared/ui/molecules/SortableList'
 import {
   commonCopy,
   formatCopy,
+  navigationCopy,
   organizationCopy,
 } from '@/src/shared/config/text'
+import { LinkRow } from '@/src/shared/ui/molecules/LinkRow'
+import { ShareNetworkIcon } from 'phosphor-react-native/src/icons/ShareNetwork'
 import { MemberCard } from '@/src/features/organizations/membership/components/MemberCard'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { OrganizationQueryStatus } from '@/src/features/organizations/components/OrganizationQueryStatus'
@@ -155,6 +158,15 @@ function MembershipsForm() {
                 </TextButton>
               </MemberCard>
             ))}
+            {!!query.uid && (
+              <GlassSurface kind="card" style={styles.card}>
+                <LinkRow
+                  label={navigationCopy.organizationSharing}
+                  Icon={ShareNetworkIcon}
+                  onPress={() => router.push('/organization-sharing')}
+                />
+              </GlassSurface>
+            )}
           </>
         )}
       </ScrollView>
