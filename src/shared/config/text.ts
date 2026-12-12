@@ -36,6 +36,7 @@ export const navigationCopy = {
   home: 'Home',
   settings: 'Settings',
   organizations: 'Organizations',
+  organizationSharing: 'Organization Sharing',
   settingsAccount: 'Account',
   settingsPrivacy: 'Privacy and Data',
   settingsPreferences: 'Preferences',
@@ -486,7 +487,7 @@ export const organizationCopy = {
   },
   listSeparator: ', ',
   sharingSettings: {
-    title: 'Organization sharing',
+    title: 'Shared Fields',
     description:
       'Choose what to offer every organization you select. Each sighting still needs your confirmation.',
     includedNotice:
@@ -532,7 +533,7 @@ export const organizationCopy = {
       'Revoking access stops future access. Copies already received cannot be recalled.',
     confirmSharing: 'Share this sighting',
     declineSharing: 'Don’t share this sighting',
-    configureFields: 'Configure shared fields in Settings',
+    configureFields: 'Configure Shared Fields',
   },
   permissions: {
     title: 'Organization permissions',

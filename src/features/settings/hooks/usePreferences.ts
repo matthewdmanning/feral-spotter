@@ -20,8 +20,8 @@ import { selectionHaptic } from '@/src/shared/lib/haptics'
 const VISIBLE_TOGGLES = visiblePhotoToggles(FEATURE_FLAGS, Platform.OS)
 /** Toggles every build shows. */
 const PHOTO_TOGGLES = VISIBLE_TOGGLES.filter((toggle) => !toggle.flag)
-/** Toggles behind a developer feature flag. */
-const DEVELOPER_TOGGLES = VISIBLE_TOGGLES.filter((toggle) => toggle.flag)
+/** Toggles behind the experimental camera flag. */
+const EXPERIMENTAL_TOGGLES = VISIBLE_TOGGLES.filter((toggle) => toggle.flag)
 
 type PhotoToggleKey = (typeof VISIBLE_TOGGLES)[number]['key']
 
@@ -53,7 +53,7 @@ export function usePreferences() {
     setHaptics,
     settings,
     photoToggles: PHOTO_TOGGLES,
-    developerToggles: DEVELOPER_TOGGLES,
+    experimentalToggles: EXPERIMENTAL_TOGGLES,
     setToggle,
     // Read per render: the flag can change at runtime.
     showCapturePriority: capturePriorityVisible(FEATURE_FLAGS, Platform.OS),

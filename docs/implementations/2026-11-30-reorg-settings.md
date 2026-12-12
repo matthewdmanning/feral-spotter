@@ -329,3 +329,27 @@
 | `src/features/organizations/sharing/screens/__tests__/flow.sharedSightingsScreen.test.tsx`      | Waits for the second photo request, which TanStack Query batches.            |
 
 **Verification:** `npm run typecheck` and `npx expo lint src __tests__ functions`: clean. Jest: 172 suites, 846 tests. The iOS map change needs a device drive.
+
+## 2026-12-12: settings follow the settings best practices
+
+**Purpose:** make every Settings page follow `docs/references/settings-ux-best-practices.md`: clear, easy to navigate, and uncluttered.
+**Change:**
+
+- The hub is one card of `LinkRow`s. Each row shows its page's current value (`useSettingsSummaries`): the account email, the Usage Analytics state, the theme. The app name and version moved to a footer.
+- No divider between rows. A divider sits only above a group heading or a footer.
+- Preferences: Look and Feel, then Photos. The experimental camera controls sit under an "Experimental Camera" heading, not "Developer Mode".
+- Privacy and Data: the Usage Analytics switch, then Your Data (download, then delete). The policies are footer links. Organization sharing moved out of Settings to `/organization-sharing`, reached from the Organizations tab and from Submission Details.
+- Account: Email Updates is a switch, not Subscribe and Unsubscribe buttons. The delete card repeats no heading.
+- Labels do not repeat their heading: "Keep on Device" and "Performance Checks".
+- Rules: the "Settings screens" section of `docs/agents/ui-ux-standards.md`.
+
+**Tests:**
+
+| Test file                                                                                | What it verifies                                              |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `src/features/settings/screens/settings/__tests__/flow.settingsHub.test.tsx`             | Each hub row shows its current value and follows a change.    |
+| `src/features/settings/screens/settings/__tests__/flow.communications.test.tsx`          | The Email Updates switch subscribes and unsubscribes.         |
+| `src/features/settings/screens/settings/__tests__/flow.settingsBack.test.tsx`            | Back from Organization Sharing returns to Submission Details. |
+| `src/features/organizations/membership/screens/__tests__/flow.organizationsTab.test.tsx` | The Organizations tab opens Organization Sharing.             |
+
+**Verification:** `npm run typecheck` and eslint: clean. Jest: 175 suites, 853 tests. A device drive should check the hub summaries and the footers in both themes.

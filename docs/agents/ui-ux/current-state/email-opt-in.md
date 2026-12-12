@@ -1,7 +1,7 @@
 ---
 topic: email-opt-in
 status: active
-last_reviewed: 2026-11-30
+last_reviewed: 2026-12-12
 governs:
   - src/features/settings/hooks/useCommunications.ts
   - src/features/auth/hooks/useChangeEmail.ts
@@ -26,10 +26,9 @@ derives_from: []
 - The checkbox starts unchecked. Continue without a choice means "no".
 - The choice never blocks the app. There is no decline warning.
 - The screen has no header and no back gesture. It leaves with `router.replace`.
-- With an address, the card shows the address in body text. Below it, an "Email Updates" row has one trailing compact button.
-  - Not subscribed: "Subscribe", secondary style.
-  - Subscribed: "Unsubscribe", ghost style, same size. It revokes the opt-in; the address leaves the mailing list. The account address stays.
-  - A press applies at once. It does not wait for Save. No On/Off status line; the button names the next action.
+- With an address, the card shows the address in body text. Below it, an "Email Updates" switch (`ToggleRow`).
+  - On records the opt-in. Off revokes it; the address leaves the mailing list. The account address stays.
+  - A flip applies at once. It does not wait for Save. The switch shows the current state.
 - Without an address, an "Email" field takes the address's place, with one full-width secondary button.
   - The button is "Subscribe" while Email Updates are offered and not chosen; otherwise "Add Email".
   - The button proceeds only with a valid address. Both send a verification link; Subscribe also records the opt-in.
@@ -49,7 +48,6 @@ derives_from: []
 - Email is an opt-in. The user must take an affirmative step.
 - The user must be able to reverse the choice in one place, at any time.
 - Asking before analytics keeps the two choices separate and in a fixed order.
-- The button names the next action, so a status line would repeat it.
-- Unsubscribe is rare; it keeps its place but carries less weight.
+- An on/off choice that applies at once is a switch in settings, and the switch shows its state (see [settings best practices](../../../references/settings-ux-best-practices.md)).
 - An empty field after sending would read as a lost request; naming the address confirms it and allows a fix.
 - Errors wait for the user to finish typing, then guide them to a fix as they type.

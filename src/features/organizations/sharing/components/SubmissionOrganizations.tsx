@@ -110,7 +110,7 @@ export function SubmissionOrganizations() {
           </TextButton>
         </>
       )}
-      <TextButton onPress={() => router.push('/settings/privacy')}>
+      <TextButton onPress={() => router.push('/organization-sharing')}>
         {copy.configureFields}
       </TextButton>
     </GlassSurface>

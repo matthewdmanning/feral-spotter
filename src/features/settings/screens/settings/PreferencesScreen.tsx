@@ -6,7 +6,6 @@ import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { SegmentedControl } from '@/src/shared/ui/atoms/SegmentedControl'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { ToggleRow } from '@/src/shared/ui/molecules/ToggleRow'
-import { Fragment } from 'react'
 import { View } from 'react-native'
 import { SettingsPage } from '@/src/features/settings/components/SettingsPage'
 import { styles } from '@/src/features/settings/components/settingsPage.styles'
@@ -26,30 +25,28 @@ const CAPTURE_PRIORITY_OPTIONS: {
   { value: 'quality', label: settingsCopy.capturePriorityQuality },
 ]
 
-/** Device preferences: look and feel, and photo capture. Each applies at once. */
+/**
+ * Device preferences: look and feel, and photo capture. Each applies at once.
+ * Rows are grouped by card and heading, with no divider between rows; the
+ * experimental camera controls sit under their own heading.
+ */
 export default function PreferencesScreen() {
   const preferences = usePreferences()
   const { settings, setToggle } = preferences
 
-  const renderToggleGroup = (
-    title: string | null,
-    toggles: typeof preferences.photoToggles,
-  ) =>
-    toggles.length > 0 && (
-      <View style={styles.toggleGroup}>
-        {title && <Text style={styles.groupTitle}>{title}</Text>}
-        {toggles.map(({ key, label }, i) => (
-          <Fragment key={key}>
-            {i > 0 && <View style={styles.divider} />}
-            <ToggleRow
-              label={label}
-              value={settings[key]}
-              onValueChange={(value) => setToggle(key, value)}
-            />
-          </Fragment>
-        ))}
-      </View>
-    )
+  const toggleRows = (toggles: typeof preferences.photoToggles) =>
+    toggles.map(({ key, label }) => (
+      <ToggleRow
+        key={key}
+        label={label}
+        value={settings[key]}
+        onValueChange={(value) => setToggle(key, value)}
+      />
+    ))
+
+  const showExperimental =
+    preferences.showCapturePriority ||
+    preferences.experimentalToggles.length > 0
 
   return (
     <SettingsPage>
@@ -67,7 +64,6 @@ export default function PreferencesScreen() {
           }}
           accessibilityLabel={settingsCopy.theme}
         />
-        <View style={styles.divider} />
         <ToggleRow
           label={settingsCopy.hapticFeedback}
           value={preferences.hapticsOn}
@@ -79,24 +75,29 @@ export default function PreferencesScreen() {
         <Text accessibilityRole="header" style={styles.cardTitle}>
           {settingsCopy.photos}
         </Text>
-        {renderToggleGroup(null, preferences.photoToggles)}
-        {/* A photo setting: above Developer Mode, not under its title. */}
-        {preferences.showCapturePriority && (
-          <SegmentedControl
-            label={settingsCopy.capturePriority}
-            options={CAPTURE_PRIORITY_OPTIONS}
-            value={preferences.capturePriority}
-            required
-            singleRow
-            onChange={(next) => {
-              if (next) preferences.setCapturePriority(next)
-            }}
-            accessibilityLabel={settingsCopy.capturePriority}
-          />
-        )}
-        {renderToggleGroup(
-          settingsCopy.developer,
-          preferences.developerToggles,
+        {toggleRows(preferences.photoToggles)}
+        {showExperimental && (
+          <View style={styles.group}>
+            {/* A group heading always has a divider above it. */}
+            <View style={styles.divider} />
+            <Text accessibilityRole="header" style={styles.groupTitle}>
+              {settingsCopy.experimentalCamera}
+            </Text>
+            {preferences.showCapturePriority && (
+              <SegmentedControl
+                label={settingsCopy.capturePriority}
+                options={CAPTURE_PRIORITY_OPTIONS}
+                value={preferences.capturePriority}
+                required
+                singleRow
+                onChange={(next) => {
+                  if (next) preferences.setCapturePriority(next)
+                }}
+                accessibilityLabel={settingsCopy.capturePriority}
+              />
+            )}
+            {toggleRows(preferences.experimentalToggles)}
+          </View>
         )}
       </GlassSurface>
     </SettingsPage>

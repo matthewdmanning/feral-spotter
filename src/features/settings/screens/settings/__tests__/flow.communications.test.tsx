@@ -20,8 +20,8 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
 /**
  * Flow: Communications card in Settings
  * A signed-in user manages Email Updates from Settings. With an address on
- * the account they see it, then an "Email Updates" row with Subscribe, or
- * Unsubscribe once subscribed. Without one, an email field takes the
+ * the account they see it, then an "Email Updates" switch that applies at
+ * once. Without one, an email field takes the
  * address's place with one action: Subscribe while Email Updates are
  * offered, else Add Email. It only proceeds with a valid address. A bad
  * address shows an inline error on blur or on press, which clears as soon
@@ -36,9 +36,9 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  * - Invalid entry: field shows the error; nothing is sent.
  * - Link sent: "Verification sent to …" and "Use a Different Email"; opt-in
  *   recorded; the list sync cannot land (no address in the token yet).
- * - Subscribed: the address, "Email Updates", Unsubscribe; list has it.
- * - Unsubscribed: the address, "Email Updates", Subscribe; list dropped it.
- * Events: type, leave the field, press Subscribe / Add Email / Unsubscribe /
+ * - Subscribed: the address, the "Email Updates" switch on; list has it.
+ * - Unsubscribed: the address, the switch off; list dropped it.
+ * Events: type, leave the field, press Subscribe / Add Email, flip the switch,
  * Use a Different Email, the verified address arrives on the account, the
  * link request fails, another account signs in, the app restarts before
  * the address is verified.
@@ -152,13 +152,15 @@ it('subscribes an account without an address once a valid one is verified, then 
   )
   expect(authProvider.getToken).toHaveBeenLastCalledWith(true)
   expect(screen.getByText('cat@example.org')).toBeOnTheScreen()
-  expect(screen.getByText('Email Updates')).toBeOnTheScreen()
+  const updates = () => screen.getByRole('switch', { name: 'Email Updates' })
+  expect(updates()).toBeChecked()
 
-  await userEvent.press(screen.getByRole('button', { name: 'Unsubscribe' }))
+  await userEvent.press(updates())
   expect(useConsentStore.getState().emailOptIn).toBe(false)
+  expect(updates()).not.toBeChecked()
   await waitFor(() => expect(synced.at(-1)).toEqual({ subscribed: false }))
 
-  await userEvent.press(screen.getByRole('button', { name: 'Subscribe' }))
+  await userEvent.press(updates())
   expect(useConsentStore.getState().emailOptIn).toBe(true)
   await waitFor(() => expect(synced.at(-1)).toEqual({ subscribed: true }))
   expect(changeEmail).toHaveBeenCalledTimes(1)
@@ -243,5 +245,5 @@ it('still subscribes when the app restarts between Subscribe and verification', 
   await waitFor(() =>
     expect(useConsentStore.getState().emailSyncOwed).toBe(false),
   )
-  expect(screen.getByRole('button', { name: 'Unsubscribe' })).toBeOnTheScreen()
+  expect(screen.getByRole('switch', { name: 'Email Updates' })).toBeChecked()
 })

@@ -23,13 +23,11 @@ afterEach(() => {
   Object.assign(mutableFeatureFlags, originalFlags)
 })
 
-it('applies Keep Photos on Device immediately', async () => {
+it('applies Keep on Device immediately', async () => {
   const initial = useSettingsStore.getState().settings.keep_photos_on_device
   const user = userEvent.setup()
   await render(<PreferencesScreen />, { wrapper: queryWrapper().wrapper })
-  await user.press(
-    screen.getByRole('switch', { name: 'Keep Photos on Device' }),
-  )
+  await user.press(screen.getByRole('switch', { name: 'Keep on Device' }))
   expect(useSettingsStore.getState().settings.keep_photos_on_device).toBe(
     !initial,
   )

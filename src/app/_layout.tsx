@@ -12,6 +12,7 @@
 import { reportError } from '@/src/shared/analytics/analytics'
 import { navigationCopy } from '@/src/shared/config/text'
 import { stackScreenOptions } from '@/src/shared/ui/molecules/stackScreenOptions'
+import { useOrganizationsEnabled } from '@/src/features/organizations/hooks/useOrganizationsFlag'
 import '@/src/shared/config/unistyles'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import { initializeDraft } from '@/src/features/draft-submission/hooks/useDraftStartupStore'
@@ -34,6 +35,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {})
 
 export default function RootLayout() {
   const { theme } = useUnistyles()
+  const organizationsEnabled = useOrganizationsEnabled()
   const setOnlineStatus = useUIStore((s) => s.setOnlineStatus)
   const [fontsLoaded, fontError] = useFonts({
     Nunito_400Regular,
@@ -135,6 +137,15 @@ export default function RootLayout() {
             gestureEnabled: true,
           }}
         />
+
+        {/* Organization Sharing sits above the tabs, so Back from a Sighting
+            returns to it. Only while the feature is on. */}
+        <Stack.Protected guard={organizationsEnabled}>
+          <Stack.Screen
+            name="organization-sharing"
+            options={{ title: navigationCopy.organizationSharing }}
+          />
+        </Stack.Protected>
 
         {/* Submission nested Stack owns its own headers */}
         <Stack.Screen name="submission" options={{ headerShown: false }} />

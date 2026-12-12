@@ -38,43 +38,25 @@ export const styles = StyleSheet.create((theme, rt) => ({
     gap: theme.spacing.md,
   },
   cardTitle: { ...theme.textVariants.heading, color: theme.colors.text },
-  hint: { ...theme.textVariants.bodySmall, color: theme.colors.muted },
   body: { ...theme.textVariants.body, color: theme.colors.text },
-  // A labelled setting with a trailing action, like ToggleRow. At a large
-  // font size the action wraps under the label instead of squeezing it.
-  actionRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: theme.spacing.md,
-    minHeight: theme.controlHeight.touchTarget,
-  },
-  rowLabel: {
-    ...theme.textVariants.label,
-    color: theme.colors.text,
-    flexShrink: 1,
-  },
-  // The card gap (12) plus this margin puts 16dp on each side of a divider.
+  // Dividers mark groups, never single rows: one sits above a group heading
+  // and above the footer. The card gap gives it room on each side.
   divider: {
-    height: 1,
+    height: theme.borderWidth.control,
     backgroundColor: theme.colors.border,
-    marginVertical: theme.spacing.xs,
   },
-  // A row that opens a Settings page: icon, label, caret. One 48dp target.
-  linkRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.md,
-    minHeight: theme.controlHeight.touchTarget,
+  // A group inside a card: its heading, then its rows, at the card's gap.
+  group: { gap: theme.spacing.md },
+  // Accent, as Android settings draw group headings; label size.
+  groupTitle: { ...theme.textVariants.label, color: theme.colors.accent },
+  // Below the last card: a divider, then plain text and links, no card.
+  // 8dp between its 48dp link targets.
+  footer: {
+    gap: theme.spacing.sm,
+    paddingTop: theme.spacing.lg,
+    borderTopWidth: theme.borderWidth.control,
+    borderTopColor: theme.colors.border,
   },
-  linkRowPressed: { opacity: theme.opacity.pressed },
-  linkLabel: {
-    ...theme.textVariants.label,
-    color: theme.colors.text,
-    flex: 1,
-  },
-  toggleGroup: { gap: theme.spacing.md },
-  groupTitle: { ...theme.textVariants.label, color: theme.colors.text },
+  footerText: { ...theme.textVariants.bodySmall, color: theme.colors.muted },
   dialogBody: { ...theme.textVariants.body, color: theme.colors.text },
 }))

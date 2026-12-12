@@ -1,4 +1,4 @@
-import { screen, userEvent } from '@testing-library/react-native'
+import { act, screen, userEvent } from '@testing-library/react-native'
 import { Stack } from 'expo-router'
 import { renderRouter, testRouter } from 'expo-router/testing-library'
 import SettingsTab from '@/src/app/(home-tabs)/settings'
@@ -7,6 +7,8 @@ import AccountRoute from '@/src/app/settings/account'
 import PreferencesRoute from '@/src/app/settings/preferences'
 import PrivacyRoute from '@/src/app/settings/privacy'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
+import { useDevicePreferencesStore } from '@/src/shared/hooks/useDevicePreferencesStore'
+import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { queryWrapper } from '@/src/test-utils/queryClient'
 import { setConsent } from '@/src/test-utils/consent'
 
@@ -18,9 +20,9 @@ import { setConsent } from '@/src/test-utils/consent'
  * its row, leaves a dead row that opens nothing.
  *
  * States:
- * - Settings tab: three page rows; the version.
+ * - Settings tab: three page rows, each with its value; the version footer.
  * - Account page: the Communications card.
- * - Privacy and Data page: the Policies card.
+ * - Privacy and Data page: the Usage Analytics switch.
  * - Preferences page: the Look and Feel card.
  * - Data Usage Agreement: over Privacy and Data.
  * Events: tap a page row, tap the Data Usage Agreement link, Back.
@@ -49,7 +51,7 @@ beforeEach(() => {
 
 const pageRows = [
   ['Account', '/settings/account', 'Communications'],
-  ['Privacy and Data', '/settings/privacy', 'Policies'],
+  ['Privacy and Data', '/settings/privacy', 'Usage Analytics'],
   ['Preferences', '/settings/preferences', 'Look and Feel'],
 ] as const
 
@@ -83,4 +85,18 @@ it('Privacy and Data opens the Data Usage Agreement', async () => {
   )
 
   expect(screen).toHavePathname('/data-agreement')
+})
+
+it('each row shows its current value, and follows a change', async () => {
+  useConsentStore.setState({ analyticsAccepted: false })
+  useDevicePreferencesStore.getState().setThemeMode('dark')
+  await openSettings()
+
+  expect(screen.getByText('Dark theme')).toBeOnTheScreen()
+  expect(screen.getByText('Usage Analytics off')).toBeOnTheScreen()
+
+  await act(async () =>
+    useDevicePreferencesStore.getState().setThemeMode('light'),
+  )
+  expect(screen.getByText('Light theme')).toBeOnTheScreen()
 })

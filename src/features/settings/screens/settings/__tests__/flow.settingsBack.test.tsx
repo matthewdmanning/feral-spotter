@@ -6,14 +6,15 @@ import HomeTabsLayout from '@/src/app/(home-tabs)/_layout'
 import SettingsTab from '@/src/app/(home-tabs)/settings'
 import AccountRoute from '@/src/app/settings/account'
 import PrivacyRoute from '@/src/app/settings/privacy'
+import OrganizationSharingRoute from '@/src/app/organization-sharing'
 import { queryWrapper } from '@/src/test-utils/queryClient'
 
 /**
  * Flow: Back from the Settings hub returns to the previous screen
  * A user opens Settings from another tab and may visit a Settings page, then
- * presses Android Back on the hub. Or they open Privacy and Data from
- * "Configure shared fields in Settings" on Submission Details and press Back
- * there. They must land where they came from, never on a Settings page
+ * presses Android Back on the hub. Or they open Organization Sharing from
+ * "Configure Shared Fields" on Submission Details and press Back there.
+ * They must land where they came from, never on a Settings page
  * and never on an unrelated Home tab. Why it matters: the tab navigator's
  * default sends Back to Home, so a user who came from Sightings or a
  * Sighting in progress loses their place.
@@ -22,7 +23,7 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  * - Sightings tab, or Submission Details.
  * - Settings hub: the three page rows.
  * - Account page: over the hub.
- * - Privacy and Data: pushed over Submission Details.
+ * - Organization Sharing: pushed over Submission Details.
  * Events: switch tabs, tap the Settings link, tap a page row, Android Back.
  */
 
@@ -63,14 +64,15 @@ const routes = {
   '(home-tabs)/settings': SettingsTab,
   'settings/account': AccountRoute,
   'settings/privacy': PrivacyRoute,
-  // Submission Details' sharing card pushes Privacy and Data, as
+  'organization-sharing': OrganizationSharingRoute,
+  // Submission Details' sharing card pushes Organization Sharing, as
   // SubmissionOrganizations does.
   'submission/index': () => (
     <Pressable
       accessibilityRole="link"
-      onPress={() => router.push('/settings/privacy')}
+      onPress={() => router.push('/organization-sharing')}
     >
-      <Text>Configure shared fields in Settings</Text>
+      <Text>Configure Shared Fields</Text>
     </Pressable>
   ),
 }
@@ -95,9 +97,9 @@ it('from Submission Details, Back returns to the Sighting', async () => {
   await render('/feral-reports')
   await act(async () => router.push('/submission'))
   await userEvent.press(
-    screen.getByRole('link', { name: 'Configure shared fields in Settings' }),
+    screen.getByRole('link', { name: 'Configure Shared Fields' }),
   )
-  expect(screen).toHavePathname('/settings/privacy')
+  expect(screen).toHavePathname('/organization-sharing')
 
   await pressBack()
 

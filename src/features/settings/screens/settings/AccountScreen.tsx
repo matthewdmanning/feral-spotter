@@ -8,8 +8,8 @@ import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { TextButton } from '@/src/shared/ui/atoms/TextButton'
 import { TextField } from '@/src/shared/ui/atoms/TextField'
+import { ToggleRow } from '@/src/shared/ui/molecules/ToggleRow'
 import { useAccountDeletion } from '@/src/workflows/account-deletion/hooks/useAccountDeletion'
-import { View } from 'react-native'
 import { AccountDeletionDialogs } from '@/src/features/settings/components/AccountDeletionDialogs'
 import { PasswordResetDialog } from '@/src/features/settings/components/PasswordResetDialog'
 import { ProviderSwitchDialog } from '@/src/features/settings/components/ProviderSwitchDialog'
@@ -76,28 +76,17 @@ export default function AccountScreen() {
         {accountEmail ? (
           <>
             <Text style={styles.body}>{accountEmail}</Text>
+            {/* On and off apply at once, so a switch, not buttons. */}
             {communications.offerUpdates && (
-              <View style={styles.actionRow}>
-                <Text style={styles.rowLabel}>{settingsCopy.emailUpdates}</Text>
-                {communications.subscribed ? (
-                  // Rare: the same size as Subscribe, less weight.
-                  <AppButton
-                    variant="ghost"
-                    size="compact"
-                    onPress={communications.unsubscribe}
-                  >
-                    {settingsCopy.unsubscribe}
-                  </AppButton>
-                ) : (
-                  <AppButton
-                    variant="secondary"
-                    size="compact"
-                    onPress={communications.subscribe}
-                  >
-                    {settingsCopy.subscribe}
-                  </AppButton>
-                )}
-              </View>
+              <ToggleRow
+                label={settingsCopy.emailUpdates}
+                value={communications.subscribed}
+                onValueChange={(on) =>
+                  void (on
+                    ? communications.subscribe()
+                    : communications.unsubscribe())
+                }
+              />
             )}
           </>
         ) : emailField.sentTo ? (
@@ -140,12 +129,10 @@ export default function AccountScreen() {
         )}
       </GlassSurface>
 
-      {/* Rare and destructive: last, in its own card. */}
+      {/* Rare and destructive: last, in its own card. The page is Account,
+          so the card repeats no heading; the button names its target. */}
       {deletion.available && (
         <GlassSurface kind="card" style={styles.card}>
-          <Text accessibilityRole="header" style={styles.cardTitle}>
-            {settingsCopy.account}
-          </Text>
           <AppButton variant="danger" onPress={deletion.open}>
             {settingsCopy.deleteAccount}
           </AppButton>

@@ -1,10 +1,11 @@
-import { act, screen } from '@testing-library/react-native'
+import { act, screen, userEvent } from '@testing-library/react-native'
 import { Text } from 'react-native'
 import { router } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import HomeTabsLayout from '@/src/app/(home-tabs)/_layout'
 import OrganizationsLayout from '@/src/app/(home-tabs)/organizations/_layout'
 import OrganizationsRoute from '@/src/app/(home-tabs)/organizations'
+import OrganizationSharingRoute from '@/src/app/organization-sharing'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { useOrganizationsFlag } from '@/src/features/organizations/hooks/useOrganizationsFlag'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
@@ -22,8 +23,9 @@ import { setConsent } from '@/src/test-utils/consent'
  * States:
  * - Sightings tab: where the user starts.
  * - Organizations tab: the memberships list (empty here).
+ * - Organization Sharing: over the tab, opened from its row.
  * - Feature off: the Organizations route is not reachable.
- * Events: switch to the Organizations tab.
+ * Events: switch to the Organizations tab, tap Organization Sharing.
  */
 
 // The gate has its own model test; here the tabs are simply open.
@@ -38,6 +40,7 @@ const routes = {
   '(home-tabs)/settings': () => <Text>Settings hub</Text>,
   '(home-tabs)/organizations/_layout': OrganizationsLayout,
   '(home-tabs)/organizations/index': OrganizationsRoute,
+  'organization-sharing': OrganizationSharingRoute,
 }
 
 beforeEach(async () => {
@@ -78,4 +81,16 @@ it('with the feature off, the Organizations route is not reachable', async () =>
   await act(async () => router.navigate('/organizations'))
 
   expect(screen).not.toHavePathname('/organizations')
+})
+
+it('the Organizations tab opens Organization Sharing', async () => {
+  useOrganizationsFlag.setState({ enabled: true })
+  await render()
+  await act(async () => router.navigate('/organizations'))
+
+  await userEvent.press(
+    await screen.findByRole('link', { name: 'Organization Sharing' }),
+  )
+
+  expect(screen).toHavePathname('/organization-sharing')
 })

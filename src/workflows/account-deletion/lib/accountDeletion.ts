@@ -4,7 +4,7 @@
  * forgets it. A workflow because the device half spans every feature that
  * keeps account data.
  *
- * Kept on the device: photos in the media library ("Keep Photos on Device").
+ * Kept on the device: photos in the media library ("Keep on Device").
  * They belong to the user, not the app.
  */
 
