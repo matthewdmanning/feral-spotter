@@ -1,16 +1,12 @@
+import type { AccountDeletionStep } from '@/src/features/settings/config/deletionSteps'
 import { accountDeletionCopy } from '@/src/features/settings/copy/settingsCopy'
-import { commonCopy } from '@/src/shared/config/text'
-import { AppButton } from '@/src/shared/ui/atoms/AppButton'
-import { Text } from '@/src/shared/ui/atoms/Text'
-import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
 import { CheckboxRow } from '@/src/shared/ui/molecules/CheckboxRow'
-import { DialogShell } from '@/src/shared/ui/organisms/DialogShell'
 import { DeletionIdentityStep } from './DeletionIdentityStep'
-import { styles } from './settingsPage.styles'
+import { DeletionWarningDialog } from './DeletionWarningDialog'
 
 /** What the dialogs read from useAccountDeletion. */
 export interface AccountDeletionDialogState {
-  step: 'closed' | 'warning' | 'sightingsWarning' | 'password' | 'deleting'
+  step: AccountDeletionStep
   usesPassword: boolean
   deleteSightings: boolean
   setDeleteSightings: (value: boolean) => void
@@ -33,47 +29,34 @@ export function AccountDeletionDialogs({
 
   if (step === 'warning') {
     return (
-      <DialogShell
+      <DeletionWarningDialog
         title={accountDeletionCopy.warningTitle}
-        onRequestClose={close}
+        body={[
+          accountDeletionCopy.warningBody,
+          accountDeletionCopy.pastUseBody,
+        ]}
+        confirmLabel={accountDeletionCopy.confirm}
+        onConfirm={deletion.confirmWarning}
+        onCancel={close}
       >
-        <Text style={styles.dialogBody}>{accountDeletionCopy.warningBody}</Text>
-        <Text style={styles.dialogBody}>{accountDeletionCopy.pastUseBody}</Text>
         <CheckboxRow
           label={accountDeletionCopy.alsoDeleteSightings}
           checked={deletion.deleteSightings}
           onChange={deletion.setDeleteSightings}
         />
-        <ButtonRow>
-          <AppButton variant="secondary" onPress={close}>
-            {commonCopy.cancel}
-          </AppButton>
-          <AppButton variant="danger" onPress={deletion.confirmWarning}>
-            {accountDeletionCopy.confirm}
-          </AppButton>
-        </ButtonRow>
-      </DialogShell>
+      </DeletionWarningDialog>
     )
   }
 
   if (step === 'sightingsWarning') {
     return (
-      <DialogShell
+      <DeletionWarningDialog
         title={accountDeletionCopy.sightingsTitle}
-        onRequestClose={close}
-      >
-        <Text style={styles.dialogBody}>
-          {accountDeletionCopy.sightingsBody}
-        </Text>
-        <ButtonRow>
-          <AppButton variant="secondary" onPress={close}>
-            {commonCopy.cancel}
-          </AppButton>
-          <AppButton variant="danger" onPress={deletion.confirmSightings}>
-            {accountDeletionCopy.sightingsConfirm}
-          </AppButton>
-        </ButtonRow>
-      </DialogShell>
+        body={[accountDeletionCopy.sightingsBody]}
+        confirmLabel={accountDeletionCopy.sightingsConfirm}
+        onConfirm={deletion.confirmSightings}
+        onCancel={close}
+      />
     )
   }
 

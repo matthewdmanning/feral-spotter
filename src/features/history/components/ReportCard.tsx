@@ -1,4 +1,3 @@
-import { BUTTON_ROW_STACK_FONT_SCALE } from '@/src/shared/config/constants'
 import { formatCopy, formatCount, historyCopy } from '@/src/shared/config/text'
 import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { memo } from 'react'
@@ -20,7 +19,8 @@ import {
 import { formatDateTime } from '@/src/shared/utils/formatDateTime'
 import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight'
 import { Text } from '@/src/shared/ui/atoms/Text'
-import { Pressable, View, useWindowDimensions } from 'react-native'
+import { Pressable, View } from 'react-native'
+import { useStackForFontScale } from '@/src/shared/hooks/useStackForFontScale'
 import { useUnistyles } from 'react-native-unistyles'
 import { styles } from './ReportCard.styles'
 
@@ -40,8 +40,8 @@ export const ReportCard = memo(function ReportCard({
   plain = false,
 }: ReportCardProps) {
   const { theme } = useUnistyles()
-  const { fontScale } = useWindowDimensions()
-  const stacked = plain || fontScale >= BUTTON_ROW_STACK_FONT_SCALE
+  const largeText = useStackForFontScale()
+  const stacked = plain || largeText
   const catCount = cache.cats.length
   const photoCount = sightingPhotoCount(cache)
   const when = formatDateTime(reportCardTime(cache))

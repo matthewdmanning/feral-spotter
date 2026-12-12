@@ -1,15 +1,11 @@
+import type { UserDataDeletionStep } from '@/src/features/settings/config/deletionSteps'
 import { userDataDeletionCopy } from '@/src/features/settings/copy/settingsCopy'
-import { commonCopy } from '@/src/shared/config/text'
-import { AppButton } from '@/src/shared/ui/atoms/AppButton'
-import { Text } from '@/src/shared/ui/atoms/Text'
-import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
-import { DialogShell } from '@/src/shared/ui/organisms/DialogShell'
 import { DeletionIdentityStep } from './DeletionIdentityStep'
-import { styles } from './settingsPage.styles'
+import { DeletionWarningDialog } from './DeletionWarningDialog'
 
 /** What the dialogs read from useUserDataDeletion. */
 export interface UserDataDeletionDialogState {
-  step: 'closed' | 'warning' | 'password' | 'deleting'
+  step: UserDataDeletionStep
   usesPassword: boolean
   password: string
   setPassword: (value: string) => void
@@ -29,25 +25,16 @@ export function UserDataDeletionDialogs({
 
   if (step === 'warning') {
     return (
-      <DialogShell
+      <DeletionWarningDialog
         title={userDataDeletionCopy.warningTitle}
-        onRequestClose={close}
-      >
-        <Text style={styles.dialogBody}>
-          {userDataDeletionCopy.warningBody}
-        </Text>
-        <Text style={styles.dialogBody}>
-          {userDataDeletionCopy.pastUseBody}
-        </Text>
-        <ButtonRow>
-          <AppButton variant="secondary" onPress={close}>
-            {commonCopy.cancel}
-          </AppButton>
-          <AppButton variant="danger" onPress={deletion.confirmWarning}>
-            {userDataDeletionCopy.confirm}
-          </AppButton>
-        </ButtonRow>
-      </DialogShell>
+        body={[
+          userDataDeletionCopy.warningBody,
+          userDataDeletionCopy.pastUseBody,
+        ]}
+        confirmLabel={userDataDeletionCopy.confirm}
+        onConfirm={deletion.confirmWarning}
+        onCancel={close}
+      />
     )
   }
 

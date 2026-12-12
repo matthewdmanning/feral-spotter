@@ -226,9 +226,9 @@ export const APP_STARTED_AT = Date.now()
 export const ENTRYPOINT_BUFFER_PERCENT = 0.2
 
 /**
- * OS font scale at and above which a ButtonRow stacks its buttons. 1.3 is
- * Android's "Large" step: from there, two pill labels in a 360dp-wide dialog
- * start to wrap.
+ * OS font scale at and above which a ButtonRow and the History cards stack
+ * (useStackForFontScale). 1.3 is Android's "Large" step: from there, two
+ * pill labels in a 360dp-wide dialog start to wrap.
  */
 export const BUTTON_ROW_STACK_FONT_SCALE = 1.3
 

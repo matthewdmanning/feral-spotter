@@ -19,6 +19,7 @@ import {
   hasDraft,
   isDraftBusy,
 } from '@/src/features/draft-submission/lib/draft'
+import type { UserDataDeletionStep } from '@/src/features/settings/config/deletionSteps'
 import { userDataDeletionCopy } from '@/src/features/settings/copy/settingsCopy'
 import { reportError } from '@/src/shared/analytics/analytics'
 import {
@@ -37,9 +38,6 @@ import {
   RecentSignInRequiredError,
   deleteUserDataOnServer,
 } from '@/src/workflows/user-data-deletion/lib/userDataDeletion'
-
-export type UserDataDeletionStep =
-  'closed' | 'warning' | 'password' | 'deleting'
 
 export function useUserDataDeletion() {
   const queryClient = useQueryClient()

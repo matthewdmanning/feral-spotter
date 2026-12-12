@@ -14,6 +14,7 @@ import {
   isSignInCancelled,
   isWrongPasswordError,
 } from '@/src/features/auth/lib/reauthErrors'
+import type { AccountDeletionStep } from '@/src/features/settings/config/deletionSteps'
 import { accountDeletionCopy } from '@/src/features/settings/copy/settingsCopy'
 import { reportError } from '@/src/shared/analytics/analytics'
 import {
@@ -31,9 +32,6 @@ import {
   deleteAccountOnServer,
   reconcileDeletion,
 } from '@/src/workflows/account-deletion/lib/accountDeletion'
-
-export type AccountDeletionStep =
-  'closed' | 'warning' | 'sightingsWarning' | 'password' | 'deleting'
 
 export function useAccountDeletion() {
   const queryClient = useQueryClient()

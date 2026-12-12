@@ -14,7 +14,11 @@ import {
   sortBySightingTime,
   type SightingSpot,
 } from '@/src/features/history/lib/history'
-import { mapViewForSpots, type MapSize } from '@/src/shared/lib/mapView'
+import {
+  mapViewForSpots,
+  type MapPoint,
+  type MapSize,
+} from '@/src/shared/lib/mapView'
 
 // ~11 m per 0.0001° of latitude.
 const COLONY = { latitude: 34.6834, longitude: -82.8374 }
@@ -154,7 +158,7 @@ describe('mapViewForSpots', () => {
     Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360))
 
   // Every pin must land inside the map frame at the chosen zoom.
-  function allInside(spots: SpotCoordinates[], size: MapSize) {
+  function allInside(spots: MapPoint[], size: MapSize) {
     const view = mapViewForSpots(spots, size)!
     const world = TILE * 2 ** view.zoom
     return spots.every((s) => {

@@ -4,7 +4,6 @@
  * toggles and capture priority. Each change is saved at once.
  */
 
-import { useState } from 'react'
 import { Platform } from 'react-native'
 import {
   CAPTURE_PRIORITY_SETTINGS,
@@ -15,16 +14,8 @@ import {
 import { visiblePhotoToggles } from '@/src/features/settings/config/photoToggles'
 import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
 import { FEATURE_FLAGS } from '@/src/shared/config/constants'
-import {
-  getThemeMode,
-  setThemeMode as saveThemeMode,
-  type ThemeMode,
-} from '@/src/shared/config/unistyles'
-import {
-  getHapticsEnabled,
-  selectionHaptic,
-  setHapticsEnabled,
-} from '@/src/shared/lib/haptics'
+import { useDevicePreferencesStore } from '@/src/shared/hooks/useDevicePreferencesStore'
+import { selectionHaptic } from '@/src/shared/lib/haptics'
 
 const VISIBLE_TOGGLES = visiblePhotoToggles(FEATURE_FLAGS, Platform.OS)
 /** Toggles every build shows. */
@@ -35,20 +26,15 @@ const DEVELOPER_TOGGLES = VISIBLE_TOGGLES.filter((toggle) => toggle.flag)
 type PhotoToggleKey = (typeof VISIBLE_TOGGLES)[number]['key']
 
 export function usePreferences() {
-  // Theme and haptics are kept in MMKV, not a store; state mirrors them.
-  const [themeMode, setSelectedThemeMode] = useState<ThemeMode>(getThemeMode)
-  const [hapticsOn, setHapticsOn] = useState(getHapticsEnabled)
+  const themeMode = useDevicePreferencesStore((s) => s.themeMode)
+  const setThemeMode = useDevicePreferencesStore((s) => s.setThemeMode)
+  const hapticsOn = useDevicePreferencesStore((s) => s.hapticsOn)
+  const setHapticsOn = useDevicePreferencesStore((s) => s.setHapticsOn)
   const settings = useSettingsStore((s) => s.settings)
   const updateSetting = useSettingsStore((s) => s.updateSetting)
   const updateSettings = useSettingsStore((s) => s.updateSettings)
 
-  const setThemeMode = (next: ThemeMode) => {
-    saveThemeMode(next)
-    setSelectedThemeMode(next)
-  }
-
   const setHaptics = (next: boolean) => {
-    setHapticsEnabled(next)
     setHapticsOn(next)
     // After the save, so turning haptics on confirms with one.
     selectionHaptic()
