@@ -48,10 +48,12 @@ const routes = {
   consent: () => <Text>Consent route</Text>,
   'data-agreement': () => <Text>Agreement route</Text>,
   camera: () => <Text>Camera route</Text>,
-  'organizations/index': () => <Text>Organizations route</Text>,
-  'organizations/[id]/index': () => <Text>Organization route</Text>,
-  'organizations/[id]/members': () => <Text>Members route</Text>,
-  'organizations/[id]/sightings': () => <Text>Shared Sightings route</Text>,
+  '(home-tabs)/organizations/index': () => <Text>Organizations route</Text>,
+  '(home-tabs)/organizations/[id]/index': () => <Text>Organization route</Text>,
+  '(home-tabs)/organizations/[id]/members': () => <Text>Members route</Text>,
+  '(home-tabs)/organizations/[id]/sightings': () => (
+    <Text>Shared Sightings route</Text>
+  ),
   'submission/_layout': SubmissionLayout,
   'submission/create': () => <Text>Submission routes mounted</Text>,
   'submission/cats': () => <Text>Cat Form route</Text>,

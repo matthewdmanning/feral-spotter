@@ -20,6 +20,7 @@
  */
 
 import { useEntryGate } from '@/src/features/auth/hooks/useEntryGate'
+import { useOrganizationsEnabled } from '@/src/features/organizations/hooks/useOrganizationsFlag'
 import { navigationCopy } from '@/src/shared/config/text'
 import tabIcons from '@/src/shared/config/tabIcons.json'
 import { selectionHaptic } from '@/src/shared/lib/haptics'
@@ -32,12 +33,15 @@ type TabName = keyof typeof tabIcons
 const TABS: { name: TabName; title: string }[] = [
   { name: 'index', title: navigationCopy.home },
   { name: 'feral-reports', title: navigationCopy.sightings },
+  { name: 'organizations', title: navigationCopy.organizations },
   { name: 'settings', title: navigationCopy.settings },
 ]
 
 export default function HomeTabsLayout() {
   const { theme } = useUnistyles()
   const entryOpen = useEntryGate()
+  // Expo Router remounts the tabs when this flips: only when the flag changes.
+  const organizationsEnabled = useOrganizationsEnabled()
   const label = {
     fontFamily: theme.fonts.semibold,
     fontSize: theme.textVariants.caption.fontSize,
@@ -58,7 +62,7 @@ export default function HomeTabsLayout() {
         default: { ...label, color: theme.colors.muted },
         selected: { ...label, color: theme.colors.text },
       }}
-      // Three tabs: Material shows every label.
+      // Three or four tabs: Material shows every label up to five.
       labelVisibilityMode="labeled"
       // Android Back returns to the screen before this tab, not to Home
       // (the default). Settings pages sit above the tabs, never in this
@@ -69,7 +73,11 @@ export default function HomeTabsLayout() {
       {TABS.map(({ name, title }) => {
         const { drawable, sf } = tabIcons[name]
         return (
-          <NativeTabs.Trigger key={name} name={name}>
+          <NativeTabs.Trigger
+            key={name}
+            name={name}
+            hidden={name === 'organizations' && !organizationsEnabled}
+          >
             <NativeTabs.Trigger.Label>{title}</NativeTabs.Trigger.Label>
             {/* The JSON types symbol names as plain strings. */}
             <NativeTabs.Trigger.Icon drawable={drawable} sf={sf as SFSymbols} />

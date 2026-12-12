@@ -8,11 +8,11 @@ import tabIcons from '@/src/shared/config/tabIcons.json'
 const routeDir = path.join(__dirname, '../../../app/(home-tabs)')
 const tabRoutes = fs
   .readdirSync(routeDir, { withFileTypes: true })
-  .filter(
-    (entry) =>
-      entry.isFile() &&
-      entry.name.endsWith('.tsx') &&
-      entry.name !== '_layout.tsx',
+  .filter((entry) =>
+    // A tab is a screen file, or a folder with its own Stack and index.
+    entry.isDirectory()
+      ? fs.existsSync(path.join(routeDir, entry.name, 'index.tsx'))
+      : entry.name.endsWith('.tsx') && entry.name !== '_layout.tsx',
   )
   .map((entry) => path.parse(entry.name).name)
 // The package's exports map hides package.json, so resolve an asset instead.
@@ -23,7 +23,7 @@ const phosphorAssets = path.resolve(
 
 describe.each(Object.entries(tabIcons))('tab %s', (name, icon) => {
   it('has a route file', () => {
-    expect(fs.existsSync(path.join(routeDir, `${name}.tsx`))).toBe(true)
+    expect(tabRoutes).toContain(name)
   })
 
   it('has regular and fill Phosphor SVGs for the Android drawables', () => {

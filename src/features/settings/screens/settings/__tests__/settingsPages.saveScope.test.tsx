@@ -3,18 +3,12 @@ import * as Haptics from 'expo-haptics'
 import { UnistylesRuntime } from 'react-native-unistyles'
 import { getThemeMode, resolveSystemTheme } from '@/src/shared/config/unistyles'
 import { getHapticsEnabled } from '@/src/shared/lib/haptics'
-import AccountScreen from '@/src/features/settings/screens/settings/AccountScreen'
 import PreferencesScreen from '@/src/features/settings/screens/settings/PreferencesScreen'
 import PrivacyScreen from '@/src/features/settings/screens/settings/PrivacyScreen'
 import { queryWrapper } from '@/src/test-utils/queryClient'
 import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
-import {
-  CONSENT_VERSION,
-  useConsentStore,
-} from '@/src/shared/consent/useConsentStore'
+import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { FEATURE_FLAGS } from '@/src/shared/config/constants'
-import { mountFlagSdk, unmountFlagSdks } from '@/src/test-utils/posthogFlags'
-import { useOrganizationsFlag } from '@/src/features/organizations/hooks/useOrganizationsFlag'
 
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), push: jest.fn() },
@@ -22,38 +16,12 @@ jest.mock('expo-router', () => ({
 
 const mutableFeatureFlags = FEATURE_FLAGS as {
   experimentalCamera: boolean
-  organizations: boolean
 }
 const originalFlags = { ...mutableFeatureFlags }
 
-afterEach(async () => {
+afterEach(() => {
   Object.assign(mutableFeatureFlags, originalFlags)
-  await unmountFlagSdks()
 })
-
-it.each([
-  // build flag, analytics consent, PostHog rollout → entry shown.
-  // The full flag rule table lives in organizationsFlag.test.ts; the page
-  // only follows `enabled`, so one on row and one off row cover it.
-  [false, true, false, false],
-  [true, true, true, true],
-])(
-  'build flag %s, analytics consent %s, rollout %s: Organizations shown is %s',
-  async (build, analytics, rollout, shown) => {
-    mutableFeatureFlags.organizations = build
-    useConsentStore.getState().bindChoicesTo('account')
-    useConsentStore.setState({
-      accepted: true,
-      acceptedVersion: CONSENT_VERSION,
-      analyticsAccepted: analytics,
-    })
-    mountFlagSdk({ Organizations: rollout })
-    useOrganizationsFlag.setState({ enabled: false })
-    await useOrganizationsFlag.getState().refresh()
-    await render(<AccountScreen />, { wrapper: queryWrapper().wrapper })
-    expect(screen.queryByText('Organizations') !== null).toBe(shown)
-  },
-)
 
 it('applies Keep Photos on Device immediately', async () => {
   const initial = useSettingsStore.getState().settings.keep_photos_on_device

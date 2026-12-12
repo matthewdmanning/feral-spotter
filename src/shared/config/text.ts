@@ -35,6 +35,7 @@ export function formatCount(
 export const navigationCopy = {
   home: 'Home',
   settings: 'Settings',
+  organizations: 'Organizations',
   settingsAccount: 'Account',
   settingsPrivacy: 'Privacy and Data',
   settingsPreferences: 'Preferences',
@@ -385,7 +386,6 @@ export const organizationCopy = {
   },
   membership: {
     title: 'Organizations',
-    manage: 'Manage Memberships',
     signIn: 'Sign in to join an organization.',
     offline: 'Connect to manage memberships.',
     loading: 'Loading memberships…',

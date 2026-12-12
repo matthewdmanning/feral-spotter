@@ -2,19 +2,13 @@ import { settingsCopy } from '@/src/features/settings/copy/settingsCopy'
 import { useCommunications } from '@/src/features/settings/hooks/useCommunications'
 import { usePasswordReset } from '@/src/features/auth/hooks/usePasswordReset'
 import { useProviderSwitch } from '@/src/features/auth/hooks/useProviderSwitch'
-import { useOrganizationsEnabled } from '@/src/features/organizations/hooks/useOrganizationsFlag'
-import {
-  authCopy,
-  formatCopy,
-  organizationCopy,
-} from '@/src/shared/config/text'
+import { authCopy, formatCopy } from '@/src/shared/config/text'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { TextButton } from '@/src/shared/ui/atoms/TextButton'
 import { TextField } from '@/src/shared/ui/atoms/TextField'
 import { useAccountDeletion } from '@/src/workflows/account-deletion/hooks/useAccountDeletion'
-import { router } from 'expo-router'
 import { View } from 'react-native'
 import { AccountDeletionDialogs } from '@/src/features/settings/components/AccountDeletionDialogs'
 import { PasswordResetDialog } from '@/src/features/settings/components/PasswordResetDialog'
@@ -22,9 +16,8 @@ import { ProviderSwitchDialog } from '@/src/features/settings/components/Provide
 import { SettingsPage } from '@/src/features/settings/components/SettingsPage'
 import { styles } from '@/src/features/settings/components/settingsPage.styles'
 
-/** Who the user is: sign-in, email, organizations, and account deletion. */
+/** Who the user is: sign-in, email and account deletion. */
 export default function AccountScreen() {
-  const organizationsEnabled = useOrganizationsEnabled()
   // Email updates are an opt-in kept in the consent store; a change applies
   // at once.
   const communications = useCommunications()
@@ -146,20 +139,6 @@ export default function AccountScreen() {
           </>
         )}
       </GlassSurface>
-
-      {organizationsEnabled && (
-        <GlassSurface kind="card" style={styles.card}>
-          <Text accessibilityRole="header" style={styles.cardTitle}>
-            {organizationCopy.membership.title}
-          </Text>
-          <TextButton
-            onPress={() => router.navigate('/organizations')}
-            accessibilityRole="link"
-          >
-            {organizationCopy.membership.manage}
-          </TextButton>
-        </GlassSurface>
-      )}
 
       {/* Rare and destructive: last, in its own card. */}
       {deletion.available && (
