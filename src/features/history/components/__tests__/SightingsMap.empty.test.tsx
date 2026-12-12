@@ -14,8 +14,14 @@ jest.mock('expo-location', () => ({
   getLastKnownPositionAsync: jest.fn(),
 }))
 jest.mock('expo-maps', () => ({
-  AppleMaps: { View: jest.fn(() => null), MapColorScheme: { LIGHT: 'light' } },
-  GoogleMaps: { View: jest.fn(() => null), MapColorScheme: { LIGHT: 'light' } },
+  AppleMaps: {
+    View: jest.fn(() => null),
+    MapColorScheme: { LIGHT: 'light', DARK: 'dark' },
+  },
+  GoogleMaps: {
+    View: jest.fn(() => null),
+    MapColorScheme: { LIGHT: 'light', DARK: 'dark' },
+  },
 }))
 
 async function renderEmptyMap() {

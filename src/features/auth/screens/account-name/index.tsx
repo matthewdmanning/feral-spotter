@@ -31,11 +31,10 @@ export default function AccountNameScreen() {
         <TextField
           value={name}
           onChangeText={setName}
-          placeholder={authCopy.name}
+          label={authCopy.name}
           autoComplete="name"
           autoCapitalize="words"
           maxLength={MEMBER_NAME_MAX_LENGTH}
-          accessibilityLabel={authCopy.name}
         />
       </View>
       <AppButton onPress={() => void submitName(name)} loading={busy}>

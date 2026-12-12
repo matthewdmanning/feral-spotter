@@ -23,5 +23,6 @@ export const styles = StyleSheet.create((theme, rt) => ({
     color: theme.colors.text,
     textAlign: 'center',
   },
-  fields: { gap: theme.spacing.md },
+  // Wider than a label-to-field gap, so each label reads with its own field.
+  fields: { gap: theme.spacing.lg },
 }))

@@ -194,3 +194,13 @@ and native validation limits are recorded in the linked review.
 
 **Purpose:** Follow `ui-ux-standards.md`: dates use the device's locale, with US English only as a fallback.
 **Change:** `formatDateTime`, `formatDate` and `formatTime` use the runtime's default locale, falling back to `en-US` when it has none. Explicit fields replace `dateStyle`, which Hermes lacks on older Android. The five-space gap between date and time is gone: History cards show the date over the time, and other places use the locale's own date-and-time join. `formatInlineDateTime` merged into `formatDateTime`.
+
+## 2026-12-12 — fix: design review decisions
+
+**Purpose:** Apply the owner's decisions on the open design review items for PR #566.
+**Change:**
+
+- Maps follow the app's theme mode on both platforms (`PlatformMap`), as `GlassSurface` does. Pin contrast on the dark map still needs a device check.
+- Sign In, Register and Account Name fields have visible labels above them, not placeholder-only names. Password fields give `current-password` or `new-password` autofill hints. Field groups are spaced wider than a label is from its field.
+- The Create screen status row reads "Recorded Location", "Enter Location" or "Edit Location", and "Date & Time Recorded" or "Time Unknown". Status and action labels use title case, the app's existing convention.
+- Dates leave the year off for this year, as calendar and mail apps do: "Dec 5" this year, "Dec 5, 2025" before.

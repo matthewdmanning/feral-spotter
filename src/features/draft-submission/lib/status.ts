@@ -56,7 +56,7 @@ export function locationStatus(
   if (draftWarnings(draft).location)
     return {
       status: 'uncertain',
-      label: copy.choose,
+      label: copy.enter,
       accessibilityLabel: copy.accuracyUncertainAccessibility,
       editable: true,
     }

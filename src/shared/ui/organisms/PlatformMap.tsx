@@ -3,8 +3,8 @@
  *
  * The app's one native map: Apple Maps on iOS, Google Maps on Android
  * (expo-maps supports each on its own platform only). Other platforms draw
- * nothing. Both maps use the light scheme; Google's chrome that would cover
- * pins is off.
+ * nothing. Both follow the app's theme mode, not the system appearance, as
+ * GlassSurface does. Google's chrome that would cover pins is off.
  */
 
 import {
@@ -14,6 +14,7 @@ import {
   type CameraPosition,
 } from 'expo-maps'
 import { Platform, type StyleProp, type ViewStyle } from 'react-native'
+import { useUnistyles } from 'react-native-unistyles'
 import { GOOGLE_MAP_UI_SETTINGS } from '@/src/shared/lib/mapView'
 
 type AppleMarker = NonNullable<AppleMaps.MapProps['markers']>[number]
@@ -43,6 +44,8 @@ export function PlatformMap({
   onFeaturePress,
   onCameraMove,
 }: PlatformMapProps) {
+  const { rt } = useUnistyles()
+  const dark = rt.themeName === 'dark'
   const onPress = onFeaturePress
     ? ({ id }: { id?: string }) => {
         if (id) onFeaturePress(id)
@@ -53,7 +56,9 @@ export function PlatformMap({
     return (
       <AppleMaps.View
         style={style}
-        colorScheme={AppleMaps.MapColorScheme.LIGHT}
+        colorScheme={
+          dark ? AppleMaps.MapColorScheme.DARK : AppleMaps.MapColorScheme.LIGHT
+        }
         cameraPosition={cameraPosition}
         markers={appleMarkers}
         polygons={polygons}
@@ -67,7 +72,11 @@ export function PlatformMap({
     return (
       <GoogleMaps.View
         style={style}
-        colorScheme={GoogleMaps.MapColorScheme.LIGHT}
+        colorScheme={
+          dark
+            ? GoogleMaps.MapColorScheme.DARK
+            : GoogleMaps.MapColorScheme.LIGHT
+        }
         cameraPosition={cameraPosition}
         uiSettings={GOOGLE_MAP_UI_SETTINGS}
         markers={googleMarkers}

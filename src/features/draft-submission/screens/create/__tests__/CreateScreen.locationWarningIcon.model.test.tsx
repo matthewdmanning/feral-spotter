@@ -74,7 +74,7 @@ describe('Submission Details location-warning icon — model-based test', () => 
       },
       noFix: () => {
         expect(
-          screen.getByText(submissionCopy.location.choose),
+          screen.getByText(submissionCopy.location.enter),
         ).toBeOnTheScreen()
         const icon = screen.getByLabelText(
           submissionCopy.location.accuracyUncertainAccessibility,

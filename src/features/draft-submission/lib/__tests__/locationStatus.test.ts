@@ -12,14 +12,14 @@ it.each([
     'no fix yet asks for a location',
     { ...fix, latitude: undefined, location_type: 'device' },
     'uncertain',
-    submissionCopy.location.choose,
+    submissionCopy.location.enter,
     true,
   ],
   [
     'a coarse fix asks for a location, even on a pin',
     { ...fix, accuracy: LOCATION_ACCURACY_THRESHOLD_M, location_type: 'pin' },
     'uncertain',
-    submissionCopy.location.choose,
+    submissionCopy.location.enter,
     true,
   ],
   [

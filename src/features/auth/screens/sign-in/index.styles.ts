@@ -30,7 +30,8 @@ export const styles = StyleSheet.create((theme, rt) => ({
     textAlign: 'center',
     marginBottom: theme.spacing.xxxl,
   },
-  fields: { gap: theme.spacing.md },
+  // Wider than a label-to-field gap, so each label reads with its own field.
+  fields: { gap: theme.spacing.lg },
   button: { width: '100%', marginTop: theme.spacing.lg },
   // Wraps at a large font size instead of running off a narrow screen.
   registerRow: {

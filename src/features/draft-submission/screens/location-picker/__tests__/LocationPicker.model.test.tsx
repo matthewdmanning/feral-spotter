@@ -49,9 +49,12 @@ jest.mock('expo-maps', () => {
   const ReactLocal = jest.requireActual('react')
   const { Pressable } = jest.requireActual('react-native')
   return {
-    GoogleMaps: { View: () => null, MapColorScheme: { LIGHT: 'light' } },
+    GoogleMaps: {
+      View: () => null,
+      MapColorScheme: { LIGHT: 'light', DARK: 'dark' },
+    },
     AppleMaps: {
-      MapColorScheme: { LIGHT: 'light' },
+      MapColorScheme: { LIGHT: 'light', DARK: 'dark' },
       View: ({
         onCameraMove,
         cameraPosition,

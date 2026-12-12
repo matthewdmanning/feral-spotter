@@ -616,14 +616,14 @@ export const submissionCopy = {
   finishedLabel: 'Finished!',
   location: {
     accuracyUncertainAccessibility: 'Location accuracy is low or unavailable',
-    manualAccessibility: 'Edit location',
+    manualAccessibility: 'Edit Location',
     acquiredAccessibility: 'Location acquired',
-    label: 'Location',
-    choose: 'Choose location',
-    edit: 'Edit location',
+    label: 'Recorded Location',
+    enter: 'Enter Location',
+    edit: 'Edit Location',
   },
   time: {
-    unknown: 'Time unknown',
+    unknown: 'Time Unknown',
     recorded: 'Date & Time Recorded',
   },
   /** Create screen (the Sighting summary). */

@@ -33,18 +33,17 @@ export default function SignInScreen() {
         <TextField
           value={email}
           onChangeText={setEmail}
-          placeholder={authCopy.email}
+          label={authCopy.email}
           autoComplete="email"
           keyboardType="email-address"
           inputMode="email"
-          accessibilityLabel={authCopy.email}
         />
         <TextField
           value={password}
           onChangeText={setPassword}
-          placeholder={authCopy.password}
+          label={authCopy.password}
           secureTextEntry
-          accessibilityLabel={authCopy.password}
+          autoComplete="current-password"
         />
       </View>
 

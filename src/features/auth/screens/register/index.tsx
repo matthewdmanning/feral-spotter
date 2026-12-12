@@ -31,34 +31,32 @@ export default function RegisterScreen() {
         <TextField
           value={name}
           onChangeText={setName}
-          placeholder={authCopy.name}
+          label={authCopy.name}
           autoComplete="name"
           autoCapitalize="words"
           maxLength={MEMBER_NAME_MAX_LENGTH}
-          accessibilityLabel={authCopy.name}
         />
         <TextField
           value={email}
           onChangeText={setEmail}
-          placeholder={authCopy.email}
+          label={authCopy.email}
           autoComplete="email"
           keyboardType="email-address"
           inputMode="email"
-          accessibilityLabel={authCopy.email}
         />
         <TextField
           value={password}
           onChangeText={setPassword}
-          placeholder={authCopy.password}
+          label={authCopy.password}
           secureTextEntry
-          accessibilityLabel={authCopy.password}
+          autoComplete="new-password"
         />
         <TextField
           value={confirm}
           onChangeText={setConfirm}
-          placeholder={authCopy.confirmPassword}
+          label={authCopy.confirmPassword}
           secureTextEntry
-          accessibilityLabel={authCopy.confirmPassword}
+          autoComplete="new-password"
         />
       </View>
 
