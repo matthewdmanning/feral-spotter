@@ -5,8 +5,7 @@ import { TextButton } from '@/src/shared/ui/atoms/TextButton'
 import { TextField } from '@/src/shared/ui/atoms/TextField'
 import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
 import { DialogShell } from '@/src/shared/ui/organisms/DialogShell'
-import { ActivityIndicator } from 'react-native'
-import { useUnistyles } from 'react-native-unistyles'
+import { BusyDialog } from '@/src/shared/ui/organisms/BusyDialog'
 
 /**
  * The identity step of a deletion guard (#433, #537): a password account
@@ -34,15 +33,10 @@ export function DeletionIdentityStep({
   onSubmit: () => void
   onCancel: () => void
 }) {
-  const { theme } = useUnistyles()
   const reset = usePasswordReset()
   if (deleting && !usesPassword) {
     // The provider's own sheet re-authenticates; this is the busy state.
-    return (
-      <DialogShell title={busyTitle} onRequestClose={() => undefined}>
-        <ActivityIndicator color={theme.colors.accent} />
-      </DialogShell>
-    )
+    return <BusyDialog title={busyTitle} />
   }
   // While deleting, the password dialog stays up as the busy state.
   return (

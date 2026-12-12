@@ -5,8 +5,7 @@ import { TextButton } from '@/src/shared/ui/atoms/TextButton'
 import { TextField } from '@/src/shared/ui/atoms/TextField'
 import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
 import { DialogShell } from '@/src/shared/ui/organisms/DialogShell'
-import { ActivityIndicator } from 'react-native'
-import { useUnistyles } from 'react-native-unistyles'
+import { BusyDialog } from '@/src/shared/ui/organisms/BusyDialog'
 import type { useProviderSwitch } from '@/src/features/auth/hooks/useProviderSwitch'
 import { settingsCopy } from '@/src/features/settings/copy/settingsCopy'
 import { styles } from './settingsPage.styles'
@@ -20,19 +19,11 @@ export function ProviderSwitchDialog({
 }: {
   providerSwitch: ReturnType<typeof useProviderSwitch>
 }) {
-  const { theme } = useUnistyles()
   const { step, providerName: name, busy } = providerSwitch
   if (step === 'idle' || !name) return null
 
   if (busy) {
-    return (
-      <DialogShell
-        title={authCopy.switchWorkingTitle}
-        onRequestClose={() => undefined}
-      >
-        <ActivityIndicator color={theme.colors.accent} />
-      </DialogShell>
-    )
+    return <BusyDialog title={authCopy.switchWorkingTitle} />
   }
 
   if (step === 'verify') {

@@ -8,14 +8,10 @@
 import { useMemo } from 'react'
 import { Platform, View } from 'react-native'
 import { useMapFrame } from '@/src/shared/hooks/useMapFrame'
-import { AppleMaps, GoogleMaps } from 'expo-maps'
+import { PlatformMap } from '@/src/shared/ui/organisms/PlatformMap'
 import { useUnistyles } from 'react-native-unistyles'
 import { organizationCopy } from '@/src/shared/config/text'
-import {
-  GOOGLE_MAP_UI_SETTINGS,
-  mapViewForSpots,
-  type MapSize,
-} from '@/src/shared/lib/mapView'
+import { mapViewForSpots, type MapSize } from '@/src/shared/lib/mapView'
 import type { SharedSighting } from '@/src/features/organizations/sharing/hooks/useSharedSightings'
 import {
   areaCorners,
@@ -70,35 +66,20 @@ export function SharedSightingsMap({
   )
   if (!sightings.length || (Platform.OS !== 'ios' && Platform.OS !== 'android'))
     return null
-  const onPress = ({ id }: { id?: string }) => {
-    if (id) onSelect(id)
-  }
   return (
     <View
       style={styles.map}
       accessibilityLabel={organizationCopy.sharedSightings.mapLabel}
       {...frameProps}
     >
-      {!cameraPosition ? null : Platform.OS === 'ios' ? (
-        <AppleMaps.View
+      {cameraPosition && (
+        <PlatformMap
           style={styles.fill}
-          colorScheme={AppleMaps.MapColorScheme.LIGHT}
           cameraPosition={cameraPosition}
-          markers={markers}
+          appleMarkers={markers}
+          googleMarkers={markers}
           polygons={polygons}
-          onMarkerClick={onPress}
-          onPolygonClick={onPress}
-        />
-      ) : (
-        <GoogleMaps.View
-          style={styles.fill}
-          colorScheme={GoogleMaps.MapColorScheme.LIGHT}
-          cameraPosition={cameraPosition}
-          uiSettings={GOOGLE_MAP_UI_SETTINGS}
-          markers={markers}
-          polygons={polygons}
-          onMarkerClick={onPress}
-          onPolygonClick={onPress}
+          onFeaturePress={onSelect}
         />
       )}
     </View>

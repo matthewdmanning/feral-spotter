@@ -1,4 +1,4 @@
-import { act, screen, userEvent } from '@testing-library/react-native'
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { renderRouter } from 'expo-router/testing-library'
 import SharedSightingsScreen from '@/src/features/organizations/sharing/screens/SharedSightingsScreen'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
@@ -66,5 +66,8 @@ test('a selected sighting shows readable cat details and loads its photos one at
     service.requests.filter((body) => body.action === 'sharedPhoto')
   expect(photoRequests()).toHaveLength(1)
   await act(async () => releasePhoto())
-  expect(photoRequests().map((body) => body.index)).toEqual([0, 1])
+  // TanStack Query batches its notifications, so the next request follows a tick later.
+  await waitFor(() =>
+    expect(photoRequests().map((body) => body.index)).toEqual([0, 1]),
+  )
 })

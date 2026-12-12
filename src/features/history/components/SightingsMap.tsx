@@ -32,16 +32,15 @@ import {
   type SightingSpot,
 } from '@/src/features/history/lib/history'
 import {
-  GOOGLE_MAP_UI_SETTINGS,
   mapViewForPoint,
   mapViewForSpots,
   type MapSize,
 } from '@/src/shared/lib/mapView'
 import { Image, type ImageRef } from 'expo-image'
-import { AppleMaps, GoogleMaps } from 'expo-maps'
 import { useEffect, useMemo, useState } from 'react'
 import { Platform, View } from 'react-native'
 import { useMapFrame } from '@/src/shared/hooks/useMapFrame'
+import { PlatformMap } from '@/src/shared/ui/organisms/PlatformMap'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { Text } from '@/src/shared/ui/atoms/Text'
@@ -156,7 +155,26 @@ export function SightingsMap({
     [spots, icons],
   )
 
-  const handleMarkerClick = ({ id }: { id?: string }) => {
+  const appleMarkers = useMemo(
+    () =>
+      spots.map((spot) => {
+        const badge = pinBadge(spot.catCount)
+        return {
+          id: spot.id,
+          coordinates: spot,
+          title: catsLabel(spot),
+          tintColor: theme.colors.accent,
+          ...(badge === 'none'
+            ? { systemImage: 'cat.fill' }
+            : {
+                monogram: badge === 'many' ? `${MAX_BADGE_COUNT}+` : `${badge}`,
+              }),
+        }
+      }),
+    [spots, theme.colors.accent],
+  )
+
+  const handleMarkerPress = (id: string) => {
     const spot = spots.find((s) => s.id === id)
     if (spot) onSpotPress(spot)
   }
@@ -167,36 +185,13 @@ export function SightingsMap({
       accessibilityLabel={formatCount(historyCopy.map, spots.length)}
       {...frameProps}
     >
-      {!cameraPosition || !icons ? null : Platform.OS === 'ios' ? (
-        <AppleMaps.View
+      {cameraPosition && icons && (
+        <PlatformMap
           style={styles.map}
-          colorScheme={AppleMaps.MapColorScheme.LIGHT}
           cameraPosition={cameraPosition}
-          onMarkerClick={handleMarkerClick}
-          markers={spots.map((spot) => {
-            const badge = pinBadge(spot.catCount)
-            return {
-              id: spot.id,
-              coordinates: spot,
-              title: catsLabel(spot),
-              tintColor: theme.colors.accent,
-              ...(badge === 'none'
-                ? { systemImage: 'cat.fill' }
-                : {
-                    monogram:
-                      badge === 'many' ? `${MAX_BADGE_COUNT}+` : `${badge}`,
-                  }),
-            }
-          })}
-        />
-      ) : (
-        <GoogleMaps.View
-          style={styles.map}
-          colorScheme={GoogleMaps.MapColorScheme.LIGHT}
-          cameraPosition={cameraPosition}
-          onMarkerClick={handleMarkerClick}
-          uiSettings={GOOGLE_MAP_UI_SETTINGS}
-          markers={androidMarkers}
+          appleMarkers={appleMarkers}
+          googleMarkers={androidMarkers}
+          onFeaturePress={handleMarkerPress}
         />
       )}
       {onRetry ? (

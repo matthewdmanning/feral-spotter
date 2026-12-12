@@ -15,6 +15,11 @@ import { ClockIcon } from 'phosphor-react-native/src/icons/Clock'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { Platform, Pressable, View } from 'react-native'
 import { useUnistyles } from 'react-native-unistyles'
+import {
+  formatDate,
+  formatInlineDateTime,
+  formatTime,
+} from '@/src/shared/utils/formatDateTime'
 import { styles } from './DateTimePicker.styles'
 
 type PickerMode = 'date' | 'time' | 'datetime'
@@ -40,12 +45,14 @@ const MODAL_TITLE: Record<PickerMode, string> = {
 
 const STEP_LABEL = { date: dateTime.date, time: dateTime.time } as const
 
-const formatValue = (date: Date, mode: PickerMode) => {
-  if (mode === 'date') return date.toLocaleDateString()
-  if (mode === 'time')
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  return `${date.toLocaleDateString()} ${date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+/** The app's one date format, as the History cards show it. */
+const FORMAT: Record<PickerMode, (iso: string) => string> = {
+  date: formatDate,
+  time: formatTime,
+  datetime: formatInlineDateTime,
 }
+const formatValue = (date: Date, mode: PickerMode) =>
+  FORMAT[mode](date.toISOString())
 
 export function DateTimePickerButton({
   value,

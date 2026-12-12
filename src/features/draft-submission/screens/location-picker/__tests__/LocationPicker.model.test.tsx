@@ -43,11 +43,15 @@ jest.mock('expo-router', () => ({
 }))
 
 // Mock the native map: a pressable that fires onCameraMove with a fixed centre.
+// Jest runs as iOS, where expo-maps draws Apple Maps only; Google Maps draws
+// nothing there, so a picker that used it on iOS would fail these tests.
 jest.mock('expo-maps', () => {
   const ReactLocal = jest.requireActual('react')
   const { Pressable } = jest.requireActual('react-native')
   return {
-    GoogleMaps: {
+    GoogleMaps: { View: () => null, MapColorScheme: { LIGHT: 'light' } },
+    AppleMaps: {
+      MapColorScheme: { LIGHT: 'light' },
       View: ({
         onCameraMove,
         cameraPosition,

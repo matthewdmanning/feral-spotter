@@ -306,3 +306,26 @@
 **Tests:** none added. The existing Settings flow tests cover each moved rule, including the runtime flag flip for capture priority.
 
 **Verification:** `npx expo lint src`: clean. Jest: 172 suites, 846 tests. `npm run typecheck`: one error, in `src/features/history/lib/__tests__/history.test.ts` (`SpotCoordinates` not found). It is already on the branch tip and not from this change.
+
+## 2026-12-12 — refactor (UI component audit on PR #566)
+
+**Purpose:** fix the MVVM pass's open findings, then audit every UI component for hand-rolled, duplicated or poorly built code.
+**Change:**
+
+- Runtime components only mount hooks: `useAccountConsentSync`, `useOrganizationsRefresh`, `useResumePendingDeletion`, `useEmailSyncRetry`.
+- `useStackForFontScale` gives `ButtonRow` and `ReportCard` one stacking rule. `DeletionWarningDialog` and `BusyDialog` replace copies in the deletion and provider-switch dialogs. The deletion step types live in `settings/config/deletionSteps.ts`.
+- `shownInBuild` (`settings/config/buildVisibility.ts`) holds the flag-and-platform rule. `useDevicePreferencesStore` holds theme and haptics.
+- Organizations: `useLeaveChoices`, `useOrganizationPermissions` with pure `permissionScope.ts`, and `useSubmissionSharing` hold the rules the cards held. `useSharedPhoto` uses TanStack Query instead of a hand-rolled fetch, abort and retry.
+- Auth: `useSignIn` and `useRegistration` hold the form rules. `KeyboardScreen` is the one keyboard-avoiding frame for the auth screens and Settings.
+- `PlatformMap` is the one native map. It fixes a bug: the location picker drew Google Maps on iOS, which expo-maps supports only on Android, so no map showed.
+- `formatDate` and `formatTime` replace `toLocale*` calls in `DateTimePicker` and the sharing card. Home's reticle corners moved into its stylesheet.
+- `history.test.ts` uses `MapPoint`, so the test typecheck passes.
+
+**Tests:**
+
+| Test file                                                                                       | What it verifies                                                             |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `src/features/draft-submission/screens/location-picker/__tests__/LocationPicker.model.test.tsx` | On iOS the picker draws Apple Maps. It fails 5 of 6 cases on the old picker. |
+| `src/features/organizations/sharing/screens/__tests__/flow.sharedSightingsScreen.test.tsx`      | Waits for the second photo request, which TanStack Query batches.            |
+
+**Verification:** `npm run typecheck` and `npx expo lint src __tests__ functions`: clean. Jest: 172 suites, 846 tests. The iOS map change needs a device drive.
