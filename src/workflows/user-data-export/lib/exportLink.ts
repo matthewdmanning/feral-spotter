@@ -1,6 +1,6 @@
 /**
  * workflows/user-data-export/lib/exportLink.ts
- * Download My Data (ADR-0011): ask the server for a short-lived link to one
+ * Download My Data (ADR-0011): ask the server for a link to one
  * JSON copy of the caller's account, consent records, Sighting metadata and
  * organization records. Photos are listed, not included. The request names
  * no account: the server reads it from the token, builds and stores the
@@ -16,6 +16,8 @@ import {
   EXPORT_USER_DATA_TIMEOUT_MS,
   EXPORT_USER_DATA_URL,
 } from '@/src/shared/config/constants'
+import { postCallable } from '@/src/shared/lib/callable'
+import { withDeadline } from '@/src/shared/lib/deadline'
 
 export interface ExportLink {
   url: string
@@ -24,7 +26,7 @@ export interface ExportLink {
 }
 
 /** Ask the server for a download link to the caller's data copy. */
-export type RequestExportLink = () => Promise<ExportLink>
+export type RequestExportLink = (signal?: AbortSignal) => Promise<ExportLink>
 
 const isLink = (value: unknown): value is ExportLink => {
   const link = value as Partial<ExportLink> | null
@@ -35,45 +37,30 @@ const isLink = (value: unknown): value is ExportLink => {
   )
 }
 
-/** The callable protocol, spoken directly, like `unlinkProviderOnServer`. */
-export const requestExportLink: RequestExportLink = async () => {
+/**
+ * The callable protocol, through the shared transport. `signal` lets the
+ * caller give up too, as when the person leaves the page.
+ */
+export const requestExportLink: RequestExportLink = async (signal) => {
   const url = EXPORT_USER_DATA_URL
   if (!url) throw new Error('EXPORT_USER_DATA_URL is not set')
-  const controller = new AbortController()
-  let timer: ReturnType<typeof setTimeout> | undefined
-  // Covers the token refresh too, which can stall on the network as well.
-  const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      controller.abort()
-      reject(new Error('Download data timed out'))
-    }, EXPORT_USER_DATA_TIMEOUT_MS)
-  })
-  try {
-    return await Promise.race([fetchLink(url, controller.signal), deadline])
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
-async function fetchLink(
-  url: string,
-  signal: AbortSignal,
-): Promise<ExportLink> {
-  const token = await authProvider.getToken()
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
+  return withDeadline(
+    EXPORT_USER_DATA_TIMEOUT_MS,
+    () => new Error('Download data timed out'),
+    async (aborted) => {
+      // Covers the token refresh too, which can stall on the network.
+      const token = await authProvider.getToken()
+      const { response, body } = await postCallable<unknown>(
+        url,
+        token,
+        {},
+        aborted,
+      )
+      if (!response.ok || !isLink(body?.result)) {
+        throw new Error(`Download data responded ${response.status}`)
+      }
+      return { url: body.result.url, expiresAt: body.result.expiresAt }
     },
-    body: JSON.stringify({ data: {} }),
-    signal,
-  })
-  const body = (await response.json().catch(() => null)) as {
-    result?: unknown
-  } | null
-  if (!response.ok || !isLink(body?.result)) {
-    throw new Error(`Download data responded ${response.status}`)
-  }
-  return { url: body.result.url, expiresAt: body.result.expiresAt }
+    { signal },
+  )
 }

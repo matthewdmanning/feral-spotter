@@ -18,11 +18,11 @@ import { TextField } from '@/src/shared/ui/atoms/TextField'
 import { useAccountDeletion } from '@/src/workflows/account-deletion/hooks/useAccountDeletion'
 import { router } from 'expo-router'
 import { View } from 'react-native'
-import { AccountDeletionDialogs } from './AccountDeletionDialogs'
-import { PasswordResetDialog } from './PasswordResetDialog'
-import { ProviderSwitchDialog } from './ProviderSwitchDialog'
-import { SettingsPage } from './SettingsPage'
-import { styles } from './index.styles'
+import { AccountDeletionDialogs } from '@/src/features/settings/components/AccountDeletionDialogs'
+import { PasswordResetDialog } from '@/src/features/settings/components/PasswordResetDialog'
+import { ProviderSwitchDialog } from '@/src/features/settings/components/ProviderSwitchDialog'
+import { SettingsPage } from '@/src/features/settings/components/SettingsPage'
+import { styles } from '@/src/features/settings/components/settingsPage.styles'
 
 const PROVIDER_NAMES = {
   google: authCopy.providerNameGoogle,

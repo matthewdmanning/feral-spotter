@@ -14,7 +14,7 @@ import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { authProvider } from '@/src/features/auth/lib'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
-import { enqueueEmailOptInSync } from '@/src/features/permissions/hooks/saveEmailOptIn'
+import { enqueueEmailOptInSync } from '@/src/features/permissions/lib/emailOptInSync'
 
 export function EmailSubscriptionRuntime() {
   const uid = useAuthStore((s) => s.user?.uid ?? null)
@@ -23,7 +23,9 @@ export function EmailSubscriptionRuntime() {
   const awaitingAddress = useConsentStore(
     (s) => s.emailSyncOwed && s.emailOptIn === true && s.choicesUid === uid,
   )
-  const inFlight = useRef<{ uid: string; promise: Promise<void> } | null>(null)
+  const inFlight = useRef<{ uid: string; promise: Promise<unknown> } | null>(
+    null,
+  )
 
   // The choice's own save syncs at once; this only retries. So it runs on
   // what makes a retry able to land — the address, the network, a restart
@@ -39,7 +41,9 @@ export function EmailSubscriptionRuntime() {
       )
         return
       const enabled = s.emailOptIn === true
-      // A fresh token: a cached one may predate the verified address.
+      // A fresh token: a cached one may predate the verified address. A
+      // failure here shows nothing: the person did not just act, and the
+      // debt waits for the next chance.
       const promise = enqueueEmailOptInSync(enabled, uid, { freshToken: true })
       inFlight.current = { uid, promise }
       void promise.finally(() => {

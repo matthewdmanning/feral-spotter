@@ -22,8 +22,8 @@ import { Text } from '@/src/shared/ui/atoms/Text'
 import { ToggleRow } from '@/src/shared/ui/molecules/ToggleRow'
 import { Fragment, useState } from 'react'
 import { Platform, View } from 'react-native'
-import { SettingsPage } from './SettingsPage'
-import { styles } from './index.styles'
+import { SettingsPage } from '@/src/features/settings/components/SettingsPage'
+import { styles } from '@/src/features/settings/components/settingsPage.styles'
 
 const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
   { value: 'system', label: settingsCopy.themeSystem },

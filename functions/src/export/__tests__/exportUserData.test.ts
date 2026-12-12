@@ -99,7 +99,11 @@ it('stores a copy of the token uid only, whatever the request names, and links t
   ])
   expect(stored).toHaveLength(1)
   expect(stored[0].uid).toBe('u1')
-  expect(JSON.parse(stored[0].body)).toMatchObject({
+  const copy = JSON.parse(stored[0].body)
+  // The person reading the file sees first when it was retrieved.
+  expect(Object.keys(copy)[0]).toBe('readme')
+  expect(copy.readme[0]).toContain(NOW.toISOString())
+  expect(copy).toMatchObject({
     formatVersion: EXPORT_FORMAT_VERSION,
     exportedAt: NOW.toISOString(),
     sightings: [{ submissionId: 's1' }],

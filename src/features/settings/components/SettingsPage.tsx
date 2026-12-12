@@ -3,7 +3,7 @@ import { AmbientBackground } from '@/src/shared/ui/atoms/AmbientBackground'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native'
 import { useContext, type ReactNode } from 'react'
-import { styles } from './index.styles'
+import { styles } from './settingsPage.styles'
 
 interface SettingsPageProps {
   /** The tab hub draws its own title; pushed pages use the stack header. */

@@ -5,14 +5,24 @@
  */
 
 import { getAuth } from 'firebase-admin/auth'
+import { forEachLimit } from '../concurrency'
 import { getStorage } from 'firebase-admin/storage'
 import { firestoreConsentDb } from '../consent/firestoreConsentDb'
 import { db, readLedger } from '../organizations/store'
 import { parseSubmissionObject, userPrefix } from '../submissionLayout'
 import type { DataExportPorts, ExportedSubmission } from './exportUserData'
 
-const isoOrNull = (value: string | undefined | null): string | null =>
-  value ? new Date(value).toISOString() : null
+/** An unreadable time is left out, not allowed to fail the whole copy. */
+const isoOrNull = (value: string | undefined | null): string | null => {
+  const time = value ? new Date(value) : null
+  return time && Number.isFinite(time.getTime()) ? time.toISOString() : null
+}
+
+/**
+ * metadata.json reads run this many at a time: one at a time, an account
+ * near the Submission cap could not finish inside the callable's limit.
+ */
+const METADATA_READ_CONCURRENCY = 10
 
 async function exportSubmissions(
   bucket: string,
@@ -31,17 +41,20 @@ async function exportSubmissions(
     }
     return found
   }
+  const metadataReads: (() => Promise<void>)[] = []
   for (const file of files) {
     const parsed = parseSubmissionObject(file.name)
     if (!parsed || parsed.uid !== uid) continue
     const submission = entry(parsed.submissionId)
     if (parsed.isMetadata) {
-      const [contents] = await file.download()
-      try {
-        submission.metadata = JSON.parse(contents.toString('utf8'))
-      } catch {
-        submission.metadata = null
-      }
+      metadataReads.push(async () => {
+        const [contents] = await file.download()
+        try {
+          submission.metadata = JSON.parse(contents.toString('utf8'))
+        } catch {
+          submission.metadata = null
+        }
+      })
     } else {
       // Listed only: the image bytes stay in Storage.
       const size = Number(file.metadata.size)
@@ -53,6 +66,7 @@ async function exportSubmissions(
       })
     }
   }
+  await forEachLimit(metadataReads, METADATA_READ_CONCURRENCY, (read) => read())
   return [...byId.values()]
 }
 

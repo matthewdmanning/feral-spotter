@@ -45,5 +45,5 @@ Decided by the project owner: a person needs at least 24 hours to download their
 Consequences:
 
 - A leaked link gives the copy to whoever holds it for up to 12 hours. Anyone signed in to the account can get a new link for the rest of the day.
-- A request within the day returns the copy as it was built. Data changed since then is not in it until the next copy.
+- A request within the day returns the copy as it was built. The owner decided this is correct: the person gets the data they asked for, at the time they asked. The copy's `readme` opens with its retrieval time, so the file says what moment it shows.
 - Apply the changed `storage.lifecycle.json` with the same `gcloud storage buckets update` command.

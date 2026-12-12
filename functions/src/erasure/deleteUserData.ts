@@ -73,7 +73,10 @@ export type DeleteUserDataRequest = DeleteAccountRequest
  * 3. Submissions, only the fenced ones. A Submission admitted after the
  *    fence (another device) is outside the request and must survive, so
  *    neither sweep touches the whole uid folder.
- * 4. Analytics last. It is a call to an outside service, the step most
+ * 4. Download My Data copies, after the Submissions: they hold the
+ *    Sightings just deleted. If this fails, the Submissions are already
+ *    gone and the retry deletes the copies.
+ * 5. Analytics last. It is a call to an outside service, the step most
  *    likely to fail for reasons of its own; the Storage data is already
  *    gone by then. The epoch advances first, then the distinct id of every
  *    earlier epoch is erased (PostHog says never to reuse a deleted id).

@@ -1,4 +1,8 @@
-import { EMAIL_SYNC_URL } from '@/src/shared/config/constants'
+import {
+  EMAIL_SYNC_TIMEOUT_MS,
+  EMAIL_SYNC_URL,
+} from '@/src/shared/config/constants'
+import { withDeadline } from '@/src/shared/lib/deadline'
 import { authProvider } from '@/src/features/auth/lib'
 
 /**
@@ -7,21 +11,30 @@ import { authProvider } from '@/src/features/auth/lib'
  * token, so the app holds no service key and names no address.
  *
  * `freshToken` refreshes the ID token first: a cached one may predate a
- * newly verified address and carry no email claim.
+ * newly verified address and carry no email claim. Past
+ * EMAIL_SYNC_TIMEOUT_MS the call is aborted and rejects with no `status`,
+ * which the queue treats as worth one retry.
  */
 export async function syncEmailSubscription(
   subscribed: boolean,
   { freshToken = false }: { freshToken?: boolean } = {},
 ): Promise<void> {
-  if (!EMAIL_SYNC_URL) return
-  const response = await fetch(EMAIL_SYNC_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${await authProvider.getToken(freshToken)}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ subscribed }),
-  })
+  const url = EMAIL_SYNC_URL
+  if (!url) return
+  const response = await withDeadline(
+    EMAIL_SYNC_TIMEOUT_MS,
+    () => new Error('Email sync timed out'),
+    async (signal) =>
+      fetch(url, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${await authProvider.getToken(freshToken)}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ subscribed }),
+        signal,
+      }),
+  )
   if (!response.ok) {
     const error = new Error(`Email sync responded ${response.status}`)
     Object.assign(error, { status: response.status })

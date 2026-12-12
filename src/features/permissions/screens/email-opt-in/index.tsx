@@ -19,7 +19,7 @@ export default function EmailOptInScreen() {
       defaultChecked={false}
       footnote={email ? `Updates go to ${maskEmail(email)}.` : undefined}
       onContinue={(checked) => {
-        saveEmailOptIn(checked)
+        void saveEmailOptIn(checked)
         continueConsentChain('/email-opt-in')
       }}
     />

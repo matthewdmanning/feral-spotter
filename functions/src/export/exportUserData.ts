@@ -10,7 +10,7 @@
 
 import { HttpsError } from 'firebase-functions/v2/https'
 import type { ConsentEvent, ConsentSnapshot } from '../consent/consentRecords'
-import type { DeleteAccountRequest } from '../erasure/deleteAccount'
+import type { CallableRequest } from '../callable'
 import type { ExportLink, ExportLinkStore } from './exportLinks'
 
 /** Bumped when a field is renamed or removed; adding one keeps it. */
@@ -62,6 +62,8 @@ export interface DataExportPorts {
 }
 
 export interface UserDataExport {
+  /** Plain-language notes for the person reading the file, first. */
+  readme: string[]
   formatVersion: number
   exportedAt: string
   account: ExportedAccount
@@ -70,8 +72,8 @@ export interface UserDataExport {
   organizations: ExportedOrganizations
 }
 
-/** Same request shape as `deleteAccount`; the data is ignored. */
-export type ExportUserDataRequest = DeleteAccountRequest
+/** The data is ignored: the token names the account. */
+export type ExportUserDataRequest = CallableRequest
 
 /**
  * Read-only, so any signed-in caller may run it at any time; no recent
@@ -96,8 +98,25 @@ export async function handleExportUserData(
 }
 
 /**
- * The reads run together; one failing fails the export, so a copy is never
- * silently partial.
+ * What the downloaded file says about itself. The retrieval time comes
+ * first: the copy shows the data as it was then, and a later download in
+ * the same day hands out this same copy (ADR-0011).
+ */
+export function exportReadme(retrievedAt: Date): string[] {
+  return [
+    `Feral Spotter data download, retrieved ${retrievedAt.toISOString()} (UTC).`,
+    'This file shows what Feral Spotter held about your account at that time. Changes made after it are not in it.',
+    'account: your sign-in profile.',
+    'consent: your current consent choices and the history of each change.',
+    'sightings: the stored details of each Sighting. Photos are listed by file name, type and size; the images are not included. A Sighting whose details could not be read shows "metadata": null.',
+    'organizations: your memberships, sharing permissions, comments and reactions.',
+  ]
+}
+
+/**
+ * The reads run together; one failing fails the export. A single Sighting
+ * whose stored details cannot be parsed is kept, with `metadata: null`, and
+ * the readme says so.
  */
 export async function buildUserDataExport(
   uid: string,
@@ -111,6 +130,7 @@ export async function buildUserDataExport(
     ports.organizations(uid),
   ])
   return {
+    readme: exportReadme(now),
     formatVersion: EXPORT_FORMAT_VERSION,
     exportedAt: now.toISOString(),
     account,

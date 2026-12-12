@@ -9,7 +9,7 @@ import { ActivityIndicator } from 'react-native'
 import { useUnistyles } from 'react-native-unistyles'
 import type { useProviderSwitch } from '@/src/features/auth/hooks/useProviderSwitch'
 import { settingsCopy } from '@/src/features/settings/copy/settingsCopy'
-import { styles } from './index.styles'
+import { styles } from './settingsPage.styles'
 
 const PROVIDER_NAMES = {
   google: authCopy.providerNameGoogle,

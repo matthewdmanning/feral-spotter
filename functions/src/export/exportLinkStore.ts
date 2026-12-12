@@ -119,22 +119,29 @@ export function createFirebaseExportLinkStore(config: {
     create: async (uid, body, now) => {
       const exportId = randomUUID()
       const path = `${exportPrefix(uid)}${exportId}.json`
-      await bucket().file(path).save(body, {
+      const file = bucket().file(path)
+      await file.save(body, {
         resumable: false,
         contentType: 'application/json',
       })
       const copyExpires = new Date(now.getTime() + EXPORT_COPY_TTL_MS)
-      // The file first: a record never points at nothing. A file without a
-      // record is removed by the bucket's lifecycle rule. The record before
-      // the link: a failed signing leaves a copy that the next request
-      // links to, instead of a stray copy per retry.
-      await exportRecords(uid)
-        .doc(exportId)
-        .set({
-          path,
-          createdAt: Timestamp.fromDate(now),
-          expireAt: Timestamp.fromDate(copyExpires),
-        })
+      // The file first: a record never points at nothing. A failed record
+      // write deletes the file, so a retry leaves no stray copy; the
+      // bucket's lifecycle rule is the backstop for a crash in between.
+      // The record before the link: a failed signing leaves a copy that the
+      // next request links to.
+      try {
+        await exportRecords(uid)
+          .doc(exportId)
+          .set({
+            path,
+            createdAt: Timestamp.fromDate(now),
+            expireAt: Timestamp.fromDate(copyExpires),
+          })
+      } catch (error) {
+        await file.delete({ ignoreNotFound: true })
+        throw error
+      }
       return link(path, now, copyExpires, now)
     },
     deleteAll: async (uid) => {

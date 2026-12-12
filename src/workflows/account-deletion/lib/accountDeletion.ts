@@ -21,6 +21,7 @@ import { forgetPostHogDevice } from '@/src/shared/analytics/posthogClient'
 import { DELETE_ACCOUNT_URL } from '@/src/shared/config/constants'
 import { setThemeMode } from '@/src/shared/config/unistyles'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
+import { postCallable, type CallableAnswer } from '@/src/shared/lib/callable'
 import { mmkvInstance } from '@/src/shared/lib/storage'
 import {
   getPendingDeletion,
@@ -80,23 +81,14 @@ export async function callDeletionCallable(
   const token = await authProvider.getToken(true)
   if (authProvider.getCurrentUser()?.uid !== uid)
     throw new Error('ACCOUNT_CHANGED')
-  let response: Response
+  type Result = { deleted?: boolean; analyticsEpoch?: unknown }
+  let answer: CallableAnswer<Result>
   try {
-    response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ data }),
-    })
+    answer = await postCallable<Result>(url, token, data)
   } catch (error) {
     throw new AmbiguousDeletionError(String(error))
   }
-  const body = (await response.json().catch(() => null)) as {
-    result?: { deleted?: boolean; analyticsEpoch?: unknown }
-    error?: { message?: string }
-  } | null
+  const { response, body } = answer
   if (response.ok && body?.result?.deleted) {
     return { deleted: true, analyticsEpoch: body.result.analyticsEpoch }
   }

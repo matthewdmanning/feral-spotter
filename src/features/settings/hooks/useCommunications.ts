@@ -37,7 +37,8 @@ export function useCommunications() {
     setPending(action)
     try {
       const sent = await emailField.submit()
-      if (sent && action === 'subscribe') saveEmailOptIn(true)
+      // The choice is recorded at once; its sync finishes on its own.
+      if (sent && action === 'subscribe') void saveEmailOptIn(true)
     } finally {
       setPending(null)
     }

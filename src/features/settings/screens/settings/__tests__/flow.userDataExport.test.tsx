@@ -26,19 +26,20 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  * - Opened: the browser has the link.
  * - Failed: "Could not download data"; nothing opened; the button can be
  *   pressed again.
- * Events: tap Download My Data; the server answers a link, fails, answers
- * something that is not a link, or does not answer in time; the browser
- * cannot open it.
+ * - Left: the user went Back while waiting; nothing opens and nothing is
+ *   said.
+ * Events: tap Download My Data, once or twice; the server answers a link,
+ * fails, answers something that is not a link, or does not answer in time;
+ * the token lookup stalls; the user leaves the page; the browser cannot
+ * open it.
  */
 
 const URL = 'https://functions.example.com/exportUserData'
-let mockTimeoutMs = 60_000
+let screenView: { unmount: () => void }
 jest.mock('@/src/shared/config/constants', () => ({
   ...jest.requireActual('@/src/shared/config/constants'),
   EXPORT_USER_DATA_URL: 'https://functions.example.com/exportUserData',
-  get EXPORT_USER_DATA_TIMEOUT_MS() {
-    return mockTimeoutMs
-  },
+  EXPORT_USER_DATA_TIMEOUT_MS: 60_000,
 }))
 
 jest.mock('expo-router', () => ({
@@ -49,6 +50,15 @@ const LINK = {
   url: 'https://storage.example.com/exports/u/copy.json?X-Goog-Signature=abc',
   expiresAt: '2026-12-01T13:00:00.000Z',
 }
+/** The mocked constants module, as the export client reads it. */
+const shortenTimeout = () =>
+  jest.replaceProperty(
+    jest.requireMock<{ EXPORT_USER_DATA_TIMEOUT_MS: number }>(
+      '@/src/shared/config/constants',
+    ),
+    'EXPORT_USER_DATA_TIMEOUT_MS',
+    50,
+  )
 const dialog = () => useUIStore.getState().dialog
 
 let requests: { auth: string | null; body: unknown }[]
@@ -69,9 +79,10 @@ const download = () =>
 
 beforeEach(async () => {
   requests = []
-  mockTimeoutMs = 60_000
   await authProvider.signInWithEmail('me@example.com', 'secret')
-  await render(<PrivacyScreen />, { wrapper: queryWrapper().wrapper })
+  screenView = await render(<PrivacyScreen />, {
+    wrapper: queryWrapper().wrapper,
+  })
 })
 
 afterEach(() => authProvider.signOut())
@@ -117,7 +128,7 @@ it('a link the browser cannot open says so', async () => {
 })
 
 it('a server that does not answer in time opens nothing and frees the button', async () => {
-  mockTimeoutMs = 50
+  shortenTimeout()
   const open = jest.spyOn(Linking, 'openURL')
   answer(async () => {
     await delay('infinite')
@@ -131,4 +142,61 @@ it('a server that does not answer in time opens nothing and frees the button', a
   expect(
     screen.getByRole('button', { name: 'Download My Data' }),
   ).not.toBeBusy()
+})
+
+const button = () => screen.getByRole('button', { name: 'Download My Data' })
+
+/** A server answer held until the test lets it go. */
+function heldAnswer() {
+  let release: () => void = () => undefined
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  answer(async () => {
+    await held
+    return HttpResponse.json({ result: LINK })
+  })
+  return release
+}
+
+it('a stalled token lookup also gives up in time', async () => {
+  shortenTimeout()
+  jest
+    .spyOn(authProvider, 'getToken')
+    .mockReturnValue(new Promise<string>(() => undefined))
+
+  await download()
+
+  await waitFor(() => expect(dialog()?.title).toBe('Could not download data'))
+  expect(requests).toEqual([])
+  expect(button()).not.toBeBusy()
+})
+
+it('the button is busy while waiting, and a second tap sends no second request', async () => {
+  const open = jest.spyOn(Linking, 'openURL')
+  const release = heldAnswer()
+
+  await download()
+  await waitFor(() => expect(requests).toHaveLength(1))
+  expect(button()).toBeBusy()
+  await userEvent.press(button())
+  release()
+
+  await waitFor(() => expect(open).toHaveBeenCalledTimes(1))
+  expect(requests).toHaveLength(1)
+  expect(button()).not.toBeBusy()
+})
+
+it('leaving the page while waiting opens nothing later and says nothing', async () => {
+  const open = jest.spyOn(Linking, 'openURL')
+  const release = heldAnswer()
+
+  await download()
+  await waitFor(() => expect(requests).toHaveLength(1))
+  screenView.unmount()
+  release()
+
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(open).not.toHaveBeenCalled()
+  expect(dialog()).toBeNull()
 })

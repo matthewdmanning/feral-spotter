@@ -5,7 +5,7 @@ import { Text } from '@/src/shared/ui/atoms/Text'
 import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
 import { DialogShell } from '@/src/shared/ui/organisms/DialogShell'
 import type { usePasswordReset } from '@/src/features/auth/hooks/usePasswordReset'
-import { styles } from './index.styles'
+import { styles } from './settingsPage.styles'
 
 /** The Reset Password confirmation: names the masked address, then sends. */
 export function PasswordResetDialog({

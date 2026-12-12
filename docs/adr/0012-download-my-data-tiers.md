@@ -23,7 +23,7 @@ Decided 2026-12-11 by the project owner, when local and origin `reorg-settings` 
   - Re-authenticate before an export starts.
   - Limit how often one account can export.
 - Later release, format:
-  - Add a README.
+  - Expand the README. The copy already opens with a `readme` field: its retrieval time and what each section holds.
   - Use ISO 8601 UTC times.
   - Show readable labels in place of internal codes.
   - Package the copy as an archive, with media when the stored media is final.

@@ -23,9 +23,9 @@ import { ArrowSquareOutIcon } from 'phosphor-react-native/src/icons/ArrowSquareO
 import { FileTextIcon } from 'phosphor-react-native/src/icons/FileText'
 import { Linking } from 'react-native'
 import { useUnistyles } from 'react-native-unistyles'
-import { SettingsPage } from './SettingsPage'
-import { UserDataDeletionDialogs } from './UserDataDeletionDialogs'
-import { styles } from './index.styles'
+import { SettingsPage } from '@/src/features/settings/components/SettingsPage'
+import { UserDataDeletionDialogs } from '@/src/features/settings/components/UserDataDeletionDialogs'
+import { styles } from '@/src/features/settings/components/settingsPage.styles'
 
 /** Published policies, each shown once its page exists. */
 const PUBLISHED_POLICIES: { label: string; url: string }[] =

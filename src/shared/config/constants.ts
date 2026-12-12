@@ -185,8 +185,9 @@ export const asTimeoutMs = (
 /**
  * Download My Data gives up after this, so a stalled request frees the
  * button and can be tried again. Set EXPO_PUBLIC_EXPORT_USER_DATA_TIMEOUT_MS
- * to change it. Unset or invalid means 60 s, the callable's own time limit:
- * past it the server has already stopped.
+ * to change it. Unset or invalid means 60 s, the callable's own time limit.
+ * The app's clock starts before the server's, so the app gives up a moment
+ * first; a copy the server finishes anyway is linked to on the next tap.
  */
 export const EXPORT_USER_DATA_TIMEOUT_MS: number = asTimeoutMs(
   process.env.EXPO_PUBLIC_EXPORT_USER_DATA_TIMEOUT_MS,
@@ -244,6 +245,11 @@ export const COVERAGE_CENTER_FRACTION_DIGITS = 2
 export const ORGANIZATION_REFRESH_INTERVAL_MS = 30_000
 /** An organization request gives up after this, so a stalled call can be retried. */
 export const ORGANIZATION_REQUEST_TIMEOUT_MS = 15_000
+/**
+ * An email-list sync gives up after this. The syncs run one at a time, so
+ * one stalled call would otherwise hold every later choice behind it.
+ */
+export const EMAIL_SYNC_TIMEOUT_MS = 15_000
 /** A shared approximate area is a 0.01° grid cell; more places add nothing. */
 export const APPROXIMATE_AREA_FRACTION_DIGITS = 2
 /** Five places is about 1 m: the precision a phone fix actually has. */

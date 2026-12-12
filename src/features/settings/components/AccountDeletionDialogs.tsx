@@ -7,7 +7,7 @@ import { CheckboxRow } from '@/src/shared/ui/molecules/CheckboxRow'
 import { DialogShell } from '@/src/shared/ui/organisms/DialogShell'
 import type { useAccountDeletion } from '@/src/workflows/account-deletion/hooks/useAccountDeletion'
 import { DeletionIdentityStep } from './DeletionIdentityStep'
-import { styles } from './index.styles'
+import { styles } from './settingsPage.styles'
 
 /** The deletion guard (#433): one dialog per step of useAccountDeletion. */
 export function AccountDeletionDialogs({

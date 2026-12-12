@@ -16,8 +16,8 @@ import { UserCircleIcon } from 'phosphor-react-native/src/icons/UserCircle'
 import { Fragment, type ComponentType } from 'react'
 import { Pressable, View } from 'react-native'
 import { useUnistyles } from 'react-native-unistyles'
-import { SettingsPage } from './SettingsPage'
-import { styles } from './index.styles'
+import { SettingsPage } from '@/src/features/settings/components/SettingsPage'
+import { styles } from '@/src/features/settings/components/settingsPage.styles'
 
 interface SettingsSection {
   href: Href

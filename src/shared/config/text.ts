@@ -220,7 +220,8 @@ export const libraryCopy = {
 export const permissionCopy = {
   saveFailedMessage: 'Could not save your choice. Please try again.',
   emailSyncFailedTitle: 'Could not update Email Updates',
-  emailSyncFailedMessage: 'Could not update your subscription. Try again.',
+  emailSyncFailedMessage:
+    'Your choice is saved. The app will send it again when it can.',
 } as const
 
 // No-photos prompt copy owner (#503): shown instead of an empty Annotate.

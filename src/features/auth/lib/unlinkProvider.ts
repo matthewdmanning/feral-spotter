@@ -5,15 +5,15 @@
  * fallback. The server enforces that the account keeps a sign-in method; the
  * app never unlinks on its own.
  *
- * This speaks the callable protocol directly, like `callDeletionCallable` in
- * src/workflows/account-deletion/lib/accountDeletion.ts. That function is not
- * imported: auth is a lower level than workflows and may not import it.
+ * The transport is the shared `postCallable`; what each answer means is
+ * decided here.
  */
 
 import { authProvider } from '@/src/features/auth/lib'
 import type { FederatedProviderId } from '@/src/features/auth/lib/authProviders'
 import { reportError } from '@/src/shared/analytics/analytics'
 import { UNLINK_PROVIDER_URL } from '@/src/shared/config/constants'
+import { postCallable, type CallableAnswer } from '@/src/shared/lib/callable'
 
 /** The server's own refusals the app tells apart; any other refusal is UNLINK_REFUSED. */
 const SERVER_REFUSALS = [
@@ -48,24 +48,16 @@ export async function unlinkProviderOnServer(
   const url = UNLINK_PROVIDER_URL
   if (!url) throw new Error('UNLINK_PROVIDER_URL is not set')
   const token = await authProvider.getToken(true)
-  let response: Response
+  let answer: CallableAnswer<{ unlinked?: boolean }>
   try {
-    response = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ data: { providerId } }),
+    answer = await postCallable<{ unlinked?: boolean }>(url, token, {
+      providerId,
     })
   } catch {
     await republishAccount()
     throw new Error('UNLINK_UNCONFIRMED')
   }
-  const body = (await response.json().catch(() => null)) as {
-    result?: { unlinked?: boolean }
-    error?: { message?: string }
-  } | null
+  const { response, body } = answer
   if (response.ok && body?.result?.unlinked) {
     await republishAccount()
     return

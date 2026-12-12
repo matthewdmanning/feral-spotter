@@ -6,7 +6,7 @@ import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
 import { DialogShell } from '@/src/shared/ui/organisms/DialogShell'
 import type { useUserDataDeletion } from '@/src/workflows/user-data-deletion/hooks/useUserDataDeletion'
 import { DeletionIdentityStep } from './DeletionIdentityStep'
-import { styles } from './index.styles'
+import { styles } from './settingsPage.styles'
 
 /** The Delete My Data guard (#537): one dialog per step of useUserDataDeletion. */
 export function UserDataDeletionDialogs({
