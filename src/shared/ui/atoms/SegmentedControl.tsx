@@ -26,7 +26,8 @@ interface SegmentedControlProps<T extends string | number> {
   /**
    * A choice is always held: tapping the selected option does nothing, so
    * `onChange` never receives undefined. Off by default, where tapping the
-   * selected option clears it (a cat attribute left unset).
+   * selected option clears it (a cat attribute left unset). A required
+   * control is announced as a radio group, an optional one as buttons.
    */
   required?: boolean
   /** Keep every option on one row, sharing the width equally. */
@@ -69,6 +70,7 @@ export function SegmentedRow<T extends string | number>({
   const row = (
     <View
       style={[styles.row, singleRow && styles.rowSingle]}
+      accessibilityRole={required ? 'radiogroup' : undefined}
       accessibilityLabel={accessibilityLabel}
       onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width)}
     >
@@ -92,8 +94,8 @@ export function SegmentedRow<T extends string | number>({
               selected ? styles.optionSelected : styles.optionIdle,
               pressed && styles.optionPressed,
             ]}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
+            accessibilityRole={required ? 'radio' : 'button'}
+            accessibilityState={required ? { checked: selected } : { selected }}
             accessibilityLabel={opt.label}
           >
             <Text

@@ -1,8 +1,7 @@
-import { HeaderHeightContext } from 'expo-router/react-navigation'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { KeyboardScreen } from '@/src/shared/ui/organisms/KeyboardScreen'
-import { Platform, View } from 'react-native'
-import { useContext, type ReactNode } from 'react'
+import { View } from 'react-native'
+import type { ReactNode } from 'react'
 import { styles } from './settingsPage.styles'
 
 interface SettingsPageProps {
@@ -15,13 +14,11 @@ interface SettingsPageProps {
 
 /** The shared frame of every Settings page: ambient backdrop and card column. */
 export function SettingsPage({ title, children, overlay }: SettingsPageProps) {
-  const headerHeight = useContext(HeaderHeightContext) ?? 0
   styles.useVariants({ inTab: title !== undefined })
   return (
     <KeyboardScreen
       style={styles.root}
       scrollStyle={styles.scroll}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? headerHeight : 0}
       overlay={overlay}
     >
       <View style={styles.inner}>

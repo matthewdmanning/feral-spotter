@@ -88,17 +88,17 @@ it('saves each capture priority as its native mapping at once', async () => {
       useSettingsStore.getState().settings
     return { camera_max_detail, camera_motion_priority }
   }
-  await user.press(screen.getByRole('button', { name: 'Speed' }))
+  await user.press(screen.getByRole('radio', { name: 'Speed' }))
   expect(saved()).toEqual({
     camera_max_detail: false,
     camera_motion_priority: true,
   })
-  await user.press(screen.getByRole('button', { name: 'Balanced' }))
+  await user.press(screen.getByRole('radio', { name: 'Balanced' }))
   expect(saved()).toEqual({
     camera_max_detail: true,
     camera_motion_priority: true,
   })
-  await user.press(screen.getByRole('button', { name: 'Quality' }))
+  await user.press(screen.getByRole('radio', { name: 'Quality' }))
   expect(saved()).toEqual({
     camera_max_detail: true,
     camera_motion_priority: false,
@@ -147,7 +147,8 @@ it('each Theme choice is saved and applied at once', async () => {
     ['Light', 'light'],
     ['System', 'system'],
   ] as const) {
-    await user.press(screen.getByRole('button', { name: label }))
+    await user.press(screen.getByRole('radio', { name: label }))
+    expect(screen.getByRole('radio', { name: label })).toBeChecked()
     expect(getThemeMode()).toBe(mode)
     expect(applied).toHaveBeenLastCalledWith(
       mode === 'system' ? resolveSystemTheme() : mode,

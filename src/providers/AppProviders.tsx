@@ -15,6 +15,8 @@
  *   GestureHandlerRootView — required at the app root for
  *     react-native-gesture-handler-backed gestures (react-navigation
  *     native-stack swipe-back included) to work at all.
+ *   KeyboardProvider — react-native-keyboard-controller's keyboard tracking,
+ *     which KeyboardScreen's scroll column reads on both platforms.
  *   PostHogProvider — analytics; a third-party data-collection library, so it
  *     only mounts once the user has accepted the consent disclosure AND the
  *     narrower analytics opt-in (see useConsentStore) — in addition to the
@@ -80,6 +82,7 @@ import { PostHogProvider, usePostHog, type PostHog } from 'posthog-react-native'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Appearance } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { UnistylesRuntime } from 'react-native-unistyles'
 
 // Expo embeds values from app.config.js extras into native builds.
@@ -270,7 +273,9 @@ export function AppProviders({ children }: AppProvidersProps) {
             <AnalyticsBridge key={uid} uid={uid} />
           </PostHogProvider>
         )}
-        <ErrorBoundary>{children}</ErrorBoundary>
+        <KeyboardProvider>
+          <ErrorBoundary>{children}</ErrorBoundary>
+        </KeyboardProvider>
       </GestureHandlerRootView>
     </QueryClientProvider>
   )

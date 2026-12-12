@@ -11,6 +11,11 @@ jest.mock('react-native-worklets', () => ({
   getUIRuntimeHolder: () => undefined,
 }))
 
+// Keyboard Controller's own Jest mock: its native module is absent here.
+jest.mock('react-native-keyboard-controller', () =>
+  require('react-native-keyboard-controller/jest'),
+)
+
 // jest-expo's expo-crypto mock returns undefined from randomUUID; ids must be
 // unique. Keep the other real exports. A test needing a fixed id sets it with
 // jest.mocked(randomUUID).mockReturnValue(...).

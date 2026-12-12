@@ -179,3 +179,8 @@ and native validation limits are recorded in the linked review.
 
 **Purpose:** Keep action context visible during loading and make location recovery and organization refresh easier to identify.
 **Change:** Shared buttons retain their labels during loading, the sighting summary names its available location action, and organization refresh uses a secondary button. See [history map](2026-10-26-feat-reports-history-map.md) for its related chooser and reflow changes.
+
+## 2026-12-12 — refactor: keyboard handling and radio roles
+
+**Purpose:** Keep focused fields clear of the keyboard under Android edge-to-edge, and announce required segmented controls as single choices.
+**Change:** `KeyboardScreen` uses `react-native-keyboard-controller`'s `KeyboardAwareScrollView` on both platforms, under a root `KeyboardProvider`. It measures the focused input in window space, so callers no longer pass a header offset. A required `SegmentedControl` is a `radiogroup` of `radio` options with a checked state; optional controls stay buttons. The new native dependency needs a fresh dev build on Android and iOS.

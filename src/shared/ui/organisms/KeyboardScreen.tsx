@@ -1,31 +1,28 @@
 /**
  * shared/ui/organisms/KeyboardScreen.tsx
  *
- * A form screen's frame: the ambient backdrop and a scroll column that moves
- * clear of the keyboard. One place for the platform's avoiding behavior, so
- * every form screen gets it the same way.
+ * A form screen's frame: the ambient backdrop and a scroll column that keeps
+ * the focused field clear of the keyboard. One place for keyboard handling,
+ * so every form screen gets it the same way.
+ *
+ * react-native-keyboard-controller tracks the keyboard frame by frame on
+ * both platforms, edge-to-edge Android included, and scrolls the focused
+ * input into view. It measures the input in window space, so a stack
+ * header above the frame needs no offset. Needs KeyboardProvider at the
+ * root (AppProviders).
  */
 
 import type { ReactNode } from 'react'
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native'
+import { View, type StyleProp, type ViewStyle } from 'react-native'
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
+import { useUnistyles } from 'react-native-unistyles'
 import { AmbientBackground } from '@/src/shared/ui/atoms/AmbientBackground'
-
-/** iOS pads above the keyboard; Android resizes the frame. */
-const BEHAVIOR = Platform.OS === 'ios' ? 'padding' : 'height'
 
 interface KeyboardScreenProps {
   children: ReactNode
   style?: StyleProp<ViewStyle>
   scrollStyle?: StyleProp<ViewStyle>
   contentContainerStyle?: StyleProp<ViewStyle>
-  /** The height of anything above the frame, such as a stack header. */
-  keyboardVerticalOffset?: number
   /** Drawn above the scroll column, such as dialogs. */
   overlay?: ReactNode
 }
@@ -35,24 +32,21 @@ export function KeyboardScreen({
   style,
   scrollStyle,
   contentContainerStyle,
-  keyboardVerticalOffset = 0,
   overlay,
 }: KeyboardScreenProps) {
+  const { theme } = useUnistyles()
   return (
-    <KeyboardAvoidingView
-      style={style}
-      behavior={BEHAVIOR}
-      keyboardVerticalOffset={keyboardVerticalOffset}
-    >
+    <View style={style}>
       <AmbientBackground />
-      <ScrollView
+      <KeyboardAwareScrollView
         style={scrollStyle}
         contentContainerStyle={contentContainerStyle}
+        bottomOffset={theme.spacing.lg}
         keyboardShouldPersistTaps="handled"
       >
         {children}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       {overlay}
-    </KeyboardAvoidingView>
+    </View>
   )
 }

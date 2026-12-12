@@ -1,4 +1,3 @@
-import { useHeaderHeight } from 'expo-router/react-navigation'
 import { authCopy, navigationCopy } from '@/src/shared/config/text'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { View } from 'react-native'
@@ -10,7 +9,6 @@ import { MEMBER_NAME_MAX_LENGTH } from '@/functions/src/organizations/membership
 import { styles } from './index.styles'
 
 export default function RegisterScreen() {
-  const headerHeight = useHeaderHeight()
   const {
     name,
     setName,
@@ -25,11 +23,7 @@ export default function RegisterScreen() {
   } = useRegistration()
 
   return (
-    <KeyboardScreen
-      style={styles.root}
-      contentContainerStyle={styles.content}
-      keyboardVerticalOffset={headerHeight}
-    >
+    <KeyboardScreen style={styles.root} contentContainerStyle={styles.content}>
       <Text style={styles.title}>{authCopy.registrationTitle}</Text>
       <Text style={styles.subtitle}>{authCopy.registrationSubtitle}</Text>
 
