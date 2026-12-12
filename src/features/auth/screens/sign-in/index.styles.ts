@@ -32,8 +32,10 @@ export const styles = StyleSheet.create((theme, rt) => ({
   },
   fields: { gap: theme.spacing.md },
   button: { width: '100%', marginTop: theme.spacing.lg },
+  // Wraps at a large font size instead of running off a narrow screen.
   registerRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: theme.spacing.lg,

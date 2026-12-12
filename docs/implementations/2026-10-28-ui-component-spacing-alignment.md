@@ -184,3 +184,8 @@ and native validation limits are recorded in the linked review.
 
 **Purpose:** Keep focused fields clear of the keyboard under Android edge-to-edge, and announce required segmented controls as single choices.
 **Change:** `KeyboardScreen` uses `react-native-keyboard-controller`'s `KeyboardAwareScrollView` on both platforms, under a root `KeyboardProvider`. It measures the focused input in window space, so callers no longer pass a header offset. A required `SegmentedControl` is a `radiogroup` of `radio` options with a checked state; optional controls stay buttons. The new native dependency needs a fresh dev build on Android and iOS.
+
+## 2026-12-12 — fix: design review of PR #566
+
+**Purpose:** Fix the clear placement, copy and token findings from a visual design review of the Settings, auth, Home and History changes.
+**Change:** Capture Priority sits with the photo toggles, above the Developer Mode group. History cards and map pins share `catCountLabel`: "1 cat", "3 cats", "No cats", matching the photo count. The reticle bend ratio is the `reticle.bendRatio` theme token. Sign In's "no account" row wraps at large font sizes. See [history map](2026-10-26-feat-reports-history-map.md) for the History screens.

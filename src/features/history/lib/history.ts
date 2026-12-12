@@ -5,7 +5,7 @@
  * and what a Profile Pic reads from. Data in, data out — no storage, no React.
  */
 
-import { formatCopy, historyCopy } from '@/src/shared/config/text'
+import { formatCopy, formatCount, historyCopy } from '@/src/shared/config/text'
 import type {
   CachedCat,
   LocationMethod,
@@ -212,6 +212,13 @@ export function groupSightingsBySpot(
     }
   }
   return spots
+}
+
+/** A Sighting's or spot's cat count, as a card or pin names it. */
+export function catCountLabel(catCount: number): string {
+  return catCount === 0
+    ? historyCopy.noCatsCount
+    : formatCount(historyCopy.catsCount, catCount)
 }
 
 /** Which pin icon a spot uses: no badge for one cat, 2…9, then "9+". */

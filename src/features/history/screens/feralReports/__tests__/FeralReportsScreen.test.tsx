@@ -92,8 +92,8 @@ describe('Feral Reports screen', () => {
     await render(<FeralReportsScreen />)
 
     expect(await screen.findByText('2 total')).toBeOnTheScreen()
-    expect(screen.getByText('Cats: 2')).toBeOnTheScreen()
-    expect(screen.getByText('None')).toBeOnTheScreen()
+    expect(screen.getByText('2 cats')).toBeOnTheScreen()
+    expect(screen.getByText('No cats')).toBeOnTheScreen()
     // Legend labels plus each card's own status text.
     expect(screen.getAllByText('Submitted').length).toBeGreaterThanOrEqual(2)
     expect(screen.getAllByText('Failed').length).toBeGreaterThanOrEqual(2)
@@ -149,7 +149,7 @@ describe('Feral Reports screen', () => {
     expect(
       screen.queryByRole('button', { name: /Sighting, In Progress/ }),
     ).toBeNull()
-    expect(screen.getByText('Cats: 1')).toBeOnTheScreen()
+    expect(screen.getByText('1 cat')).toBeOnTheScreen()
 
     await act(() => mapProps().onTouchActiveChange?.(true))
     expect(
@@ -166,7 +166,7 @@ describe('Feral Reports screen', () => {
     await act(() => mapProps().onSpotPress(sharedSpot))
     expect(screen.getByText(historyCopy.spotSightings)).toBeOnTheScreen()
     // The previously abandoned draft stays non-interactive in the chooser.
-    expect(screen.getAllByText('Cats: 1')).toHaveLength(2)
+    expect(screen.getAllByText('1 cat')).toHaveLength(2)
     await user.press(
       screen.getAllByRole('button', { name: /Sighting, Submitted/ }).at(0)!,
     )

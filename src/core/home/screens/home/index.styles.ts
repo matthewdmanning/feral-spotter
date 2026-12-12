@@ -32,9 +32,7 @@ export const styles = StyleSheet.create((theme, rt) => ({
     const top = corner.startsWith('top')
     const left = corner.endsWith('Left')
     const thickness = theme.reticle.thickness
-    // Rounded bends soften the reticle from a hard crop mark into a friendly
-    // viewfinder.
-    const bend = size * 0.4
+    const bend = size * theme.reticle.bendRatio
     return {
       position: 'absolute' as const,
       width: size,

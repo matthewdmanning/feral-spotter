@@ -31,6 +31,26 @@ export default function PreferencesScreen() {
   const preferences = usePreferences()
   const { settings, setToggle } = preferences
 
+  const renderToggleGroup = (
+    title: string | null,
+    toggles: typeof preferences.photoToggles,
+  ) =>
+    toggles.length > 0 && (
+      <View style={styles.toggleGroup}>
+        {title && <Text style={styles.groupTitle}>{title}</Text>}
+        {toggles.map(({ key, label }, i) => (
+          <Fragment key={key}>
+            {i > 0 && <View style={styles.divider} />}
+            <ToggleRow
+              label={label}
+              value={settings[key]}
+              onValueChange={(value) => setToggle(key, value)}
+            />
+          </Fragment>
+        ))}
+      </View>
+    )
+
   return (
     <SettingsPage>
       <GlassSurface kind="card" style={styles.card}>
@@ -59,30 +79,8 @@ export default function PreferencesScreen() {
         <Text accessibilityRole="header" style={styles.cardTitle}>
           {settingsCopy.photos}
         </Text>
-        {[
-          { title: null, toggles: preferences.photoToggles },
-          {
-            title: settingsCopy.developer,
-            toggles: preferences.developerToggles,
-          },
-        ].map(
-          ({ title, toggles }) =>
-            toggles.length > 0 && (
-              <View key={title ?? 'photos'} style={styles.toggleGroup}>
-                {title && <Text style={styles.groupTitle}>{title}</Text>}
-                {toggles.map(({ key, label }, i) => (
-                  <Fragment key={key}>
-                    {i > 0 && <View style={styles.divider} />}
-                    <ToggleRow
-                      label={label}
-                      value={settings[key]}
-                      onValueChange={(value) => setToggle(key, value)}
-                    />
-                  </Fragment>
-                ))}
-              </View>
-            ),
-        )}
+        {renderToggleGroup(null, preferences.photoToggles)}
+        {/* A photo setting: above Developer Mode, not under its title. */}
         {preferences.showCapturePriority && (
           <SegmentedControl
             label={settingsCopy.capturePriority}
@@ -95,6 +93,10 @@ export default function PreferencesScreen() {
             }}
             accessibilityLabel={settingsCopy.capturePriority}
           />
+        )}
+        {renderToggleGroup(
+          settingsCopy.developer,
+          preferences.developerToggles,
         )}
       </GlassSurface>
     </SettingsPage>

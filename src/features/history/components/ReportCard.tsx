@@ -12,6 +12,7 @@ import {
 import { selectionHaptic } from '@/src/shared/lib/haptics'
 import { openSighting } from '@/src/features/history/hooks/openSighting'
 import {
+  catCountLabel,
   reportCardTime,
   sightingCardAction,
   sightingRoute,
@@ -52,11 +53,7 @@ export const ReportCard = memo(function ReportCard({
     <View style={[styles.row, stacked && styles.rowStacked]}>
       <View style={[styles.left, stacked && styles.leftStacked]}>
         <StatusIcon status={cache.status} />
-        <Text style={styles.catCount}>
-          {catCount === 0
-            ? historyCopy.noCatsCount
-            : formatCopy(historyCopy.catsCount, { count: catCount })}
-        </Text>
+        <Text style={styles.catCount}>{catCountLabel(catCount)}</Text>
       </View>
       <View style={styles.centre}>
         <Text style={styles.datetime}>{when}</Text>

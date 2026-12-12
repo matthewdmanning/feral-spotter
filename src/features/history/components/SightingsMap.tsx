@@ -27,6 +27,7 @@ import catPin9 from '@/assets/images/catPins/cat-pin-9.png'
 import catPinMany from '@/assets/images/catPins/cat-pin-many.png'
 import {
   MAX_BADGE_COUNT,
+  catCountLabel,
   pinBadge,
   type PinBadge,
   type SightingSpot,
@@ -91,9 +92,6 @@ function loadPinIcons() {
 // The pin tip, not the icon's centre, marks the spot.
 const PIN_ANCHOR = { x: 0.5, y: 1 }
 
-const catsLabel = (spot: SightingSpot) =>
-  `${spot.catCount} cat${spot.catCount === 1 ? '' : 's'}`
-
 interface SightingsMapProps {
   spots: SightingSpot[]
   onSpotPress: (spot: SightingSpot) => void
@@ -145,7 +143,7 @@ export function SightingsMap({
         ? spots.map((spot) => ({
             id: spot.id,
             coordinates: spot,
-            title: catsLabel(spot),
+            title: catCountLabel(spot.catCount),
             // The press opens the Sighting; a callout would only flash.
             showCallout: false,
             icon: icons[pinKey(pinBadge(spot.catCount))],
@@ -162,7 +160,7 @@ export function SightingsMap({
         return {
           id: spot.id,
           coordinates: spot,
-          title: catsLabel(spot),
+          title: catCountLabel(spot.catCount),
           tintColor: theme.colors.accent,
           ...(badge === 'none'
             ? { systemImage: 'cat.fill' }
