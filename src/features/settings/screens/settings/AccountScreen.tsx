@@ -9,7 +9,6 @@ import {
   formatCopy,
   organizationCopy,
 } from '@/src/shared/config/text'
-import { DELETE_ACCOUNT_URL } from '@/src/shared/config/constants'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { Text } from '@/src/shared/ui/atoms/Text'
@@ -163,7 +162,7 @@ export default function AccountScreen() {
             {organizationCopy.membership.title}
           </Text>
           <TextButton
-            onPress={() => router.push('/organizations')}
+            onPress={() => router.navigate('/organizations')}
             accessibilityRole="link"
           >
             {organizationCopy.membership.manage}
@@ -172,7 +171,7 @@ export default function AccountScreen() {
       )}
 
       {/* Rare and destructive: last, in its own card. */}
-      {DELETE_ACCOUNT_URL && signedIn && (
+      {deletion.available && signedIn && (
         <GlassSurface kind="card" style={styles.card}>
           <Text accessibilityRole="header" style={styles.cardTitle}>
             {settingsCopy.account}

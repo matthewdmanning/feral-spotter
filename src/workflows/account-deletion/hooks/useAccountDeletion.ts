@@ -6,6 +6,7 @@
  */
 
 import { useQueryClient } from '@tanstack/react-query'
+import { DELETE_ACCOUNT_URL } from '@/src/shared/config/constants'
 import { useCallback, useRef, useState } from 'react'
 import { authProvider } from '@/src/features/auth/lib'
 import {
@@ -158,6 +159,8 @@ export function useAccountDeletion() {
   }, [run, usesPassword])
 
   return {
+    // Account deletion is offered only where its server endpoint is set.
+    available: !!DELETE_ACCOUNT_URL,
     step,
     usesPassword,
     deleteSightings,

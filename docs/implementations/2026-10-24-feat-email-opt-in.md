@@ -218,3 +218,10 @@ Verified: `tsc`, ESLint, full Jest (849).
 **Change:** saves and runtime retries use one serialized sync queue; stale queued choices are skipped. An online transient failure gets one retry, and a failed revocation shows an error while keeping the sync debt. See [Settings](2026-11-30-reorg-settings.md).
 
 **Tests:** `saveEmailOptIn.test.ts` covers interleaved choices and failed retries. Focused Jest, typecheck, and scoped ESLint passed. Live provider behavior remains unverified.
+
+## 2026-12-12 — refactor (sync Model out of hooks, PR #566 review)
+
+- The queue and retry moved to `features/permissions/lib/emailOptInSync.ts`. It returns an outcome and shows no UI (MVVM-2).
+- `saveEmailOptIn` is a thin action. It shows the error only when a revocation is still owed. A background retry from `EmailSubscriptionRuntime` shows nothing (LOGIC-7).
+- The sync request has a 15-second deadline (`EMAIL_SYNC_TIMEOUT_MS`).
+- Tests: `permissions/lib/__tests__/emailOptInSync.test.ts` (over MSW, six cases, including a silent background retry) and the `status: 502` contract in `syncEmailSubscription.test.ts` (MVVM-T-3).

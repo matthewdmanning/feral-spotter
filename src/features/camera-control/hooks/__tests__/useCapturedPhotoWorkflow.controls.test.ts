@@ -7,24 +7,12 @@ jest.mock('expo-router', () => ({
   router: { back: jest.fn(), navigate: jest.fn() },
   useIsFocused: () => true,
 }))
-jest.mock('@/src/core/location/liveFix', () => ({
-  startLocationCapture: jest.fn(),
-}))
-jest.mock('@/src/features/draft-submission/hooks/removePhotoFromDraft', () => ({
-  removePhotoFromDraft: jest.fn(),
-}))
-jest.mock('@/src/features/draft-submission/lib/upload/draftUploads', () => ({
-  syncPhotoUploads: jest.fn(),
-}))
+// The hook reads gallery permission on mount; the native module is absent.
 jest.mock('@/src/features/permissions/lib/gallerySavePermission', () => ({
   gallerySavePermission: {
     check: jest.fn(async () => true),
     request: jest.fn(async () => true),
   },
-}))
-jest.mock('@shopify/flash-list', () => ({ FlashList: 'FlashList' }))
-jest.mock('@/src/features/camera-control/components/CameraThumb', () => ({
-  CameraThumb: 'CameraThumb',
 }))
 
 beforeEach(() => {

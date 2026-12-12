@@ -262,3 +262,32 @@
 **Follow-ups (human):**
 
 - [ ] Apply the changed `storage.lifecycle.json` (merge with any existing rules).
+
+## 2026-12-12 — fix (PR #566 review)
+
+**Purpose:** fix the review findings with an obvious answer ([PR review](../reviews/2026-12-12-pr-review.md) and the five lens audits of that date).
+**Change:**
+
+- Download My Data: the file opens with a `readme`. Its first line gives the retrieval time in UTC, and it says later changes are not included. The owner ruled that a copy as of retrieval is correct ([ADR-0011](../adr/0011-data-export-links.md)).
+- Server: a failed record write deletes the saved copy (LOGIC-1). Metadata reads run at most ten at a time (LOGIC-4). Erasure also deletes Download My Data copies (LOGIC-8). A shared `CallableRequest` type lives in `functions/src/callable.ts` (MVVM-8).
+- Client: `withDeadline` and `postCallable` in `src/shared/lib/` serve the export, consent, unlink and deletion calls (DUP-1, DUP-2). The export hook aborts on unmount, so leaving the page opens nothing (LOGIC-5).
+- Settings layout and dialogs moved to `settings/components/`, with local prop types (MVVM-5). The deletion hooks expose `available` (MVVM-4). The policy links and the published-policies rule moved to `settings/lib/openPolicy.ts` and `settings/config/policies.ts`. A failed policy link shows a message. `capturePriorityOf` reads a stored pair (MVVM-3).
+- Delete My Data goes Home only when a draft was open (NAV-3). The Account and Privacy links use `router.navigate`.
+- Also in this PR: `locationStatus` in `draft-submission/lib/status.ts` feeds the create screen's location label, spoken label and icon (MVVM-6). The camera's Library-source gate has its test back (MVVM-T-1), and the controls test is named for its hook (MVVM-T-4). The emulator punchlist moved to `docs/test-drives/run-notes/`. `.env.example` marks the mock flags as emulator-only. `scripts/cloud-setup.sh` checks the gitleaks checksum.
+- `SegmentedControl` keeps a gap and track padding on one row (STYLE-1). The `AppButton` spinner takes the icon's slot (STYLE-2).
+
+**Tests:**
+
+| Test file                                                                         | What it verifies                                                                       |
+| --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `functions/src/export/__tests__/exportUserData.test.ts`                           | The readme comes first and names the retrieval time.                                   |
+| `functions/src/export/__tests__/signExportUrl.test.ts`                            | The signed link's version, action, expiry, file name and type.                         |
+| `functions/src/__tests__/concurrency.test.ts`                                     | `forEachLimit` never runs more than its limit.                                         |
+| `src/shared/lib/__tests__/deadline.test.ts`                                       | The timeout wins over the abort it causes; a caller's abort is joined.                 |
+| `src/features/settings/screens/settings/__tests__/flow.userDataExport.test.tsx`   | A stalled token times out; one request per double tap; leaving the page opens nothing. |
+| `src/features/settings/screens/settings/__tests__/flow.userDataDeletion.test.tsx` | With no draft open, the user stays on the page.                                        |
+| `src/features/settings/screens/settings/__tests__/policyLinks.test.tsx`           | A device that cannot open a policy says so.                                            |
+| `src/features/settings/screens/settings/__tests__/flow.settingsBack.test.tsx`     | Back from Privacy and Data, pushed over Submission Details, returns there (NAV-T-1).   |
+| `src/features/settings/config/__tests__/capturePriority.test.ts`                  | Each priority's stored pair reads back as itself.                                      |
+
+**Verification:** `npx tsc --noEmit` and `npx expo lint`: clean. Jest: 172 suites, 846 tests. Functions: 18 suites, 184 tests. Emulator lane: 11 suites, 65 tests. Removing `&& hadDraft` fails the new deletion case.

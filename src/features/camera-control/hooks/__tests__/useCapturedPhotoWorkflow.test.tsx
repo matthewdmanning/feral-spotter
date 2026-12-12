@@ -92,6 +92,21 @@ it('keeps preview active during restoration and enables capture before cleanup f
   expect(result.current.canCapture).toBe(true)
 })
 
+// A Library-picked Submission takes no camera frames: the button is off, and
+// a burst frame still in flight is refused rather than added to it.
+it('a Library-picked Submission refuses camera capture', async () => {
+  usePhotoStore.setState({ source: 'library' })
+  const { result } = await renderHook(() => useCapturedPhotoWorkflow())
+  expect(result.current.canCapture).toBe(false)
+  expect(() =>
+    result.current.persistCapturedPhoto(
+      frame('file:///tmp/late-frame.jpg'),
+      'capture',
+    ),
+  ).toThrow('Camera capture is not available')
+  expect(usePhotoStore.getState().photos).toHaveLength(0)
+})
+
 it('uses the current captured photo count for the last thumbnail badge', async () => {
   const { result } = await renderHook(() => {
     const workflow = useCapturedPhotoWorkflow()

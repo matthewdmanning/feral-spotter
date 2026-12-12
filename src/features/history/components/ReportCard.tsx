@@ -11,12 +11,13 @@ import {
   type SubmissionCacheFile,
 } from '@/src/shared/lib/submissionCache'
 import { selectionHaptic } from '@/src/shared/lib/haptics'
+import { openSighting } from '@/src/features/history/hooks/openSighting'
 import {
   reportCardTime,
   sightingCardAction,
+  sightingRoute,
 } from '@/src/features/history/lib/history'
 import { formatDateTime } from '@/src/shared/utils/formatDateTime'
-import { router } from 'expo-router'
 import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { Pressable, View, useWindowDimensions } from 'react-native'
@@ -45,6 +46,7 @@ export const ReportCard = memo(function ReportCard({
   const photoCount = sightingPhotoCount(cache)
   const when = formatDateTime(reportCardTime(cache))
   const action = sightingCardAction(cache, resumableId)
+  const route = sightingRoute(cache, resumableId)
 
   const row = (
     <View style={[styles.row, stacked && styles.rowStacked]}>
@@ -82,7 +84,7 @@ export const ReportCard = memo(function ReportCard({
   )
 
   // An abandoned draft has nothing to open, so it is not a button.
-  if (!action) return content
+  if (!action || !route) return content
 
   return (
     <Pressable
@@ -90,11 +92,7 @@ export const ReportCard = memo(function ReportCard({
       onPress={() => {
         selectionHaptic()
         onOpen?.()
-        if (action === 'resume') {
-          router.navigate('/submission/create')
-        } else {
-          router.push({ pathname: '/sighting/[id]', params: { id: cache.id } })
-        }
+        openSighting(route)
       }}
       accessibilityRole="button"
       accessibilityLabel={formatCopy(historyCopy.card, {

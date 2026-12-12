@@ -16,8 +16,15 @@ npm ci
 # gitleaks: the pre-commit hook needs it. /usr/local/bin is on PATH in sessions.
 if ! command -v gitleaks >/dev/null; then
   tag=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/gitleaks/gitleaks/releases/latest | sed 's#.*/tag/##')
-  curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/${tag}/gitleaks_${tag#v}_linux_x64.tar.gz" \
-    | tar -xz -C /usr/local/bin gitleaks
+  base="https://github.com/gitleaks/gitleaks/releases/download/${tag}"
+  archive="gitleaks_${tag#v}_linux_x64.tar.gz"
+  tmp=$(mktemp -d)
+  curl -fsSL -o "$tmp/$archive" "$base/$archive"
+  curl -fsSL -o "$tmp/checksums.txt" "$base/gitleaks_${tag#v}_checksums.txt"
+  # Install only an archive that matches the release's published checksum.
+  (cd "$tmp" && grep " ${archive}$" checksums.txt | sha256sum -c -)
+  tar -xzf "$tmp/$archive" -C /usr/local/bin gitleaks
+  rm -rf "$tmp"
 fi
 
 node -v && gitleaks version && git config core.hooksPath

@@ -17,3 +17,14 @@ export const CAPTURE_PRIORITY_SETTINGS: Readonly<
   balanced: { camera_max_detail: true, camera_motion_priority: true },
   quality: { camera_max_detail: true, camera_motion_priority: false },
 }
+
+/**
+ * The priority a stored pair names. Max detail off is Speed whatever the
+ * motion flag says; with max detail on, motion priority picks Balanced.
+ */
+export function capturePriorityOf(
+  settings: CapturePrioritySettings,
+): CapturePriority {
+  if (!settings.camera_max_detail) return 'speed'
+  return settings.camera_motion_priority ? 'balanced' : 'quality'
+}

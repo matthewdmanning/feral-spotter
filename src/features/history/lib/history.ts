@@ -126,6 +126,57 @@ export function sightingCardAction(
   return cache.id === resumableId ? 'resume' : null
 }
 
+/**
+ * Where a card or pin press goes. Resume navigates back to the one create
+ * screen; a sent Sighting pushes its read-only page. An abandoned draft has
+ * no route.
+ */
+export type SightingRoute =
+  | { method: 'navigate'; href: '/submission/create' }
+  | {
+      method: 'push'
+      href: { pathname: '/sighting/[id]'; params: { id: string } }
+    }
+
+export function sightingRoute(
+  cache: SubmissionCacheFile,
+  resumableId: string | undefined,
+): SightingRoute | null {
+  const action = sightingCardAction(cache, resumableId)
+  if (action === 'resume')
+    return { method: 'navigate', href: '/submission/create' }
+  if (action === 'view')
+    return {
+      method: 'push',
+      href: { pathname: '/sighting/[id]', params: { id: cache.id } },
+    }
+  return null
+}
+
+/**
+ * What a map pin press does, read against the current rows: one Sighting
+ * opens (or does nothing, for an abandoned draft); several open the chooser.
+ * A Sighting no longer in `caches` is left out.
+ */
+export type SpotPress =
+  | { kind: 'open'; route: SightingRoute }
+  | { kind: 'choose'; caches: SubmissionCacheFile[] }
+  | { kind: 'none' }
+
+export function spotPress(
+  spot: SightingSpot,
+  caches: SubmissionCacheFile[],
+  resumableId: string | undefined,
+): SpotPress {
+  const found = spot.sightingIds.flatMap((id) => {
+    const cache = caches.find((item) => item.id === id)
+    return cache ? [cache] : []
+  })
+  if (found.length > 1) return { kind: 'choose', caches: found }
+  const route = found[0] ? sightingRoute(found[0], resumableId) : null
+  return route ? { kind: 'open', route } : { kind: 'none' }
+}
+
 export function sightingCoordinates(
   cache: SubmissionCacheFile,
 ): SpotCoordinates | null {

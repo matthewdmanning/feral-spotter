@@ -78,16 +78,11 @@ export function AppButton({
         },
       ]}
     >
-      {icon}
+      {/* While loading the spinner takes the icon's slot, a row child that
+          shares the gap, so it never draws over the label. */}
+      {loading ? <ActivityIndicator size="small" color={spinnerColor} /> : icon}
       <Text style={styles.label}>{children}</Text>
       {iconAfter}
-      {loading && (
-        <ActivityIndicator
-          size="small"
-          color={spinnerColor}
-          style={styles.spinner}
-        />
-      )}
     </Pressable>
   )
 }

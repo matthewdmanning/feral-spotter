@@ -21,6 +21,7 @@ import {
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import {
+  clearCurrentCacheId,
   createSubmissionCache,
   getAllSubmissionCaches,
   updateSubmissionCache,
@@ -48,7 +49,9 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  * - Deleted: "Data deleted"; the draft and the user's rows are gone from
  *   the device; still signed in; analytics starts fresh under a new analytics
  *   id (the account's epoch rises to the server's answer). If the draft could
- *   not be discarded, the message says data is still on the device.
+ *   not be discarded, the message says data is still on the device. With a
+ *   draft open the app goes Home (its screens may sit under Settings); with
+ *   none, the user stays on Privacy and Data.
  * - Blocked: a send is running; "Could not delete data", retry later.
  * - Failed / unconfirmed / sign in again: "Could not delete data";
  *   the list is unchanged; analytics resumes.
@@ -225,6 +228,16 @@ it('a password account deletes its data from the device, keeps other accounts an
   expect(await AsyncStorage.getItem('submission_cache_current')).toBeNull()
   expect(authProvider.getCurrentUser()).not.toBeNull()
   expect(screen.queryByLabelText('Password')).toBeNull()
+})
+
+it('with no draft open, the user stays on the page', async () => {
+  await clearCurrentCacheId()
+  await openWarning()
+  await confirmWithPassword()
+
+  await waitFor(() => expect(dialog()?.title).toBe('Data deleted'))
+  expect(await rowIds()).toEqual(['other'])
+  expect(router.dismissTo).not.toHaveBeenCalled()
 })
 
 it('analytics stops before the request and starts fresh, under a new analytics id, after success', async () => {

@@ -158,3 +158,9 @@ not been exercised on a device.
 
 **Purpose:** Make all sightings grouped under one map pin reachable and keep history dates readable at larger text sizes.
 **Change:** A multi-sighting pin opens a scrollable chooser using the same card actions as the history list; single pins honor draft resume availability. Cards reflow at large text sizes and their date no longer has a line limit. Related shared control and location changes are recorded in [UI component spacing](2026-10-28-ui-component-spacing-alignment.md).
+
+## 2026-12-12 — refactor (one Sighting route, PR #566 review)
+
+- `sightingRoute` and `spotPress` in `history/lib/history.ts` decide where a card or a pin goes. `openSighting` follows the route; `ReportCard` and the pin both use it (MVVM-1).
+- `useSpotChooser` keeps only the chosen spot's id and reads its Sightings from the current rows, so a refresh cannot leave a stale chooser. The chooser's Cancel sits in a `ButtonRow`.
+- Tests: pure `sightingRoute` and `spotPress` cases in `history.test.ts`, on the new `src/test-utils/sightingFixtures.ts` (MVVM-T-2).

@@ -1,4 +1,5 @@
 import '@shopify/flash-list/jestSetup'
+import type { SightingSpot } from '@/src/features/history/lib/history'
 import type { SubmissionCacheFile } from '@/src/shared/lib/submissionCache'
 import { useFeralReports } from '@/src/features/history/hooks/useFeralReports'
 import { SightingsMap } from '@/src/features/history/components/SightingsMap'
@@ -38,10 +39,11 @@ const showCaches = (
   resumableId?: string,
   status: 'loading' | 'failed' | 'ready' = 'ready',
   onRefresh = jest.fn(),
+  spots: SightingSpot[] = [],
 ) =>
   jest.mocked(useFeralReports).mockReturnValue({
     caches,
-    spots: [],
+    spots,
     resumableId,
     status,
     refreshing: false,
@@ -105,7 +107,23 @@ describe('Feral Reports screen', () => {
       cache('sent', 'Submitted', 2),
       cache('draft', 'In Progress', 1),
     ]
-    showCaches(caches, 'draft')
+    const draftSpot: SightingSpot = {
+      id: 'draft',
+      latitude: 34,
+      longitude: -82,
+      catCount: 1,
+      sightingIds: ['draft'],
+    }
+    // The chooser reads its spot from the hook's current pins.
+    const sharedSpot: SightingSpot = {
+      id: 'spot',
+      latitude: 34,
+      longitude: -82,
+      catCount: 3,
+      sightingIds: ['draft', 'sent'],
+    }
+    const spots = [draftSpot, sharedSpot]
+    showCaches(caches, 'draft', 'ready', jest.fn(), spots)
     const { rerender } = await render(<FeralReportsScreen />)
 
     await user.press(
@@ -121,20 +139,12 @@ describe('Feral Reports screen', () => {
     expect(router.navigate).toHaveBeenLastCalledWith('/submission/create')
 
     const mapProps = () => jest.mocked(SightingsMap).mock.calls.at(-1)![0]
-    await act(() =>
-      mapProps().onSpotPress({
-        id: 'draft',
-        latitude: 34,
-        longitude: -82,
-        catCount: 1,
-        sightingIds: ['draft'],
-      }),
-    )
+    await act(() => mapProps().onSpotPress(draftSpot))
     expect(router.navigate).toHaveBeenLastCalledWith('/submission/create')
 
     // The cache array stays identical: only the resume target changes.
     // A memoized card/list must still stop offering the abandoned draft.
-    showCaches(caches)
+    showCaches(caches, undefined, 'ready', jest.fn(), spots)
     await rerender(<FeralReportsScreen />)
     expect(
       screen.queryByRole('button', { name: /Sighting, In Progress/ }),
@@ -153,15 +163,7 @@ describe('Feral Reports screen', () => {
         (node) => node.props.scrollEnabled !== undefined,
       )[0].props.scrollEnabled,
     ).toBe(true)
-    await act(() =>
-      mapProps().onSpotPress({
-        id: 'spot',
-        latitude: 34,
-        longitude: -82,
-        catCount: 3,
-        sightingIds: ['draft', 'sent'],
-      }),
-    )
+    await act(() => mapProps().onSpotPress(sharedSpot))
     expect(screen.getByText(historyCopy.spotSightings)).toBeOnTheScreen()
     // The previously abandoned draft stays non-interactive in the chooser.
     expect(screen.getAllByText('Cats: 1')).toHaveLength(2)

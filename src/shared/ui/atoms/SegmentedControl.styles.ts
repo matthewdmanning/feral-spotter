@@ -23,11 +23,12 @@ export const styles = StyleSheet.create((theme) => ({
   },
   // Keep equal-width options on one row while giving enlarged labels the
   // full track width; their text can grow vertically instead of being clipped.
+  // A small gap and track padding stay, so pills never touch each other or
+  // the rim; overflow goes to the scroller.
   rowSingle: {
     flexWrap: 'nowrap',
-    gap: 0,
+    gap: theme.spacing.xs,
     minWidth: '100%',
-    paddingHorizontal: 0,
   },
   scrollSingle: { width: '100%' },
   scrollContentSingle: { minWidth: '100%' },
@@ -46,7 +47,6 @@ export const styles = StyleSheet.create((theme) => ({
   optionSingle: {
     flexShrink: 1,
     minWidth: 0,
-    paddingHorizontal: 0,
   },
   // Named variants for selected state — applied as array in JSX
   optionSelected: {

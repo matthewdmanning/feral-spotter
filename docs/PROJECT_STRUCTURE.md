@@ -17,7 +17,7 @@ src/
 ├── features/
 │   ├── auth/              # sign-in, Registration, auth providers, entry gate, Consent records
 │   ├── permissions/       # onboarding, consent, photo, location, email opt-in
-│   ├── settings/          # Settings hub + Account, Privacy and Data, Preferences pages; store, photo toggles
+│   ├── settings/          # Settings hub + Account, Privacy and Data, Preferences pages; page layout and dialogs (components/); store, photo toggles, policies
 │   ├── organizations/     # directory and core permissions; optional sharing/, membership/, interactions/
 │   ├── draft-submission/  # the draft (ADR-0006), create/cats/Map picker screens, upload
 │   ├── camera-control/    # Camera screen and capture hooks (JS side of the Camera seam)

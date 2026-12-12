@@ -3,6 +3,7 @@ import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore
 import { visiblePhotoToggles } from '@/src/features/settings/config/photoToggles'
 import {
   CAPTURE_PRIORITY_SETTINGS,
+  capturePriorityOf,
   type CapturePriority,
 } from '@/src/features/settings/config/capturePriority'
 import { FEATURE_FLAGS } from '@/src/shared/config/constants'
@@ -58,11 +59,7 @@ export default function PreferencesScreen() {
   const settings = useSettingsStore((s) => s.settings)
   const updateSetting = useSettingsStore((s) => s.updateSetting)
   const updateSettings = useSettingsStore((s) => s.updateSettings)
-  const capturePriority = settings.camera_max_detail
-    ? settings.camera_motion_priority
-      ? 'balanced'
-      : 'quality'
-    : 'speed'
+  const capturePriority = capturePriorityOf(settings)
   const showCapturePriority =
     FEATURE_FLAGS.experimentalCamera &&
     CAPTURE_PRIORITY_PLATFORMS.includes(Platform.OS)
@@ -86,7 +83,6 @@ export default function PreferencesScreen() {
           accessibilityLabel={settingsCopy.theme}
         />
         <View style={styles.divider} />
-        {/* STYLE-4: the label names the setting; no line explaining it. */}
         <ToggleRow
           label={settingsCopy.hapticFeedback}
           value={hapticsOn}

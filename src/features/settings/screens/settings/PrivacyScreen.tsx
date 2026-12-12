@@ -4,12 +4,8 @@ import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { useOrganizationsEnabled } from '@/src/features/organizations/hooks/useOrganizationsFlag'
 import { OrganizationPermissions } from '@/src/features/organizations/sharing/components/OrganizationPermissions'
 import { SharingSettings } from '@/src/features/organizations/sharing/components/SharingSettings'
-import {
-  DATA_POLICY_URL,
-  DELETE_USER_DATA_URL,
-  FEATURE_FLAGS,
-  PRIVACY_POLICY_URL,
-} from '@/src/shared/config/constants'
+import { publishedPolicies } from '@/src/features/settings/config/policies'
+import { openPolicy } from '@/src/features/settings/lib/openPolicy'
 import { navigationCopy } from '@/src/shared/config/text'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
@@ -21,22 +17,13 @@ import { useUserDataDeletion } from '@/src/workflows/user-data-deletion/hooks/us
 import { router } from 'expo-router'
 import { ArrowSquareOutIcon } from 'phosphor-react-native/src/icons/ArrowSquareOut'
 import { FileTextIcon } from 'phosphor-react-native/src/icons/FileText'
-import { Linking } from 'react-native'
 import { useUnistyles } from 'react-native-unistyles'
 import { SettingsPage } from '@/src/features/settings/components/SettingsPage'
 import { UserDataDeletionDialogs } from '@/src/features/settings/components/UserDataDeletionDialogs'
 import { styles } from '@/src/features/settings/components/settingsPage.styles'
 
 /** Published policies, each shown once its page exists. */
-const PUBLISHED_POLICIES: { label: string; url: string }[] =
-  FEATURE_FLAGS.publishedPolicies
-    ? (
-        [
-          [settingsCopy.privacyPolicy, PRIVACY_POLICY_URL],
-          [settingsCopy.dataPolicy, DATA_POLICY_URL],
-        ] as const
-      ).flatMap(([label, url]) => (url ? [{ label, url }] : []))
-    : []
+const PUBLISHED_POLICIES = publishedPolicies()
 
 /**
  * What happens to the user's data: policies, analytics, sharing, download
@@ -61,7 +48,7 @@ export default function PrivacyScreen() {
           {settingsCopy.policies}
         </Text>
         <TextButton
-          onPress={() => router.push('/data-agreement')}
+          onPress={() => router.navigate('/data-agreement')}
           accessibilityRole="link"
           icon={
             <FileTextIcon
@@ -76,7 +63,7 @@ export default function PrivacyScreen() {
         {PUBLISHED_POLICIES.map(({ label, url }) => (
           <TextButton
             key={label}
-            onPress={() => void Linking.openURL(url)}
+            onPress={() => void openPolicy(url)}
             accessibilityRole="link"
             icon={
               <ArrowSquareOutIcon
@@ -109,7 +96,7 @@ export default function PrivacyScreen() {
       )}
 
       {/* Rare: last. Download first; the destructive action at the end. */}
-      {signedIn && (dataExport.available || DELETE_USER_DATA_URL) && (
+      {signedIn && (dataExport.available || userDataDeletion.available) && (
         <GlassSurface kind="card" style={styles.card}>
           <Text accessibilityRole="header" style={styles.cardTitle}>
             {settingsCopy.yourData}
@@ -123,7 +110,7 @@ export default function PrivacyScreen() {
               {settingsCopy.downloadMyData}
             </AppButton>
           )}
-          {DELETE_USER_DATA_URL && (
+          {userDataDeletion.available && (
             <AppButton variant="danger" onPress={userDataDeletion.open}>
               {settingsCopy.deleteMyData}
             </AppButton>

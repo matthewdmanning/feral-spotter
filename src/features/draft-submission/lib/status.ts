@@ -5,6 +5,7 @@
  */
 
 import { LOCATION_ACCURACY_THRESHOLD_M } from '@/src/core/location/location'
+import { submissionCopy } from '@/src/shared/config/text'
 
 /** The draft fields these rules read. */
 interface DraftLocationAndTime {
@@ -29,5 +30,47 @@ export function draftWarnings(draft: DraftLocationAndTime): DraftWarnings {
   return {
     location: !hasFix || hasLowAccuracy,
     time: draft.time_type === 'manual' && !draft.manual_time,
+  }
+}
+
+/**
+ * The location status row: one value feeds its visible label, its spoken
+ * label and its icon, so sighted and screen-reader users hear one state.
+ * An uncertain fix wins over a manual pin; only those two open the picker
+ * (a good Live fix is trusted, ADR 0002).
+ */
+export type LocationStatus = 'uncertain' | 'manual' | 'acquired'
+
+export interface LocationStatusView {
+  status: LocationStatus
+  label: string
+  accessibilityLabel: string
+  /** The map picker opens from the row. */
+  editable: boolean
+}
+
+export function locationStatus(
+  draft: DraftLocationAndTime & { location_type: string },
+): LocationStatusView {
+  const copy = submissionCopy.location
+  if (draftWarnings(draft).location)
+    return {
+      status: 'uncertain',
+      label: copy.choose,
+      accessibilityLabel: copy.accuracyUncertainAccessibility,
+      editable: true,
+    }
+  if (draft.location_type === 'pin')
+    return {
+      status: 'manual',
+      label: copy.edit,
+      accessibilityLabel: copy.manualAccessibility,
+      editable: true,
+    }
+  return {
+    status: 'acquired',
+    label: copy.label,
+    accessibilityLabel: copy.acquiredAccessibility,
+    editable: false,
   }
 }

@@ -20,7 +20,10 @@ import { useSubmissionSubmit } from '@/src/features/draft-submission/hooks/useSu
 import { usePhotoEntrypoints } from '@/src/workflows/photo-entry/hooks/usePhotoEntrypoints'
 import { useNoPhotosPrompt } from '@/src/workflows/photo-entry/hooks/useNoPhotosPrompt'
 import { useRemoveCat } from '@/src/features/draft-submission/hooks/useRemoveCat'
-import { draftWarnings } from '@/src/features/draft-submission/lib/status'
+import {
+  draftWarnings,
+  locationStatus,
+} from '@/src/features/draft-submission/lib/status'
 import {
   commonCopy,
   formatCopy,
@@ -75,10 +78,9 @@ export default function CreateSubmissionScreen() {
 
   // Same warning-icon/tap-to-fix treatment for location and for a Library
   // pick whose photos lacked EXIF time (ADR 0003).
-  const { location: showLocationWarning, time: showTimeWarning } =
-    draftWarnings(submission)
-  const canEditLocation =
-    showLocationWarning || submission.location_type === 'pin'
+  const { time: showTimeWarning } = draftWarnings(submission)
+  const location = locationStatus(submission)
+  const canEditLocation = location.editable
   const handleManualTimeChange = useCallback(
     (date: Date) => setManualTime(date.toISOString()),
     [setManualTime],
@@ -134,16 +136,10 @@ export default function CreateSubmissionScreen() {
             onPress={handleLocationIconPress}
             disabled={!canEditLocation}
             accessibilityRole="button"
-            accessibilityLabel={
-              showLocationWarning
-                ? submissionCopy.location.accuracyUncertainAccessibility
-                : submission.location_type === 'pin'
-                  ? submissionCopy.location.manualAccessibility
-                  : submissionCopy.location.acquiredAccessibility
-            }
+            accessibilityLabel={location.accessibilityLabel}
             style={styles.statusItem}
           >
-            {showLocationWarning ? (
+            {location.status === 'uncertain' ? (
               <WarningCircleIcon
                 size={theme.iconSize.md}
                 color={theme.colors.warning}
@@ -154,13 +150,7 @@ export default function CreateSubmissionScreen() {
                 color={theme.colors.success}
               />
             )}
-            <Text style={styles.statusItemText}>
-              {showLocationWarning
-                ? submissionCopy.location.choose
-                : canEditLocation
-                  ? submissionCopy.location.edit
-                  : submissionCopy.location.label}
-            </Text>
+            <Text style={styles.statusItemText}>{location.label}</Text>
           </Pressable>
 
           {showTimeWarning ? (

@@ -4,15 +4,25 @@ import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
 import { DialogShell } from '@/src/shared/ui/organisms/DialogShell'
-import type { useUserDataDeletion } from '@/src/workflows/user-data-deletion/hooks/useUserDataDeletion'
 import { DeletionIdentityStep } from './DeletionIdentityStep'
 import { styles } from './settingsPage.styles'
+
+/** What the dialogs read from useUserDataDeletion. */
+export interface UserDataDeletionDialogState {
+  step: 'closed' | 'warning' | 'password' | 'deleting'
+  usesPassword: boolean
+  password: string
+  setPassword: (value: string) => void
+  close: () => void
+  confirmWarning: () => void
+  submitPassword: () => void
+}
 
 /** The Delete My Data guard (#537): one dialog per step of useUserDataDeletion. */
 export function UserDataDeletionDialogs({
   deletion,
 }: {
-  deletion: ReturnType<typeof useUserDataDeletion>
+  deletion: UserDataDeletionDialogState
 }) {
   const { step, close } = deletion
   if (step === 'closed') return null

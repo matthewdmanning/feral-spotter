@@ -2,8 +2,8 @@ import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { AmbientBackground } from '@/src/shared/ui/atoms/AmbientBackground'
 import { StatusDot } from '@/src/features/history/components/StatusIcon'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
+import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
 import { DialogShell } from '@/src/shared/ui/organisms/DialogShell'
-import { sightingCardAction } from '@/src/features/history/lib/history'
 import { ReportCard } from '@/src/features/history/components/ReportCard'
 import { SightingsMap } from '@/src/features/history/components/SightingsMap'
 import { useFeralReports } from '@/src/features/history/hooks/useFeralReports'
@@ -11,8 +11,8 @@ import type {
   CacheStatus,
   SubmissionCacheFile,
 } from '@/src/shared/lib/submissionCache'
-import type { SightingSpot } from '@/src/features/history/lib/history'
-import { router, Stack } from 'expo-router'
+import { useSpotChooser } from '@/src/features/history/hooks/useSpotChooser'
+import { Stack } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { ClockIcon } from 'phosphor-react-native/src/icons/Clock'
 import { FlashList } from '@shopify/flash-list'
@@ -41,21 +41,10 @@ export default function FeralReportsScreen() {
   const handleTouchActiveChange = useCallback((active: boolean) => {
     setScrollEnabled(!active)
   }, [])
-  const [selectedSpot, setSelectedSpot] = useState<SightingSpot | null>(null)
-  const handleSpotPress = useCallback(
-    (spot: SightingSpot) => {
-      if (spot.sightingIds.length > 1) {
-        setSelectedSpot(spot)
-        return
-      }
-      const cache = caches.find((item) => item.id === spot.sightingIds[0])
-      if (!cache) return
-      const action = sightingCardAction(cache, resumableId)
-      if (action === 'resume') router.navigate('/submission/create')
-      else if (action === 'view')
-        router.push({ pathname: '/sighting/[id]', params: { id: cache.id } })
-    },
-    [caches, resumableId],
+  const { onSpotPress, chooser, closeChooser } = useSpotChooser(
+    caches,
+    spots,
+    resumableId,
   )
   const renderItem = useCallback(
     ({ item }: { item: SubmissionCacheFile }) => (
@@ -76,30 +65,26 @@ export default function FeralReportsScreen() {
       <Stack.Screen
         options={{ title: historyCopy.title, headerShown: false }}
       />
-      {selectedSpot && (
+      {chooser && (
         <DialogShell
           title={historyCopy.spotSightings}
-          onRequestClose={() => setSelectedSpot(null)}
+          onRequestClose={closeChooser}
         >
           <View style={styles.spotSightings}>
-            {selectedSpot.sightingIds.map((id) => {
-              const cache = caches.find((item) => item.id === id)
-              return cache ? (
-                <ReportCard
-                  key={id}
-                  plain
-                  cache={cache}
-                  resumableId={resumableId}
-                  onOpen={() => setSelectedSpot(null)}
-                />
-              ) : null
-            })}
-            <AppButton
-              variant="secondary"
-              onPress={() => setSelectedSpot(null)}
-            >
-              {commonCopy.cancel}
-            </AppButton>
+            {chooser.map((cache) => (
+              <ReportCard
+                key={cache.id}
+                plain
+                cache={cache}
+                resumableId={resumableId}
+                onOpen={closeChooser}
+              />
+            ))}
+            <ButtonRow>
+              <AppButton variant="secondary" onPress={closeChooser}>
+                {commonCopy.cancel}
+              </AppButton>
+            </ButtonRow>
           </View>
         </DialogShell>
       )}
@@ -136,7 +121,7 @@ export default function FeralReportsScreen() {
               </View>
               <SightingsMap
                 spots={spots}
-                onSpotPress={handleSpotPress}
+                onSpotPress={onSpotPress}
                 onTouchActiveChange={handleTouchActiveChange}
                 onRetry={status === 'failed' ? onRefresh : undefined}
               />

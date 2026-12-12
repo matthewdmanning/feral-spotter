@@ -70,6 +70,12 @@ export async function deleteAccountOnServer(
  * sign-in time of the re-authentication just done. Resolves with the
  * callable's result once the server answers `deleted`.
  */
+/** What the deletion callables return in `result`. */
+interface DeletionAnswer {
+  deleted?: boolean
+  analyticsEpoch?: unknown
+}
+
 export async function callDeletionCallable(
   url: string,
   uid: string,
@@ -81,10 +87,9 @@ export async function callDeletionCallable(
   const token = await authProvider.getToken(true)
   if (authProvider.getCurrentUser()?.uid !== uid)
     throw new Error('ACCOUNT_CHANGED')
-  type Result = { deleted?: boolean; analyticsEpoch?: unknown }
-  let answer: CallableAnswer<Result>
+  let answer: CallableAnswer<DeletionAnswer>
   try {
-    answer = await postCallable<Result>(url, token, data)
+    answer = await postCallable<DeletionAnswer>(url, token, data)
   } catch (error) {
     throw new AmbiguousDeletionError(String(error))
   }

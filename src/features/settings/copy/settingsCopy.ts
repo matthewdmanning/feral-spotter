@@ -27,6 +27,8 @@ export const settingsCopy = {
   policies: 'Policies',
   dataPolicy: 'Data Policy',
   privacyPolicy: 'Privacy Policy',
+  policyOpenFailedTitle: 'Could not open the policy',
+  policyOpenFailedMessage: 'Check your connection and try again.',
   analytics: 'Analytics',
   usageAnalytics: 'Usage Analytics',
 

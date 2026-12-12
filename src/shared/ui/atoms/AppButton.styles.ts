@@ -80,7 +80,6 @@ export const styles = StyleSheet.create((theme) => ({
     },
   },
   flex1: { flex: 1 },
-  spinner: { position: 'absolute', end: theme.spacing.xs },
   // Shared with every disabled action (themes.ts `opacity`).
   disabled: { opacity: theme.opacity.disabled },
   // The face sinks: bevel swaps for an inset shadow and the button drops a

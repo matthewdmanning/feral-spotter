@@ -5,15 +5,28 @@ import { Text } from '@/src/shared/ui/atoms/Text'
 import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
 import { CheckboxRow } from '@/src/shared/ui/molecules/CheckboxRow'
 import { DialogShell } from '@/src/shared/ui/organisms/DialogShell'
-import type { useAccountDeletion } from '@/src/workflows/account-deletion/hooks/useAccountDeletion'
 import { DeletionIdentityStep } from './DeletionIdentityStep'
 import { styles } from './settingsPage.styles'
+
+/** What the dialogs read from useAccountDeletion. */
+export interface AccountDeletionDialogState {
+  step: 'closed' | 'warning' | 'sightingsWarning' | 'password' | 'deleting'
+  usesPassword: boolean
+  deleteSightings: boolean
+  setDeleteSightings: (value: boolean) => void
+  password: string
+  setPassword: (value: string) => void
+  close: () => void
+  confirmWarning: () => void
+  confirmSightings: () => void
+  submitPassword: () => void
+}
 
 /** The deletion guard (#433): one dialog per step of useAccountDeletion. */
 export function AccountDeletionDialogs({
   deletion,
 }: {
-  deletion: ReturnType<typeof useAccountDeletion>
+  deletion: AccountDeletionDialogState
 }) {
   const { step, close } = deletion
   if (step === 'closed') return null

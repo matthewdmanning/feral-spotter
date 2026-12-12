@@ -15,6 +15,7 @@ import {
 } from '@/src/features/auth/lib/reauthErrors'
 import {
   discardDraft,
+  hasDraft,
   isDraftBusy,
 } from '@/src/features/draft-submission/lib/draft'
 import { userDataDeletionCopy } from '@/src/features/settings/copy/settingsCopy'
@@ -24,6 +25,7 @@ import {
   forgetPostHogDevice,
   resumePostHogClient,
 } from '@/src/shared/analytics/posthogClient'
+import { DELETE_USER_DATA_URL } from '@/src/shared/config/constants'
 import { authCopy } from '@/src/shared/config/text'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { showError, showSuccess } from '@/src/shared/hooks/useUIStore'
@@ -138,12 +140,16 @@ export function useUserDataDeletion() {
         // as a failed deletion, but the message must say what is left.
         let cleared = true
         let draftDiscarded = false
+        // Home only when a draft was open: its screens may sit under this
+        // page. With no draft, the user stays where they are.
+        let hadDraft = false
         // The erased person's distinct id is never reused: the account's new
         // analytics epoch names a new person for a user who has analytics on.
         forgetPostHogDevice()
         useConsentStore.getState().noteAnalyticsEpoch(uid, analyticsEpoch)
         resumePostHogClient(uid)
         try {
+          hadDraft = await hasDraft()
           draftDiscarded = await discardDraft()
           if (!draftDiscarded) {
             cleared = false
@@ -164,7 +170,7 @@ export function useUserDataDeletion() {
         }
         await queryClient.invalidateQueries()
         close()
-        if (draftDiscarded) goHome()
+        if (draftDiscarded && hadDraft) goHome()
         if (cleared) {
           showSuccess(
             userDataDeletionCopy.deletedTitle,
@@ -189,6 +195,8 @@ export function useUserDataDeletion() {
   }, [run, usesPassword])
 
   return {
+    // Delete My Data is offered only where its server endpoint is set.
+    available: !!DELETE_USER_DATA_URL,
     step,
     usesPassword,
     password,
