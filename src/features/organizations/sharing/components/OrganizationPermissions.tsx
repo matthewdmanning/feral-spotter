@@ -10,7 +10,7 @@ import {
   includedSummary,
 } from '@/src/features/organizations/sharing/lib/sharing'
 import { styles } from '@/src/features/organizations/components/styles'
-import { formatInlineDateTime } from '@/src/shared/utils/formatDateTime'
+import { formatDateTime } from '@/src/shared/utils/formatDateTime'
 
 const copy = organizationCopy.permissions
 
@@ -52,7 +52,7 @@ export function OrganizationPermissions({
             {organizationId && !permission.revokedAt && (
               <Text style={styles.hint}>
                 {formatCopy(copy.sightingDetails, {
-                  date: formatInlineDateTime(permission.confirmedAt),
+                  date: formatDateTime(permission.confirmedAt),
                   fields: includedSummary(
                     {
                       fields: permission.fields,
@@ -79,7 +79,7 @@ export function OrganizationPermissions({
                 >
                   {organizationId
                     ? formatCopy(copy.revokeNamedSighting, {
-                        date: formatInlineDateTime(permission.confirmedAt),
+                        date: formatDateTime(permission.confirmedAt),
                       })
                     : copy.revokeForSighting}
                 </TextButton>

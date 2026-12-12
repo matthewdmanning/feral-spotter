@@ -17,7 +17,11 @@ import {
   sightingCardAction,
   sightingRoute,
 } from '@/src/features/history/lib/history'
-import { formatDateTime } from '@/src/shared/utils/formatDateTime'
+import {
+  formatDate,
+  formatDateTime,
+  formatTime,
+} from '@/src/shared/utils/formatDateTime'
 import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { Pressable, View } from 'react-native'
@@ -45,7 +49,8 @@ export const ReportCard = memo(function ReportCard({
   const stacked = plain || largeText
   const catCount = cache.cats.length
   const photoCount = sightingPhotoCount(cache)
-  const when = formatDateTime(reportCardTime(cache))
+  const time = reportCardTime(cache)
+  const when = formatDateTime(time)
   const action = sightingCardAction(cache, resumableId)
   const route = sightingRoute(cache, resumableId)
 
@@ -56,7 +61,9 @@ export const ReportCard = memo(function ReportCard({
         <Text style={styles.catCount}>{catCountLabel(catCount)}</Text>
       </View>
       <View style={styles.centre}>
-        <Text style={styles.datetime}>{when}</Text>
+        {/* Date over time: each line keeps its words together. */}
+        <Text style={styles.datetime}>{formatDate(time)}</Text>
+        <Text style={styles.datetime}>{formatTime(time)}</Text>
       </View>
       <View style={[styles.right, stacked && styles.rightStacked]}>
         {photoCount > 0 && (

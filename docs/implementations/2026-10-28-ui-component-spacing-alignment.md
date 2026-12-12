@@ -189,3 +189,8 @@ and native validation limits are recorded in the linked review.
 
 **Purpose:** Fix the clear placement, copy and token findings from a visual design review of the Settings, auth, Home and History changes.
 **Change:** Capture Priority sits with the photo toggles, above the Developer Mode group. History cards and map pins share `catCountLabel`: "1 cat", "3 cats", "No cats", matching the photo count. The reticle bend ratio is the `reticle.bendRatio` theme token. Sign In's "no account" row wraps at large font sizes. See [history map](2026-10-26-feat-reports-history-map.md) for the History screens.
+
+## 2026-12-12 — fix: dates follow the device's region
+
+**Purpose:** Follow `ui-ux-standards.md`: dates use the device's locale, with US English only as a fallback.
+**Change:** `formatDateTime`, `formatDate` and `formatTime` use the runtime's default locale, falling back to `en-US` when it has none. Explicit fields replace `dateStyle`, which Hermes lacks on older Android. The five-space gap between date and time is gone: History cards show the date over the time, and other places use the locale's own date-and-time join. `formatInlineDateTime` merged into `formatDateTime`.

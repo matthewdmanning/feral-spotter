@@ -17,7 +17,7 @@ import { Platform, Pressable, View } from 'react-native'
 import { useUnistyles } from 'react-native-unistyles'
 import {
   formatDate,
-  formatInlineDateTime,
+  formatDateTime,
   formatTime,
 } from '@/src/shared/utils/formatDateTime'
 import { styles } from './DateTimePicker.styles'
@@ -45,11 +45,11 @@ const MODAL_TITLE: Record<PickerMode, string> = {
 
 const STEP_LABEL = { date: dateTime.date, time: dateTime.time } as const
 
-/** The app's one date format, as the History cards show it. */
+/** The device's date format, as the History cards show it. */
 const FORMAT: Record<PickerMode, (iso: string) => string> = {
   date: formatDate,
   time: formatTime,
-  datetime: formatInlineDateTime,
+  datetime: formatDateTime,
 }
 const formatValue = (date: Date, mode: PickerMode) =>
   FORMAT[mode](date.toISOString())

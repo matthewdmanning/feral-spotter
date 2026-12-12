@@ -29,7 +29,7 @@ import {
   organizationCopy,
 } from '@/src/shared/config/text'
 import { showAlert } from '@/src/shared/hooks/useUIStore'
-import { formatInlineDateTime } from '@/src/shared/utils/formatDateTime'
+import { formatDateTime } from '@/src/shared/utils/formatDateTime'
 
 const copy = organizationCopy.permissions
 
@@ -72,7 +72,7 @@ export function useOrganizationPermissions(scope: PermissionScope) {
             : copy.revokeSightingMessage,
         {
           organization: name,
-          date: sharedAt ? formatInlineDateTime(sharedAt) : '',
+          date: sharedAt ? formatDateTime(sharedAt) : '',
         },
       ),
       [
