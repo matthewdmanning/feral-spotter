@@ -13,14 +13,14 @@ priority. Make the reply one easy step.
 
 Six principles, from the book's checklist (p. 23):
 
-| Principle                         | Sub-points                                                                                                                                                                |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Less is more                      | Use fewer words. Include fewer ideas. Make fewer requests.                                                                                                                |
-| Make reading easy                 | Use short and common words. Write straightforward sentences. Write shorter sentences.                                                                                      |
-| Design for easy navigation        | Make key information immediately visible. Separate distinct ideas. Place related ideas together. Order ideas by priority. Include headings. Consider using visuals.       |
-| Use enough formatting but no more | Match formatting to readers' expectations. Highlight, bold or underline the most important ideas. Limit your formatting.                                                 |
-| Tell readers why they should care | Emphasize what readers value ("So what?"). Emphasize which readers should care ("Why me?").                                                                               |
-| Make responding easy              | Simplify the steps required to act. Organize key information needed for action. Minimize the amount of attention required.                                               |
+| Principle                         | Sub-points                                                                                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Less is more                      | Use fewer words. Include fewer ideas. Make fewer requests.                                                                                                          |
+| Make reading easy                 | Use short and common words. Write straightforward sentences. Write shorter sentences.                                                                               |
+| Design for easy navigation        | Make key information immediately visible. Separate distinct ideas. Place related ideas together. Order ideas by priority. Include headings. Consider using visuals. |
+| Use enough formatting but no more | Match formatting to readers' expectations. Highlight, bold or underline the most important ideas. Limit your formatting.                                            |
+| Tell readers why they should care | Emphasize what readers value ("So what?"). Emphasize which readers should care ("Why me?").                                                                         |
+| Make responding easy              | Simplify the steps required to act. Organize key information needed for action. Minimize the amount of attention required.                                          |
 
 Source: [six-principles checklist (PDF)](https://www.mma.org/wp-content/uploads/2026/01/Writing-for-Busy-Readers-6-Principles.pdf).
 
