@@ -6,9 +6,10 @@ import {
   DEFAULT_SHARING,
   validId,
   type Coverage,
+  Permission,
+  PermissionLedger,
 } from '../domain'
 import { mutateLedger } from '../ledger'
-import type { Permission, PermissionLedger } from '../domain'
 
 const square: Coverage = {
   type: 'Polygon',

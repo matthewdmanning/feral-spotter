@@ -14,7 +14,7 @@ import { setConsent } from '@/src/test-utils/consent'
 /**
  * Model of every button on HomeScreen (src/core/home/screens/home/index.tsx) and what
  * pressing it does — complements HomeScreen.gate.model.test.tsx (auth/consent
- * redirect) and HomeScreen.photoSourceGate.model.test.tsx (camera/library
+ * redirect) and flow.homePhotoSourceGate.model.test.tsx (camera/library
  * disabled state), neither of which asserts navigation destinations or the
  * bottom column's visibility gate. Auth/consent held ready+granted and photo
  * source held empty throughout — both orthogonal, already covered elsewhere.

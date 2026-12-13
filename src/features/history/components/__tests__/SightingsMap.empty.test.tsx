@@ -1,9 +1,10 @@
-import { act, render, screen } from '@testing-library/react-native'
+import { act, render, screen, userEvent } from '@testing-library/react-native'
 import * as Location from 'expo-location'
 import { AppleMaps } from 'expo-maps'
 import { SightingsMap } from '@/src/features/history/components/SightingsMap'
 import { FALLBACK_MAP_CENTER } from '@/src/shared/lib/mapView'
 import { setConsent } from '@/src/test-utils/consent'
+import { historyCopy } from '@/src/shared/config/text'
 
 // NAV-5: with no Sightings the map used to vanish. It now opens on the
 // user's position, or on the fallback centre when that is unknown.
@@ -13,8 +14,14 @@ jest.mock('expo-location', () => ({
   getLastKnownPositionAsync: jest.fn(),
 }))
 jest.mock('expo-maps', () => ({
-  AppleMaps: { View: jest.fn(() => null), MapColorScheme: { LIGHT: 'light' } },
-  GoogleMaps: { View: jest.fn(() => null), MapColorScheme: { LIGHT: 'light' } },
+  AppleMaps: {
+    View: jest.fn(() => null),
+    MapColorScheme: { LIGHT: 'light', DARK: 'dark' },
+  },
+  GoogleMaps: {
+    View: jest.fn(() => null),
+    MapColorScheme: { LIGHT: 'light', DARK: 'dark' },
+  },
 }))
 
 async function renderEmptyMap() {
@@ -42,4 +49,17 @@ it.each([
   await renderEmptyMap()
 
   expect(centre()).toEqual(position ?? FALLBACK_MAP_CENTER)
+})
+
+it('runs the supplied action when the user presses Retry', async () => {
+  setConsent(true)
+  jest.mocked(Location.getLastKnownPositionAsync).mockResolvedValue(null)
+  const onRetry = jest.fn()
+  await render(
+    <SightingsMap spots={[]} onSpotPress={jest.fn()} onRetry={onRetry} />,
+  )
+
+  await userEvent.press(screen.getByRole('button', { name: historyCopy.retry }))
+
+  expect(onRetry).toHaveBeenCalledTimes(1)
 })

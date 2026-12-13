@@ -1,7 +1,7 @@
 ---
 name: research-analyst
 description: Careful evidence gatherer for research tasks. Use to read named sources in full, extract claims with verbatim quotes and exact URLs, verify or correct earlier claims, and note conflicts. Writes an evidence file for the caller to synthesize. Pair with research-scout, which finds the sources.
-tools: WebSearch, WebFetch, Read, Grep, Glob, Write, Bash, mcp__Context7__resolve-library-id, mcp__Context7__query-docs, mcp__plugin_context7_context7__*, mcp__claude_ai_Context7__*
+tools: WebSearch, WebFetch, Read, Grep, Glob, Write, Bash, mcp__plugin_context7_context7__*, mcp__claude_ai_Context7__*
 model: sonnet
 ---
 

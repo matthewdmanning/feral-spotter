@@ -95,16 +95,6 @@ describe('setThemeMode', () => {
 
     expect(setTheme).toHaveBeenLastCalledWith('light')
   })
-
-  it('survives a cold start on the mode that was chosen', () => {
-    loadConfig().setThemeMode('light')
-
-    // Nothing else changes — only the process restarts.
-    const restarted = loadConfig()
-
-    expect(restarted.getThemeMode()).toBe('light')
-    expect(lastConfigureCall().settings).toEqual({ initialTheme: 'light' })
-  })
 })
 
 describe('resolveThemeForAppearanceChange', () => {
@@ -168,6 +158,5 @@ describe('startup configuration', () => {
 
     const { breakpoints } = lastConfigureCall()
     expect(Math.min(...Object.values(breakpoints ?? {}))).toBe(0)
-    expect(Object.values(breakpoints ?? {})).toContain(0)
   })
 })

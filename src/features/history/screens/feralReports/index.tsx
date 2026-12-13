@@ -1,6 +1,9 @@
 import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { AmbientBackground } from '@/src/shared/ui/atoms/AmbientBackground'
 import { StatusDot } from '@/src/features/history/components/StatusIcon'
+import { AppButton } from '@/src/shared/ui/atoms/AppButton'
+import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
+import { DialogShell } from '@/src/shared/ui/organisms/DialogShell'
 import { ReportCard } from '@/src/features/history/components/ReportCard'
 import { SightingsMap } from '@/src/features/history/components/SightingsMap'
 import { useFeralReports } from '@/src/features/history/hooks/useFeralReports'
@@ -8,14 +11,14 @@ import type {
   CacheStatus,
   SubmissionCacheFile,
 } from '@/src/shared/lib/submissionCache'
-import type { SightingSpot } from '@/src/features/history/lib/history'
-import { router, Stack } from 'expo-router'
+import { useSpotChooser } from '@/src/features/history/hooks/useSpotChooser'
+import { Stack } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { ClockIcon } from 'phosphor-react-native/src/icons/Clock'
 import { FlashList } from '@shopify/flash-list'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { ActivityIndicator, RefreshControl, View } from 'react-native'
-import { formatCopy, historyCopy } from '@/src/shared/config/text'
+import { commonCopy, formatCopy, historyCopy } from '@/src/shared/config/text'
 import { useUnistyles } from 'react-native-unistyles'
 import { styles } from './index.styles'
 
@@ -38,12 +41,11 @@ export default function FeralReportsScreen() {
   const handleTouchActiveChange = useCallback((active: boolean) => {
     setScrollEnabled(!active)
   }, [])
-  const handleSpotPress = useCallback((spot: SightingSpot) => {
-    router.push({
-      pathname: '/sighting/[id]',
-      params: { id: spot.sightingIds[0] },
-    })
-  }, [])
+  const { onSpotPress, chooser, closeChooser } = useSpotChooser(
+    caches,
+    spots,
+    resumableId,
+  )
   const renderItem = useCallback(
     ({ item }: { item: SubmissionCacheFile }) => (
       <ReportCard cache={item} resumableId={resumableId} />
@@ -63,6 +65,29 @@ export default function FeralReportsScreen() {
       <Stack.Screen
         options={{ title: historyCopy.title, headerShown: false }}
       />
+      {chooser && (
+        <DialogShell
+          title={historyCopy.spotSightings}
+          onRequestClose={closeChooser}
+        >
+          <View style={styles.spotSightings}>
+            {chooser.map((cache) => (
+              <ReportCard
+                key={cache.id}
+                plain
+                cache={cache}
+                resumableId={resumableId}
+                onOpen={closeChooser}
+              />
+            ))}
+            <ButtonRow>
+              <AppButton variant="secondary" onPress={closeChooser}>
+                {commonCopy.cancel}
+              </AppButton>
+            </ButtonRow>
+          </View>
+        </DialogShell>
+      )}
       <View style={styles.screen}>
         <AmbientBackground />
         {/* FlashList (already the app's list library), not ScrollView + map:
@@ -96,7 +121,7 @@ export default function FeralReportsScreen() {
               </View>
               <SightingsMap
                 spots={spots}
-                onSpotPress={handleSpotPress}
+                onSpotPress={onSpotPress}
                 onTouchActiveChange={handleTouchActiveChange}
                 onRetry={status === 'failed' ? onRefresh : undefined}
               />

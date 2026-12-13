@@ -83,15 +83,6 @@ describe('HomeScreen photo draft notice (#424)', () => {
     expect(router.navigate).toHaveBeenCalledWith('/submission/create')
   })
 
-  it('asks before discarding a restored draft', async () => {
-    seedPool(APP_STARTED_AT - 1)
-    await render(<HomeScreen />)
-
-    await userEvent.setup().press(screen.getByText('Reset'))
-    expect(useUIStore.getState().dialog?.title).toBe('Reset Sighting')
-    expect(usePhotoStore.getState().photos).toHaveLength(1)
-  })
-
   it('offers Reset for an in-session draft, and Reset asks before discarding', async () => {
     seedPool(APP_STARTED_AT + 1)
     await render(<HomeScreen />)

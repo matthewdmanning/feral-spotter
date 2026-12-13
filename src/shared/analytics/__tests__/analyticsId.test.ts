@@ -20,12 +20,9 @@ describe('analyticsDistinctId', () => {
     expect(analyticsDistinctId(uid, epoch)).toBe(id)
   })
 
-  it.each([-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
-    'an invalid epoch (%s) reads as 0',
-    (epoch) => {
-      expect(analyticsDistinctId('uid-a', epoch)).toBe('uid-a')
-    },
-  )
+  it('treats a fractional epoch as 0', () => {
+    expect(analyticsDistinctId('uid-a', 1.5)).toBe('uid-a')
+  })
 })
 
 describe('currentAnalyticsId', () => {

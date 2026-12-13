@@ -44,6 +44,7 @@ function SharingSettingsForm({
   saved: SharingConfiguration
 }) {
   const [draft, setDraft] = useState(saved)
+  const configure = useOrganizationSharingStore((s) => s.configure)
   return (
     <GlassSurface kind="card" style={styles.card}>
       <Text style={styles.title}>{organizationCopy.sharingSettings.title}</Text>
@@ -54,11 +55,7 @@ function SharingSettingsForm({
         {organizationCopy.sharingSettings.includedNotice}
       </Text>
       <SharingFieldInputs settings={draft} email={email} onChange={setDraft} />
-      <AppButton
-        onPress={() =>
-          useOrganizationSharingStore.getState().configure(uid, draft)
-        }
-      >
+      <AppButton onPress={() => configure(uid, draft)}>
         {organizationCopy.sharingSettings.save}
       </AppButton>
     </GlassSurface>

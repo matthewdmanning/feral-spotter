@@ -8,6 +8,7 @@ module.exports = {
     '<rootDir>/src/backups/emulator-tests/**/*.test.ts',
     '<rootDir>/src/consent/emulator-tests/**/*.test.ts',
     '<rootDir>/src/erasure/emulator-tests/**/*.test.ts',
+    '<rootDir>/src/export/emulator-tests/**/*.test.ts',
   ],
   testTimeout: 30000,
 }

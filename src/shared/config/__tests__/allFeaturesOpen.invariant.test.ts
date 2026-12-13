@@ -5,7 +5,11 @@
  */
 
 // Gates whose feature needs setup that does not exist yet.
-const STAY_CLOSED = new Set(['appleSignIn', 'facebookSignIn'])
+const STAY_CLOSED = new Set([
+  'appleSignIn',
+  'facebookSignIn',
+  'publishedPolicies',
+])
 
 function loadFlags(allFeatures: string | undefined) {
   const saved = process.env.EXPO_PUBLIC_ALL_FEATURES
@@ -25,7 +29,7 @@ function loadFlags(allFeatures: string | undefined) {
   }
 }
 
-test('the switch opens every gate except Apple and Facebook sign-in', () => {
+test('the switch opens every gate except those awaiting setup', () => {
   const flags = loadFlags('true')
   const closed = Object.keys(flags).filter((name) => !flags[name])
   expect(closed.sort()).toEqual([...STAY_CLOSED].sort())

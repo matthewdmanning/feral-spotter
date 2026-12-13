@@ -58,6 +58,9 @@ class FieldCaptureConfigTest {
     )
   )
 
+  // A camera that reports no array size leaves nothing to filter RAW to.
+  private val sensorArraySets = listOf<Set<Pair<Int, Int>>>(emptySet(), setOf(4080 to 3072))
+
   private fun devices(): Sequence<FieldCaptureDevice> = sequence {
     for (zsl in listOf(false, true))
       for (formats in listOf(jpegOnly, rawWithoutJpeg, withRaw))
@@ -65,7 +68,8 @@ class FieldCaptureConfigTest {
           for (edge in edgeModeSets)
             for (hotPixel in hotPixelModeSets)
               for (stabilization in stabilizationSets)
-                yield(FieldCaptureDevice(zsl, formats, noise, edge, hotPixel, stabilization))
+                for (arrays in sensorArraySets)
+                  yield(FieldCaptureDevice(zsl, formats, noise, edge, hotPixel, stabilization, arrays))
   }
 
   private fun assertAdvertisedOrUnset(value: Int?, advertised: Set<Int>, what: String) {
@@ -82,6 +86,9 @@ class FieldCaptureConfigTest {
         assertTrue(context, config.outputFormat in device.outputFormats)
         // Upload takes the JPEG, so RAW is only ever written beside one.
         assertTrue(context, config.outputFormat != ImageCapture.OUTPUT_FORMAT_RAW)
+        // RAW is written only when the RAW stream can be held to a sensor
+        // array size; any other size crashes DngCreator (#554).
+        if (config.writesRaw) assertTrue(context, config.sensorArraySizes.isNotEmpty())
         if (config.captureMode == ImageCapture.CAPTURE_MODE_ZERO_SHUTTER_LAG) {
           assertTrue(context, device.zslSupported)
           // CameraX's ZSL reprocess request owns the processing keys.
@@ -125,7 +132,10 @@ class FieldCaptureConfigTest {
     assertEquals(context, expectedMode, config.captureMode)
     assertEquals(
       context,
-      spec.outputFormats.first { it in device.outputFormats || it == ImageCapture.OUTPUT_FORMAT_JPEG },
+      spec.outputFormats.first {
+        it == ImageCapture.OUTPUT_FORMAT_JPEG ||
+          (it in device.outputFormats && device.sensorArraySizes.isNotEmpty())
+      },
       config.outputFormat
     )
     assertEquals(context, spec.highResolutionPool, config.highResolutionPool)
@@ -173,6 +183,21 @@ class FieldCaptureConfigTest {
     }
     assertEquals(context, config.condition.telemetryName, settings["field_condition"])
     assertEquals(context, FieldCaptureConfig.outputFormatName(config.outputFormat), settings["output_format"])
+  }
+
+  /**
+   * The RAW candidates CameraX offered on a Pixel 7 back camera. Without the
+   * filter, a 60 FPS range made CameraX pick 2032x1536, which DngCreator
+   * rejects. Only the array size may reach it.
+   */
+  @Test
+  fun rawFilterKeepsOnlySensorArraySizes() {
+    val candidates = listOf(4080 to 3072, 4080 to 2288, 2032 to 1536)
+
+    assertEquals(
+      listOf(4080 to 3072),
+      keepSensorArraySizes(candidates, setOf(4080 to 3072)) { it }
+    )
   }
 
   private fun firstIn(preferred: List<Int>, advertised: Set<Int>): Int? =

@@ -2,8 +2,8 @@
  * features/history/components/SightingsMap.tsx
  * Map overview at the top of the Reports tab: one cat-head pin per spot the
  * user has reported from. A spot with more than one cat carries the count in
- * a badge at the icon's bottom right (9+ past nine). Pressing a pin opens
- * the newest Sighting at that spot.
+ * a badge at the icon's bottom right (9+ past nine). The parent handles pin
+ * presses, including choosing among Sightings that share a spot.
  *
  * Android draws baked bitmaps (scripts/generate-cat-pins.py) — Google Maps
  * markers take an image, not a view, so the badge is part of the bitmap.
@@ -27,21 +27,21 @@ import catPin9 from '@/assets/images/catPins/cat-pin-9.png'
 import catPinMany from '@/assets/images/catPins/cat-pin-many.png'
 import {
   MAX_BADGE_COUNT,
+  catCountLabel,
   pinBadge,
   type PinBadge,
   type SightingSpot,
 } from '@/src/features/history/lib/history'
 import {
-  GOOGLE_MAP_UI_SETTINGS,
   mapViewForPoint,
   mapViewForSpots,
   type MapSize,
 } from '@/src/shared/lib/mapView'
 import { Image, type ImageRef } from 'expo-image'
-import { AppleMaps, GoogleMaps } from 'expo-maps'
 import { useEffect, useMemo, useState } from 'react'
 import { Platform, View } from 'react-native'
 import { useMapFrame } from '@/src/shared/hooks/useMapFrame'
+import { PlatformMap } from '@/src/shared/ui/organisms/PlatformMap'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { Text } from '@/src/shared/ui/atoms/Text'
@@ -91,9 +91,6 @@ function loadPinIcons() {
 
 // The pin tip, not the icon's centre, marks the spot.
 const PIN_ANCHOR = { x: 0.5, y: 1 }
-
-const catsLabel = (spot: SightingSpot) =>
-  `${spot.catCount} cat${spot.catCount === 1 ? '' : 's'}`
 
 interface SightingsMapProps {
   spots: SightingSpot[]
@@ -146,7 +143,7 @@ export function SightingsMap({
         ? spots.map((spot) => ({
             id: spot.id,
             coordinates: spot,
-            title: catsLabel(spot),
+            title: catCountLabel(spot.catCount),
             // The press opens the Sighting; a callout would only flash.
             showCallout: false,
             icon: icons[pinKey(pinBadge(spot.catCount))],
@@ -156,7 +153,26 @@ export function SightingsMap({
     [spots, icons],
   )
 
-  const handleMarkerClick = ({ id }: { id?: string }) => {
+  const appleMarkers = useMemo(
+    () =>
+      spots.map((spot) => {
+        const badge = pinBadge(spot.catCount)
+        return {
+          id: spot.id,
+          coordinates: spot,
+          title: catCountLabel(spot.catCount),
+          tintColor: theme.colors.accent,
+          ...(badge === 'none'
+            ? { systemImage: 'cat.fill' }
+            : {
+                monogram: badge === 'many' ? `${MAX_BADGE_COUNT}+` : `${badge}`,
+              }),
+        }
+      }),
+    [spots, theme.colors.accent],
+  )
+
+  const handleMarkerPress = (id: string) => {
     const spot = spots.find((s) => s.id === id)
     if (spot) onSpotPress(spot)
   }
@@ -167,36 +183,13 @@ export function SightingsMap({
       accessibilityLabel={formatCount(historyCopy.map, spots.length)}
       {...frameProps}
     >
-      {!cameraPosition || !icons ? null : Platform.OS === 'ios' ? (
-        <AppleMaps.View
+      {cameraPosition && icons && (
+        <PlatformMap
           style={styles.map}
-          colorScheme={AppleMaps.MapColorScheme.LIGHT}
           cameraPosition={cameraPosition}
-          onMarkerClick={handleMarkerClick}
-          markers={spots.map((spot) => {
-            const badge = pinBadge(spot.catCount)
-            return {
-              id: spot.id,
-              coordinates: spot,
-              title: catsLabel(spot),
-              tintColor: theme.colors.accent,
-              ...(badge === 'none'
-                ? { systemImage: 'cat.fill' }
-                : {
-                    monogram:
-                      badge === 'many' ? `${MAX_BADGE_COUNT}+` : `${badge}`,
-                  }),
-            }
-          })}
-        />
-      ) : (
-        <GoogleMaps.View
-          style={styles.map}
-          colorScheme={GoogleMaps.MapColorScheme.LIGHT}
-          cameraPosition={cameraPosition}
-          onMarkerClick={handleMarkerClick}
-          uiSettings={GOOGLE_MAP_UI_SETTINGS}
-          markers={androidMarkers}
+          appleMarkers={appleMarkers}
+          googleMarkers={androidMarkers}
+          onFeaturePress={handleMarkerPress}
         />
       )}
       {onRetry ? (

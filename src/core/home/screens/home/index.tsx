@@ -31,12 +31,19 @@ import {
   type LayoutChangeEvent,
 } from 'react-native'
 import { useUnistyles } from 'react-native-unistyles'
-import { styles } from './index.styles'
+import { styles, type ReticleCorner } from './index.styles'
 
 /**
  * Camera-viewfinder corner reticle, inset within a circular entrypoint
  * button — the "spotting" motif. Decorative only (pointerEvents="none").
  */
+const RETICLE_CORNERS: readonly ReticleCorner[] = [
+  'topLeft',
+  'topRight',
+  'bottomLeft',
+  'bottomRight',
+]
+
 function ViewfinderCorners({
   diameter,
   color,
@@ -44,57 +51,14 @@ function ViewfinderCorners({
   diameter: number
   color: string
 }) {
-  const { theme } = useUnistyles()
   const inset = diameter * 0.16
   const size = diameter * 0.12
-  const thickness = theme.reticle.thickness
-  // Rounded bends soften the reticle from a hard crop mark into a friendly
-  // viewfinder.
-  const bend = size * 0.4
-  const corners = [
-    {
-      top: inset,
-      left: inset,
-      borderTopWidth: thickness,
-      borderLeftWidth: thickness,
-      borderTopLeftRadius: bend,
-    },
-    {
-      top: inset,
-      right: inset,
-      borderTopWidth: thickness,
-      borderRightWidth: thickness,
-      borderTopRightRadius: bend,
-    },
-    {
-      bottom: inset,
-      left: inset,
-      borderBottomWidth: thickness,
-      borderLeftWidth: thickness,
-      borderBottomLeftRadius: bend,
-    },
-    {
-      bottom: inset,
-      right: inset,
-      borderBottomWidth: thickness,
-      borderRightWidth: thickness,
-      borderBottomRightRadius: bend,
-    },
-  ] as const
-
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {corners.map((corner, i) => (
+      {RETICLE_CORNERS.map((corner) => (
         <View
-          key={i}
-          style={{
-            position: 'absolute',
-            width: size,
-            height: size,
-            borderColor: color,
-            opacity: theme.reticle.opacity,
-            ...corner,
-          }}
+          key={corner}
+          style={styles.reticleCorner(corner, inset, size, color)}
         />
       ))}
     </View>

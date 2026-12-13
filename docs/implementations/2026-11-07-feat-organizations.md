@@ -146,6 +146,11 @@ With consent, an unusable PostHog answer (error, bad body, no configuration, off
 
 See also [2026-11-24-fix-audit-duplication.md](2026-11-24-fix-audit-duplication.md).
 
+## 2026-11-30 — fix (sharing Settings shortcut)
+
+**Purpose:** NAV-1 found that Configure Fields opened the Settings hub even though sharing controls moved to Privacy and Data.
+**Change:** the Submission sharing shortcut opens `/settings/privacy` directly. See [Settings](2026-11-30-reorg-settings.md).
+
 ## 2026-12-04 — extension
 
 **Purpose:** With every feature gate open for the online emulator build, a
@@ -154,3 +159,8 @@ PostHog rollout must not close Organizations.
 not ask PostHog, and Organizations and pin interactions stay on. A new case in
 `organizationsFlag.test.ts` sends an off rollout and checks both stay on. The
 switch: [2026-11-21-issue-484-feature-flags.md](2026-11-21-issue-484-feature-flags.md).
+
+## 2026-12-12 — refactor: Organizations is its own tab
+
+**Purpose:** Organizations is a main area of the app, not a setting; the owner asked for its own tab.
+**Change:** The routes moved from `app/organizations/` to `app/(home-tabs)/organizations/`, with the tab's own Stack in `_layout.tsx`. The Stack's `Stack.Protected` guards every route while the feature is off, and the tab trigger is `hidden`. The URLs stay `/organizations/...`. The Account page's Organizations card and its "Manage Memberships" copy are gone. The tab icon is Phosphor `users-three` (SF Symbol `person.3`); the Android drawable is written at prebuild, so it needs a new build. See [UI spacing and alignment](2026-10-28-ui-component-spacing-alignment.md).

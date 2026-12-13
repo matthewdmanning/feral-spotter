@@ -52,6 +52,24 @@ it('posts the provider with a refreshed token, then re-publishes the account', a
   expect(refresh).toHaveBeenCalledTimes(1)
 })
 
+it('resolves when the server unlinked, even if re-reading the account fails', async () => {
+  // The provider is gone: reporting a failure would offer a switch that
+  // already happened.
+  answer(200, { result: { unlinked: true } })
+  refresh.mockRejectedValueOnce(new Error('network'))
+
+  await expect(unlinkProviderOnServer('google')).resolves.toBeUndefined()
+})
+
+it('still rejects UNLINK_UNCONFIRMED when re-reading the account fails', async () => {
+  server.use(http.post(URL, () => HttpResponse.error()))
+  refresh.mockRejectedValueOnce(new Error('network'))
+
+  await expect(unlinkProviderOnServer('google')).rejects.toThrow(
+    /^UNLINK_UNCONFIRMED$/,
+  )
+})
+
 it.each(['requires-recent-login', 'no-fallback', 'email-not-verified'])(
   'rejects with the server refusal %s and leaves the account alone',
   async (message) => {

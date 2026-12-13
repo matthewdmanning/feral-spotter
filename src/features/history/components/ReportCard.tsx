@@ -10,15 +10,22 @@ import {
   type SubmissionCacheFile,
 } from '@/src/shared/lib/submissionCache'
 import { selectionHaptic } from '@/src/shared/lib/haptics'
+import { openSighting } from '@/src/features/history/hooks/openSighting'
 import {
+  catCountLabel,
   reportCardTime,
   sightingCardAction,
+  sightingRoute,
 } from '@/src/features/history/lib/history'
-import { formatDateTime } from '@/src/shared/utils/formatDateTime'
-import { router } from 'expo-router'
+import {
+  formatDate,
+  formatDateTime,
+  formatTime,
+} from '@/src/shared/utils/formatDateTime'
 import { CaretRightIcon } from 'phosphor-react-native/src/icons/CaretRight'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { Pressable, View } from 'react-native'
+import { useStackForFontScale } from '@/src/shared/hooks/useStackForFontScale'
 import { useUnistyles } from 'react-native-unistyles'
 import { styles } from './ReportCard.styles'
 
@@ -26,35 +33,39 @@ interface ReportCardProps {
   cache: SubmissionCacheFile
   /** The draft Home would resume; that one In Progress card resumes it. */
   resumableId: string | undefined
+  onOpen?: () => void
+  plain?: boolean
 }
 
 // Keep recycled history cells memoized while the cache and resume target are unchanged.
 export const ReportCard = memo(function ReportCard({
   cache,
   resumableId,
+  onOpen,
+  plain = false,
 }: ReportCardProps) {
   const { theme } = useUnistyles()
+  const largeText = useStackForFontScale()
+  const stacked = plain || largeText
   const catCount = cache.cats.length
   const photoCount = sightingPhotoCount(cache)
-  const when = formatDateTime(reportCardTime(cache))
+  const time = reportCardTime(cache)
+  const when = formatDateTime(time)
   const action = sightingCardAction(cache, resumableId)
+  const route = sightingRoute(cache, resumableId)
 
   const row = (
-    <View style={styles.row}>
-      <View style={styles.left}>
+    <View style={[styles.row, stacked && styles.rowStacked]}>
+      <View style={[styles.left, stacked && styles.leftStacked]}>
         <StatusIcon status={cache.status} />
-        <Text style={styles.catCount}>
-          {catCount === 0 ? 'None' : `Cats: ${catCount}`}
-        </Text>
+        <Text style={styles.catCount}>{catCountLabel(catCount)}</Text>
       </View>
       <View style={styles.centre}>
-        {/* Two lines: a narrow centre wraps the time below the date
-            instead of cutting it off. */}
-        <Text style={styles.datetime} numberOfLines={2}>
-          {when}
-        </Text>
+        {/* Date over time: each line keeps its words together. */}
+        <Text style={styles.datetime}>{formatDate(time)}</Text>
+        <Text style={styles.datetime}>{formatTime(time)}</Text>
       </View>
-      <View style={styles.right}>
+      <View style={[styles.right, stacked && styles.rightStacked]}>
         {photoCount > 0 && (
           <Text style={styles.photoCount}>
             {formatCount(historyCopy.photoCount, photoCount)}
@@ -68,24 +79,24 @@ export const ReportCard = memo(function ReportCard({
     </View>
   )
 
+  const content = plain ? (
+    <View style={styles.plainCard}>{row}</View>
+  ) : (
+    <GlassSurface kind="card" style={styles.card}>
+      {row}
+    </GlassSurface>
+  )
+
   // An abandoned draft has nothing to open, so it is not a button.
-  if (!action)
-    return (
-      <GlassSurface kind="card" style={styles.card}>
-        {row}
-      </GlassSurface>
-    )
+  if (!action || !route) return content
 
   return (
     <Pressable
       style={({ pressed }) => pressed && styles.pressed}
       onPress={() => {
         selectionHaptic()
-        if (action === 'resume') {
-          router.navigate('/submission/create')
-        } else {
-          router.push({ pathname: '/sighting/[id]', params: { id: cache.id } })
-        }
+        onOpen?.()
+        openSighting(route)
       }}
       accessibilityRole="button"
       accessibilityLabel={formatCopy(historyCopy.card, {
@@ -96,9 +107,7 @@ export const ReportCard = memo(function ReportCard({
         action === 'resume' ? historyCopy.resumeHint : historyCopy.openHint
       }
     >
-      <GlassSurface kind="card" style={styles.card}>
-        {row}
-      </GlassSurface>
+      {content}
     </Pressable>
   )
 })

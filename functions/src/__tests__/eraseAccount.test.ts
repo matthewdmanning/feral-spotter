@@ -20,6 +20,7 @@ function fakePorts(failAt?: string, epoch = 0) {
   }
   const ports: ErasurePorts = {
     email: fakeEmailProvider(step('email')),
+    exports: { deleteAll: step('exports') },
     analytics: {
       erasePersons: async (ids) => {
         erasedIds.push(ids)
@@ -58,6 +59,7 @@ it.each([
       'epoch',
       'analytics',
       'permissions',
+      'exports',
       'backups',
       'sightings',
       'consents',
@@ -72,6 +74,7 @@ it.each([
       'epoch',
       'analytics',
       'permissions',
+      'exports',
       'backups',
       'consents',
       'auth',
@@ -90,7 +93,7 @@ it('erases the analytics person of every epoch, reading the epoch before the con
   expect(calls.indexOf('epoch')).toBeLessThan(calls.indexOf('consents'))
 })
 
-it.each(['analytics', 'permissions', 'backups', 'consents'])(
+it.each(['analytics', 'permissions', 'exports', 'backups', 'consents'])(
   'keeps the Auth user when %s fails',
   async (failAt) => {
     const { ports, calls } = fakePorts(failAt)

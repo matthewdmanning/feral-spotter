@@ -93,6 +93,12 @@ function tearDownDraftState(deferFileDeletion = false): void {
   cancelPhotoUploads()
 }
 
+/** True when a draft exists: a current history row or a minted submission id. */
+export async function hasDraft(): Promise<boolean> {
+  if (usePhotoStore.getState().submissionId !== null) return true
+  return (await getCurrentCacheId()) !== null
+}
+
 /**
  * Reset semantics: the draft is thrown away, so its history row goes with it.
  * `deleteSubmissionCache` already clears the current pointer when it matches.

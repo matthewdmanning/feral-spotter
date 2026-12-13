@@ -16,6 +16,7 @@ it.each([
       </AppButton>,
     )
 
+    expect(screen.getByText('Submit')).toBeOnTheScreen()
     const button = screen.getByRole('button', { name: 'Submit' })
     expect(button).toBeDisabled()
     await user.press(button)

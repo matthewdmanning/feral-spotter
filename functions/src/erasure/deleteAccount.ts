@@ -5,6 +5,7 @@
  */
 
 import { HttpsError } from 'firebase-functions/v2/https'
+import type { CallableRequest } from '../callable'
 import { eraseAccount, type ErasurePorts } from './eraseAccount'
 
 /**
@@ -14,13 +15,7 @@ import { eraseAccount, type ErasurePorts } from './eraseAccount'
  */
 export const RECENT_SIGN_IN_SECONDS = 5 * 60
 
-export interface DeleteAccountRequest {
-  auth?: {
-    uid: string
-    token: { email?: string; auth_time?: number }
-  }
-  data: unknown
-}
+export type DeleteAccountRequest = CallableRequest
 
 export async function handleDeleteAccount(
   request: DeleteAccountRequest,

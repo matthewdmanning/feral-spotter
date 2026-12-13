@@ -200,6 +200,41 @@ Larger components or more whitespace are not automatically better either.
 - Inspect glass on a device over the actual ambient background, in both themes.
   A passing props test or browser approximation is not visual glass sign-off.
 
+## Settings screens
+
+These rules apply the [settings best practices](../references/settings-ux-best-practices.md) to this app.
+
+- **Scope.** Settings holds the account, privacy and device preferences. A
+  main area of the app, such as Organizations, gets its own tab; its
+  preferences live with it (Organization Sharing), not in Settings.
+- **Navigation.** Settings is the last tab. The hub lists one row per page.
+  Each row is a shared `LinkRow`: icon, label, current value, caret. The
+  label equals the title of the page it opens.
+- **Current values.** Every hub row shows its page's main value under the
+  label, from `useSettingsSummaries`. Inside a page, a status line states a
+  specific value ("Signed in with Google"), never a description of a control.
+- **Length.** Keep each page under 15 rows. Past that, split it into
+  another page. Do not add search.
+- **Grouping.** Use one card per group of related settings. Separate rows
+  with the card gap, never with a divider. Use a divider only above a group
+  heading inside a card and above a footer. A group heading uses
+  `groupTitle` (accent, label size).
+- **Headings.** A card with one setting needs no heading: its label names
+  it. A heading never repeats the page title or its own rows' words.
+- **Experimental features.** Controls behind a feature flag sit together
+  under the "Experimental Camera" heading, below the stable rows.
+- **Controls.** An on/off setting that applies at once is a switch
+  (`ToggleRow`), never a Subscribe/Unsubscribe or On/Off button pair. A
+  choice of two to five short options is a `SegmentedControl`.
+- **Order.** Frequent settings first. Download before delete. Destructive
+  actions come last, in their own card, as danger buttons that name their
+  target.
+- **Documents and app information.** Policies, the Data Usage Agreement
+  and the version are not settings. They sit in a footer below the last
+  card: muted text and text links, no card.
+- **Account.** The Account page stays in Settings because the app has no
+  separate profile area. Settings is reached only after sign-in.
+
 ## UI copy
 
 - Do not include copy that explains the detailed function or behavior of

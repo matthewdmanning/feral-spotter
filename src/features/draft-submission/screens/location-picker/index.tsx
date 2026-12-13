@@ -10,7 +10,7 @@ import { commonCopy, submissionCopy } from '@/src/shared/config/text'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
-import { GoogleMaps } from 'expo-maps'
+import { PlatformMap } from '@/src/shared/ui/organisms/PlatformMap'
 import { router } from 'expo-router'
 import { MapPinIcon } from 'phosphor-react-native/src/icons/MapPin'
 import { useCallback } from 'react'
@@ -48,7 +48,7 @@ export default function LocationPickerScreen() {
   return (
     <View style={styles.root}>
       <View style={styles.map} testID="location-map-viewport">
-        <GoogleMaps.View
+        <PlatformMap
           style={styles.map}
           cameraPosition={{ coordinates: seed, zoom: DEFAULT_ZOOM }}
           onCameraMove={handleCameraMove}

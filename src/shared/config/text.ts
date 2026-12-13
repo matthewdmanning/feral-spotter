@@ -35,6 +35,11 @@ export function formatCount(
 export const navigationCopy = {
   home: 'Home',
   settings: 'Settings',
+  organizations: 'Organizations',
+  organizationSharing: 'Organization Sharing',
+  settingsAccount: 'Account',
+  settingsPrivacy: 'Privacy and Data',
+  settingsPreferences: 'Preferences',
   sighting: 'Sighting',
   sightings: 'Sightings',
   createAccount: 'Create account',
@@ -44,7 +49,6 @@ export const navigationCopy = {
   catObservations: 'Cat Observations',
   locateCat: 'Locate Cat',
   pickLocation: 'Pick Location',
-  openSettings: 'Open settings',
   openSystemSettings: 'Open Settings',
   preparingSighting: 'Preparing Your Sighting',
   goHome: 'Go Home',
@@ -71,6 +75,9 @@ export const historyCopy = {
   catsRecorded: 'Cats Recorded',
   noCats: 'No cats recorded.',
   catProfile: 'Profile Pic of cat {number}',
+  spotSightings: 'Sightings at this spot',
+  noCatsCount: 'No cats',
+  catsCount: { one: '1 cat', other: '{count} cats' },
   photoCount: { one: '1 photo', other: '{count} photos' },
   card: 'Sighting, {status}, {when}',
   resumeHint: 'Continues this sighting',
@@ -214,6 +221,9 @@ export const libraryCopy = {
 // permissions/copy/.
 export const permissionCopy = {
   saveFailedMessage: 'Could not save your choice. Please try again.',
+  emailSyncFailedTitle: 'Could not update Email Updates',
+  emailSyncFailedMessage:
+    'Your choice is saved. The app will send it again when it can.',
 } as const
 
 // No-photos prompt copy owner (#503): shown instead of an empty Annotate.
@@ -256,8 +266,7 @@ export const authCopy = {
   registrationFailedTitle: 'Registration failed',
   registrationFailedMessage:
     'Could not create the account. Try a different email.',
-  addEmail: 'Add email',
-  addEmailTitle: 'Add your email',
+  addEmail: 'Add Email',
   sendVerificationLink: 'Send verification link',
   checkYourEmailTitle: 'Check your email',
   resetPasswordConfirmTitle: 'Reset your password?',
@@ -276,7 +285,7 @@ export const authCopy = {
   verificationSendFailedTitle: 'Could not send verification email',
   emailChangeSentMessage:
     'We sent a link to {email}. Your email changes once you follow it.',
-  validEmailMessage: 'Enter a valid email address',
+  validEmailMessage: 'Enter a valid email address.',
   changeEmailFailedTitle: 'Could not change email',
   recentSignInRequiredMessage: 'Updating your email requires a recent sign-in.',
   retryMessage: 'Something went wrong. Please try again.',
@@ -478,7 +487,7 @@ export const organizationCopy = {
   },
   listSeparator: ', ',
   sharingSettings: {
-    title: 'Organization sharing',
+    title: 'Shared Fields',
     description:
       'Choose what to offer every organization you select. Each sighting still needs your confirmation.',
     includedNotice:
@@ -524,7 +533,7 @@ export const organizationCopy = {
       'Revoking access stops future access. Copies already received cannot be recalled.',
     confirmSharing: 'Share this sighting',
     declineSharing: 'Don’t share this sighting',
-    configureFields: 'Configure shared fields in Settings',
+    configureFields: 'Configure Shared Fields',
   },
   permissions: {
     title: 'Organization permissions',
@@ -608,12 +617,14 @@ export const submissionCopy = {
   finishedLabel: 'Finished!',
   location: {
     accuracyUncertainAccessibility: 'Location accuracy is low or unavailable',
-    manualAccessibility: 'Edit location',
+    manualAccessibility: 'Edit Location',
     acquiredAccessibility: 'Location acquired',
-    label: 'Location',
+    label: 'Recorded Location',
+    enter: 'Enter Location',
+    edit: 'Edit Location',
   },
   time: {
-    unknown: 'Time unknown',
+    unknown: 'Time Unknown',
     recorded: 'Date & Time Recorded',
   },
   /** Create screen (the Sighting summary). */

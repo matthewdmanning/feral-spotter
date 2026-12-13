@@ -1,8 +1,14 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useUnistyles } from 'react-native-unistyles'
 import { MAX_FONT_SIZE_MULTIPLIER } from '@/src/shared/config/text'
 import { Text } from '@/src/shared/ui/atoms/Text'
-import { View, Pressable, useWindowDimensions } from 'react-native'
+import {
+  Pressable,
+  ScrollView,
+  View,
+  useWindowDimensions,
+  type ScrollViewInstance,
+} from 'react-native'
 import { styles } from './SegmentedControl.styles'
 import { selectionHaptic } from '@/src/shared/lib/haptics'
 
@@ -20,7 +26,8 @@ interface SegmentedControlProps<T extends string | number> {
   /**
    * A choice is always held: tapping the selected option does nothing, so
    * `onChange` never receives undefined. Off by default, where tapping the
-   * selected option clears it (a cat attribute left unset).
+   * selected option clears it (a cat attribute left unset). A required
+   * control is announced as a radio group, an optional one as buttons.
    */
   required?: boolean
   /** Keep every option on one row, sharing the width equally. */
@@ -50,6 +57,7 @@ export function SegmentedRow<T extends string | number>({
   const { theme } = useUnistyles()
   const { width, fontScale } = useWindowDimensions()
   const [measuredWidth, setMeasuredWidth] = useState<number | null>(null)
+  const scrollRef = useRef<ScrollViewInstance>(null)
   const rowWidth =
     measuredWidth ??
     width - 2 * theme.layout.gutter - 2 * theme.layout.cardPadding
@@ -59,9 +67,10 @@ export function SegmentedRow<T extends string | number>({
     Math.max(0, availableWidth),
     theme.controlWidth.choice * Math.min(fontScale, MAX_FONT_SIZE_MULTIPLIER),
   )
-  return (
+  const row = (
     <View
       style={[styles.row, singleRow && styles.rowSingle]}
+      accessibilityRole={required ? 'radiogroup' : undefined}
       accessibilityLabel={accessibilityLabel}
       onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width)}
     >
@@ -77,22 +86,50 @@ export function SegmentedRow<T extends string | number>({
             }}
             style={({ pressed }) => [
               styles.option,
-              { flexBasis: singleRow ? 0 : optionWidth },
               singleRow && styles.optionSingle,
+              {
+                flexBasis: singleRow ? 0 : optionWidth,
+                minWidth: singleRow && fontScale > 1 ? optionWidth : undefined,
+              },
               selected ? styles.optionSelected : styles.optionIdle,
               pressed && styles.optionPressed,
             ]}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
+            accessibilityRole={required ? 'radio' : 'button'}
+            accessibilityState={required ? { checked: selected } : { selected }}
             accessibilityLabel={opt.label}
           >
-            <Text style={selected ? styles.textSelected : styles.textIdle}>
+            <Text
+              style={[
+                selected ? styles.textSelected : styles.textIdle,
+                singleRow && styles.textSingle,
+              ]}
+            >
               {opt.label}
             </Text>
           </Pressable>
         )
       })}
     </View>
+  )
+  return singleRow ? (
+    <ScrollView
+      ref={scrollRef}
+      horizontal
+      testID={accessibilityLabel}
+      style={styles.scrollSingle}
+      contentContainerStyle={styles.scrollContentSingle}
+      onContentSizeChange={() => {
+        const selectedIndex = options.findIndex((opt) => opt.value === value)
+        scrollRef.current?.scrollTo({
+          x: Math.max(0, selectedIndex) * optionWidth,
+          animated: false,
+        })
+      }}
+    >
+      {row}
+    </ScrollView>
+  ) : (
+    row
   )
 }
 

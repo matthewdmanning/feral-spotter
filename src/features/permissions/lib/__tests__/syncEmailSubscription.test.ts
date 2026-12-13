@@ -46,8 +46,12 @@ describe('syncEmailSubscription', () => {
     expect(await received[0].json()).toEqual({ subscribed: true })
   })
 
-  it('rejects when the backend refuses', async () => {
+  it('rejects with the status when the backend refuses', async () => {
     serveSync(502)
-    await expect(loadWithUrl(SYNC_URL)(false)).rejects.toThrow('502')
+    // The queue reads `status` to decide whether a retry may pass.
+    await expect(loadWithUrl(SYNC_URL)(false)).rejects.toMatchObject({
+      message: expect.stringContaining('502'),
+      status: 502,
+    })
   })
 })

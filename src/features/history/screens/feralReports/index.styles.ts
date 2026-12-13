@@ -5,6 +5,7 @@ export const styles = StyleSheet.create((theme, rt) => ({
   // index.tsx) — there is no native header to reserve the status-bar
   // space, so the in-body title row needs the inset itself.
   screen: { flex: 1, backgroundColor: theme.colors.background },
+  spotSightings: { gap: theme.layout.stackGap },
   root: { paddingTop: rt.insets.top },
   listContent: {
     paddingHorizontal: theme.layout.gutter,

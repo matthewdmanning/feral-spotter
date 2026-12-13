@@ -450,6 +450,12 @@ class CameraSessionController(
       hotPixelModes = modes(CameraCharacteristics.HOT_PIXEL_AVAILABLE_HOT_PIXEL_MODES),
       opticalStabilizationModes = modes(
         CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION
+      ),
+      sensorArraySizes = setOfNotNull(
+        characteristics.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)
+          ?.let { it.width to it.height },
+        characteristics.get(CameraCharacteristics.SENSOR_INFO_PRE_CORRECTION_ACTIVE_ARRAY_SIZE)
+          ?.let { it.width() to it.height() }
       )
     )
   }
@@ -466,15 +472,21 @@ class CameraSessionController(
       .setOutputFormat(config.outputFormat)
       .setJpegQuality(config.jpegQuality)
 
-    if (config.highResolutionPool) {
-      builder.setResolutionSelector(
-        ResolutionSelector.Builder()
+    if (config.highResolutionPool || config.writesRaw) {
+      val selector = ResolutionSelector.Builder()
+      if (config.highResolutionPool) {
+        selector
           .setAllowedResolutionMode(
             ResolutionSelector.PREFER_HIGHER_RESOLUTION_OVER_CAPTURE_RATE
           )
           .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
-          .build()
-      )
+      }
+      if (config.writesRaw) {
+        selector.setResolutionFilter { sizes, _ ->
+          keepSensorArraySizes(sizes, config.sensorArraySizes) { it.width to it.height }
+        }
+      }
+      builder.setResolutionSelector(selector.build())
     }
 
     builder.camera2Interop {

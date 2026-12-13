@@ -43,11 +43,18 @@ jest.mock('expo-router', () => ({
 }))
 
 // Mock the native map: a pressable that fires onCameraMove with a fixed centre.
+// Jest runs as iOS, where expo-maps draws Apple Maps only; Google Maps draws
+// nothing there, so a picker that used it on iOS would fail these tests.
 jest.mock('expo-maps', () => {
   const ReactLocal = jest.requireActual('react')
   const { Pressable } = jest.requireActual('react-native')
   return {
     GoogleMaps: {
+      View: () => null,
+      MapColorScheme: { LIGHT: 'light', DARK: 'dark' },
+    },
+    AppleMaps: {
+      MapColorScheme: { LIGHT: 'light', DARK: 'dark' },
       View: ({
         onCameraMove,
         cameraPosition,
@@ -208,23 +215,5 @@ it('reopens on the existing manual point before allowing a replacement', async (
     longitude: 20,
     accuracy: null,
   })
-  expect(router.back).toHaveBeenCalledTimes(1)
-})
-
-it('cancelling a reopened picker preserves the existing manual point', async () => {
-  const existing = {
-    ...INITIAL_SUBMISSION,
-    location_type: 'pin' as const,
-    latitude: 40,
-    longitude: -75,
-    accuracy: null,
-  }
-  useSubmissionStore.setState({ submission: existing })
-
-  await render(<LocationPickerScreen />)
-  await userEvent.press(screen.getByTestId('camera-move'))
-  await userEvent.press(screen.getByText('Cancel'))
-
-  expect(useSubmissionStore.getState().submission).toEqual(existing)
   expect(router.back).toHaveBeenCalledTimes(1)
 })

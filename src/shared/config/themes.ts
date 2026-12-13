@@ -233,6 +233,8 @@ const catPalette = [
 const reticle = {
   thickness: 3,
   opacity: 0.5,
+  /** Corner bend as a share of the mark's length: a soft viewfinder, not a crop mark. */
+  bendRatio: 0.4,
 } as const
 
 /**

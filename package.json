@@ -73,6 +73,7 @@
     "react-native": "0.88.1",
     "react-native-fbsdk-next": "^13.4.3",
     "react-native-gesture-handler": "~3.3.0",
+    "react-native-keyboard-controller": "1.22.7",
     "react-native-liquid-glassmorphism": "1.2.1",
     "react-native-mmkv": "^4.3.2",
     "react-native-nitro-image": "^0.15.1",

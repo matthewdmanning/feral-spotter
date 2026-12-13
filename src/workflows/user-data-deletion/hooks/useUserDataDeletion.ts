@@ -8,6 +8,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useRef, useState } from 'react'
 import { authProvider } from '@/src/features/auth/lib'
+import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { refreshConsentChoices } from '@/src/features/auth/lib/accountConsent'
 import {
   isSignInCancelled,
@@ -15,8 +16,10 @@ import {
 } from '@/src/features/auth/lib/reauthErrors'
 import {
   discardDraft,
+  hasDraft,
   isDraftBusy,
 } from '@/src/features/draft-submission/lib/draft'
+import type { UserDataDeletionStep } from '@/src/features/settings/config/deletionSteps'
 import { userDataDeletionCopy } from '@/src/features/settings/copy/settingsCopy'
 import { reportError } from '@/src/shared/analytics/analytics'
 import {
@@ -24,21 +27,21 @@ import {
   forgetPostHogDevice,
   resumePostHogClient,
 } from '@/src/shared/analytics/posthogClient'
+import { DELETE_USER_DATA_URL } from '@/src/shared/config/constants'
 import { authCopy } from '@/src/shared/config/text'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { showError, showSuccess } from '@/src/shared/hooks/useUIStore'
 import { deleteSubmissionCachesOf } from '@/src/shared/lib/submissionCache'
+import { goHome } from '@/src/shared/lib/navigation'
 import {
   AmbiguousDeletionError,
   RecentSignInRequiredError,
   deleteUserDataOnServer,
 } from '@/src/workflows/user-data-deletion/lib/userDataDeletion'
 
-export type UserDataDeletionStep =
-  'closed' | 'warning' | 'password' | 'deleting'
-
 export function useUserDataDeletion() {
   const queryClient = useQueryClient()
+  const signedIn = useAuthStore((s) => s.user !== null)
   const [step, setStep] = useState<UserDataDeletionStep>('closed')
   const [password, setPassword] = useState('')
   const running = useRef(false)
@@ -136,13 +139,19 @@ export function useUserDataDeletion() {
         // The server erased the data. A failed device clear must not read
         // as a failed deletion, but the message must say what is left.
         let cleared = true
+        let draftDiscarded = false
+        // Home only when a draft was open: its screens may sit under this
+        // page. With no draft, the user stays where they are.
+        let hadDraft = false
         // The erased person's distinct id is never reused: the account's new
         // analytics epoch names a new person for a user who has analytics on.
         forgetPostHogDevice()
         useConsentStore.getState().noteAnalyticsEpoch(uid, analyticsEpoch)
         resumePostHogClient(uid)
         try {
-          if (!(await discardDraft())) {
+          hadDraft = await hasDraft()
+          draftDiscarded = await discardDraft()
+          if (!draftDiscarded) {
             cleared = false
             reportError(
               '[userDataDeletion] discard draft',
@@ -161,6 +170,7 @@ export function useUserDataDeletion() {
         }
         await queryClient.invalidateQueries()
         close()
+        if (draftDiscarded && hadDraft) goHome()
         if (cleared) {
           showSuccess(
             userDataDeletionCopy.deletedTitle,
@@ -185,6 +195,8 @@ export function useUserDataDeletion() {
   }, [run, usesPassword])
 
   return {
+    // Offered to a signed-in account where its server endpoint is set.
+    available: signedIn && !!DELETE_USER_DATA_URL,
     step,
     usesPassword,
     password,

@@ -53,6 +53,11 @@ export const FEATURE_FLAGS = {
    */
   organizations:
     ALL_FEATURES_OPEN || process.env.EXPO_PUBLIC_ORGANIZATIONS === 'true',
+  /**
+   * Off until the Privacy Policy and Data Policy are published. On, Settings
+   * links each policy whose URL is set.
+   */
+  publishedPolicies: false,
 } as const
 
 export type FeatureFlag = keyof typeof FEATURE_FLAGS
@@ -159,6 +164,45 @@ export const DELETE_USER_DATA_URL: string | undefined =
   process.env.EXPO_PUBLIC_DELETE_USER_DATA_URL || undefined
 
 /**
+ * URL of the `exportUserData` callable Cloud Function. Unset hides Download
+ * My Data in Settings. Kept in env: it embeds the Firebase project id.
+ */
+export const EXPORT_USER_DATA_URL: string | undefined =
+  process.env.EXPO_PUBLIC_EXPORT_USER_DATA_URL || undefined
+
+/** Longest delay `setTimeout` keeps; a larger one fires at once. */
+const MAX_TIMER_MS = 2_147_483_647
+
+/** A whole number of milliseconds a timer can wait, or the fallback. */
+export const asTimeoutMs = (
+  value: string | undefined,
+  fallback: number,
+): number => {
+  const ms = Number(value)
+  return Number.isInteger(ms) && ms > 0 && ms <= MAX_TIMER_MS ? ms : fallback
+}
+
+/**
+ * Download My Data gives up after this, so a stalled request frees the
+ * button and can be tried again. Set EXPO_PUBLIC_EXPORT_USER_DATA_TIMEOUT_MS
+ * to change it. Unset or invalid means 60 s, the callable's own time limit.
+ * The app's clock starts before the server's, so the app gives up a moment
+ * first; a copy the server finishes anyway is linked to on the next tap.
+ */
+export const EXPORT_USER_DATA_TIMEOUT_MS: number = asTimeoutMs(
+  process.env.EXPO_PUBLIC_EXPORT_USER_DATA_TIMEOUT_MS,
+  60_000,
+)
+
+/** Published Privacy Policy page. Not written yet; see `publishedPolicies`. */
+export const PRIVACY_POLICY_URL: string | undefined =
+  process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || undefined
+
+/** Published Data Policy page. Not written yet; see `publishedPolicies`. */
+export const DATA_POLICY_URL: string | undefined =
+  process.env.EXPO_PUBLIC_DATA_POLICY_URL || undefined
+
+/**
  * URL of the `unlinkSignInProvider` callable Cloud Function (#400). Unset
  * hides "switch to email sign-in" in Settings. Kept in env: it embeds the
  * Firebase project id.
@@ -182,9 +226,9 @@ export const APP_STARTED_AT = Date.now()
 export const ENTRYPOINT_BUFFER_PERCENT = 0.2
 
 /**
- * OS font scale at and above which a ButtonRow stacks its buttons. 1.3 is
- * Android's "Large" step: from there, two pill labels in a 360dp-wide dialog
- * start to wrap.
+ * OS font scale at and above which a ButtonRow and the History cards stack
+ * (useStackForFontScale). 1.3 is Android's "Large" step: from there, two
+ * pill labels in a 360dp-wide dialog start to wrap.
  */
 export const BUTTON_ROW_STACK_FONT_SCALE = 1.3
 
@@ -201,6 +245,11 @@ export const COVERAGE_CENTER_FRACTION_DIGITS = 2
 export const ORGANIZATION_REFRESH_INTERVAL_MS = 30_000
 /** An organization request gives up after this, so a stalled call can be retried. */
 export const ORGANIZATION_REQUEST_TIMEOUT_MS = 15_000
+/**
+ * An email-list sync gives up after this. The syncs run one at a time, so
+ * one stalled call would otherwise hold every later choice behind it.
+ */
+export const EMAIL_SYNC_TIMEOUT_MS = 15_000
 /** A shared approximate area is a 0.01° grid cell; more places add nothing. */
 export const APPROXIMATE_AREA_FRACTION_DIGITS = 2
 /** Five places is about 1 m: the precision a phone fix actually has. */

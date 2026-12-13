@@ -12,6 +12,7 @@
 
 import type { EmailListProvider } from '../email/EmailListProvider'
 import { analyticsDistinctIds } from './analyticsDistinctId'
+import type { ExportLinkStore } from '../export/exportLinks'
 
 export interface AnalyticsEraser {
   /**
@@ -52,6 +53,8 @@ export interface ConsentRecordStore {
 
 export interface ErasurePorts {
   email: EmailListProvider
+  /** Stored Download My Data copies and their links (ADR-0011). */
+  exports: Pick<ExportLinkStore, 'deleteAll'>
   consents: ConsentRecordStore
   analytics: AnalyticsEraser
   submissions: SubmissionStore
@@ -76,6 +79,8 @@ export async function eraseAccount(
   const epoch = await ports.consents.analyticsEpoch(uid)
   await ports.analytics.erasePersons(analyticsDistinctIds(uid, epoch))
   await ports.submissions.deleteUserOrganizationPermissions(uid)
+  // A stored copy holds the account profile, so it goes whatever is chosen.
+  await ports.exports.deleteAll(uid)
   await ports.submissions.deleteUserSubmissionBackups(uid)
   if (deleteSightings) await ports.submissions.deleteUserSubmissions(uid)
   // Last before the Auth user: the records prove consent for every step above.

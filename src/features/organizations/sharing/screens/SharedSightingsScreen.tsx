@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useLocalSearchParams, Stack } from 'expo-router'
@@ -11,11 +11,6 @@ import { formatCopy, organizationCopy } from '@/src/shared/config/text'
 import { describeCat } from '@/src/features/draft-submission/lib/attributes'
 import { OrganizationLoading } from '@/src/features/organizations/components/OrganizationLoading'
 import { OrganizationQueryStatus } from '@/src/features/organizations/components/OrganizationQueryStatus'
-import {
-  organizationRequest,
-  organizationErrorMessage,
-  isRequestCancelled,
-} from '@/src/features/organizations/lib/api'
 import { styles } from '@/src/features/organizations/components/styles'
 import { styles as layout } from '@/src/features/organizations/membership/components/styles'
 import { styles as sharing } from '@/src/features/organizations/sharing/components/styles'
@@ -27,6 +22,7 @@ import {
   catCountLabel,
   sightingLocationLabel,
 } from '@/src/features/organizations/sharing/lib/sightings'
+import { useSharedPhoto } from '@/src/features/organizations/sharing/hooks/useSharedPhoto'
 import { SharedSightingsMap } from '@/src/features/organizations/sharing/components/SharedSightingsMap'
 import { PinInteractions } from '@/src/features/organizations/interactions/components/PinInteractions'
 
@@ -46,32 +42,13 @@ function SharedPhoto({
   index: number
   onSettled: () => void
 }) {
-  const [image, setImage] = useState('')
-  const [error, setError] = useState('')
-  const [attempt, retry] = useState(0)
-  useEffect(() => {
-    let active = true
-    const controller = new AbortController()
-    void organizationRequest<{ image: string }>(
-      { action: 'sharedPhoto', organizationId, id: sighting.id, index },
-      uid,
-      { signal: controller.signal },
-    )
-      .then((result) => {
-        if (active) setImage(result.image)
-      })
-      .catch((error) => {
-        if (active && !isRequestCancelled(error))
-          setError(organizationErrorMessage(error))
-      })
-      .finally(() => {
-        if (active) onSettled()
-      })
-    return () => {
-      active = false
-      controller.abort()
-    }
-  }, [uid, organizationId, sighting.id, index, attempt, onSettled])
+  const { image, error, retry } = useSharedPhoto({
+    uid,
+    organizationId,
+    sightingId: sighting.id,
+    index,
+    onSettled,
+  })
   return image ? (
     <Image
       source={{ uri: image }}
@@ -86,14 +63,7 @@ function SharedPhoto({
       <Text accessibilityRole="alert" style={styles.hint}>
         {error}
       </Text>
-      <TextButton
-        onPress={() => {
-          setError('')
-          retry((value) => value + 1)
-        }}
-      >
-        {copy.retryPhoto}
-      </TextButton>
+      <TextButton onPress={retry}>{copy.retryPhoto}</TextButton>
     </View>
   ) : (
     <OrganizationLoading label={copy.loadingPhoto} />

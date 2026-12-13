@@ -8,10 +8,12 @@ import { styles } from './TextField.styles'
 interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   /** A visible label above the field. Without one, pass accessibilityLabel. */
   label?: string
+  /** A validation message shown under the field; the edge turns danger. */
+  error?: string | null
 }
 
 /** The app's one text input. Appearance is fixed; behavior props pass through. */
-export function TextField({ label, ...inputProps }: TextFieldProps) {
+export function TextField({ label, error, ...inputProps }: TextFieldProps) {
   const [focused, setFocused] = useState(false)
   const { theme } = useUnistyles()
   const input = (
@@ -30,14 +32,23 @@ export function TextField({ label, ...inputProps }: TextFieldProps) {
         setFocused(false)
         inputProps.onBlur?.(event)
       }}
-      style={[styles.input, focused && styles.focused]}
+      style={[
+        styles.input,
+        focused && styles.focused,
+        error ? styles.invalid : null,
+      ]}
     />
   )
-  if (!label) return input
+  if (!label && !error) return input
   return (
     <View style={styles.group}>
-      <Text style={styles.label}>{label}</Text>
+      {label ? <Text style={styles.label}>{label}</Text> : null}
       {input}
+      {error ? (
+        <Text style={styles.error} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
     </View>
   )
 }

@@ -9,6 +9,14 @@
     "drawable": { "default": "tab_reports", "selected": "tab_reports_fill" },
     "sf": { "default": "list.clipboard", "selected": "list.clipboard.fill" }
   },
+  "organizations": {
+    "phosphor": "users-three",
+    "drawable": {
+      "default": "tab_organizations",
+      "selected": "tab_organizations_fill"
+    },
+    "sf": { "default": "person.3", "selected": "person.3.fill" }
+  },
   "settings": {
     "phosphor": "gear",
     "drawable": { "default": "tab_settings", "selected": "tab_settings_fill" },

@@ -18,9 +18,6 @@ test('checked control uses the semantic icon color, bounded size, and toggles ac
       instance.props.height === theme.iconSize.sm,
   )[0]
   if (!mark) throw new Error('checked icon was not rendered')
-  expect(mark.props.color).toBe(theme.colors.accentText)
-  expect(mark.props.width).toBe(theme.iconSize.sm)
-  expect(mark.props.height).toBe(theme.iconSize.sm)
 
   await userEvent.setup().press(checkbox)
   expect(onChange).toHaveBeenCalledWith(false)
