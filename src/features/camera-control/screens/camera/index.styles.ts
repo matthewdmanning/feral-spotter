@@ -96,7 +96,8 @@ export const styles = StyleSheet.create((theme, rt) => {
       gap: theme.spacing.xs,
       paddingHorizontal: theme.layout.gutter,
     },
-    // Padding is small so the five labels fit a 360dp phone at 1.0x text; the
+    // Padding is small to keep the row short. Five labels may still overflow a
+    // 360dp phone (unmeasured); the row then scrolls with edge cues. The
     // height stays the touch target.
     modeChip: {
       minWidth: theme.controlHeight.touchTarget,
