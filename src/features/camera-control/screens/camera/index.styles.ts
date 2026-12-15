@@ -87,6 +87,33 @@ export const styles = StyleSheet.create((theme, rt) => {
       ...cameraChip,
     },
 
+    // Same solid chip as the other camera controls, never glass (see above).
+    modeStrip: { marginBottom: theme.spacing.md },
+    modeStripContent: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: theme.spacing.sm,
+      paddingHorizontal: theme.layout.gutter,
+    },
+    modeChip: {
+      minWidth: theme.controlHeight.touchTarget,
+      minHeight: theme.controlHeight.touchTarget,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: theme.spacing.lg,
+      borderRadius: theme.radius.full,
+      ...cameraChip,
+    },
+    // Selection is a filled accent chip, so it reads without colour alone:
+    // the unselected chips are outlined surface.
+    modeChipSelected: {
+      backgroundColor: theme.colors.accent,
+      borderColor: theme.colors.accent,
+    },
+    modeChipText: { ...theme.textVariants.label, color: theme.colors.text },
+    modeChipTextSelected: { color: theme.colors.accentText },
+
     strip: {
       height: THUMB_SIZE + theme.spacing.lg,
       marginBottom: theme.spacing.xl,

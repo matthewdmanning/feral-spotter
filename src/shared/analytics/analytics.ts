@@ -31,6 +31,8 @@ export const EVENTS = {
   SIGHTING_HISTORY_VIEWED: 'sighting_history_viewed',
   CAMERA_OPENED: 'camera_opened',
   CAMERA_DEVICE_READY: 'camera_device_ready',
+  /** The user picked a mode on the camera's mode strip (tap or swipe). */
+  CAMERA_MODE_SELECTED: 'camera_mode_selected',
   CAMERA_NATIVE_DIAGNOSTIC: 'camera_native_diagnostic',
   CAMERA_CAPTURE_SEQUENCE_COMPLETED: 'camera_capture_sequence_completed',
   PHOTO_CAPTURED: 'photo_captured',

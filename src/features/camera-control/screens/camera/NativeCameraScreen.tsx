@@ -14,7 +14,11 @@ import {
   CameraThumbnailStrip,
   CameraTopBar,
 } from './CameraChrome'
+import { CameraModeStrip } from './CameraModeStrip'
 import { styles } from './index.styles'
+
+/** How far a one-finger drag must go, in dp, to count as a mode swipe. */
+const MODE_SWIPE_DISTANCE = 64
 
 export function NativeCameraScreen() {
   const [permission, requestPermission] = ImagePicker.useCameraPermissions()
@@ -34,6 +38,7 @@ export function NativeCameraScreen() {
     maxDetail,
     motionPriority,
     fieldCondition,
+    cameraModes,
     disableLowLightBoost,
     subjectMetering,
     pinchZoom,
@@ -62,14 +67,27 @@ export function NativeCameraScreen() {
     )
   }, [])
 
-  // Tap to focus. The native view's pinch-to-zoom handling must keep working,
-  // so the two gestures run simultaneously — the same arrangement
-  // LegacyCameraScreen uses for tap-to-capture alongside VisionCamera's own
-  // zoom gesture.
-  const focusTapGesture = useMemo(
+  const { step: stepMode } = cameraModes
+
+  // Tap to focus, swipe to change mode. The native view's pinch-to-zoom
+  // handling must keep working, so the gestures run simultaneously — the same
+  // arrangement LegacyCameraScreen uses for tap-to-capture alongside
+  // VisionCamera's own zoom gesture. The swipe takes one finger and a mostly
+  // horizontal drag, so a pinch (two fingers) never reaches it. Swiping left
+  // moves to the next mode, as on the Pixel camera.
+  const previewGesture = useMemo(
     () =>
       Gesture.Simultaneous(
         Gesture.Native(),
+        Gesture.Pan()
+          .runOnJS(true)
+          .maxPointers(1)
+          .activeOffsetX([-16, 16])
+          .failOffsetY([-16, 16])
+          .onEnd((event) => {
+            if (Math.abs(event.translationX) < MODE_SWIPE_DISTANCE) return
+            stepMode(event.translationX < 0 ? 1 : -1)
+          }),
         Gesture.Tap()
           .runOnJS(true)
           .onEnd((event) => {
@@ -81,7 +99,7 @@ export function NativeCameraScreen() {
             })
           }),
       ),
-    [focus, previewSize],
+    [focus, previewSize, stepMode],
   )
 
   // Null until the OS reports; asking before then would guess.
@@ -105,7 +123,7 @@ export function NativeCameraScreen() {
   return (
     <View style={styles.root} onLayout={handlePreviewLayout}>
       <Stack.Screen options={{ headerShown: false }} />
-      <GestureDetector gesture={focusTapGesture}>
+      <GestureDetector gesture={previewGesture}>
         <NativeIdentificationCameraView
           ref={cameraRef}
           style={styles.cameraFill}
@@ -120,6 +138,7 @@ export function NativeCameraScreen() {
           diagnostics={diagnostics}
           onCameraReady={handleCameraReady}
           onCameraDiagnostic={handleCameraDiagnostic}
+          onCameraFieldConditions={cameraModes.handleFieldConditions}
           onCameraError={(event) => {
             setIsCameraReady(false)
             reportError(
@@ -146,6 +165,13 @@ export function NativeCameraScreen() {
           renderItem={renderItem}
           keyExtractor={keyExtractor}
         />
+        {cameraModes.supported && (
+          <CameraModeStrip
+            modes={cameraModes.modes}
+            selected={cameraModes.selected}
+            onSelect={cameraModes.select}
+          />
+        )}
         <CameraShutterRow
           onFlip={flipCamera}
           onCapture={handleTakePhoto}

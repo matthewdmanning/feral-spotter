@@ -5,6 +5,8 @@
 
 import { asyncStorage } from '@/src/shared/lib/storage'
 import { CAPTURE_PRIORITY_SETTINGS } from '@/src/features/settings/config/capturePriority'
+import { CAMERA_FIELD_CONDITION } from '@/src/shared/config/constants'
+import type { NativeFieldCondition } from '@/modules/native-identification-camera/src/types'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
@@ -22,6 +24,12 @@ export interface AppSettings {
   camera_motion_priority: boolean
   camera_disable_low_light_boost: boolean
   camera_subject_metering: boolean
+  /**
+   * The camera mode strip's choice: a field condition, or null for Standard.
+   * Android only. The build variable is the first-run default; a stored choice,
+   * Standard included, wins over it.
+   */
+  camera_field_condition: NativeFieldCondition | null
 }
 
 interface SettingsState {
@@ -66,6 +74,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     process.env.EXPO_PUBLIC_CAMERA_SUBJECT_METERING,
     false,
   ),
+  camera_field_condition: CAMERA_FIELD_CONDITION,
 }
 
 /**
