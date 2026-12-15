@@ -176,6 +176,16 @@
         ]
       },
       {
+        "matcher": "^(Bash|mcp__.*merge_pull_request)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/scripts/merge-ci-guard.mjs\"",
+            "timeout": 60
+          }
+        ]
+      },
+      {
         "matcher": "mcp__firebase__firestore_.*",
         "hooks": [
           {
