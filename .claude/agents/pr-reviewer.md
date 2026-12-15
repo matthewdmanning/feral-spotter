@@ -1,7 +1,7 @@
 ---
 name: pr-reviewer
 description: Reviews one pull request diff against this project's docs and returns ranked findings. Use before merge, on a PR number or a branch. Reports only. Does not edit files, push, or comment on the PR.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, Bash, mcp__Context7__resolve-library-id, mcp__Context7__query-docs, mcp__claude_ai_Context7__resolve-library-id, mcp__claude_ai_Context7__query-docs, mcp__plugin_context7_context7__resolve-library-id, mcp__plugin_context7_context7__query-docs
 model: sonnet
 ---
 

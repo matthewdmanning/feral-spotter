@@ -12,7 +12,6 @@ import { fileURLToPath } from 'node:url'
 const require = createRequire(import.meta.url)
 const repoRoot = fileURLToPath(new URL('../', import.meta.url))
 const organizationsOnly = process.argv.includes('--organizations')
-const deviceSuite = process.argv.includes('--device')
 const startForApp = process.argv.includes('--app')
 const MIN_MAJOR = 21
 const JAVA_ROOTS = [
@@ -91,7 +90,7 @@ const localProxySupport = hasProxy
   : []
 
 // The Functions emulator loads functions/lib; only deploy runs the predeploy build.
-if (startForApp || deviceSuite) {
+if (startForApp) {
   const build = spawnSync('npm', ['--prefix', 'functions', 'run', 'build'], {
     stdio: 'inherit',
     cwd: repoRoot,
@@ -102,15 +101,7 @@ if (startForApp || deviceSuite) {
 
 const appEmulators = ['--only', 'auth,storage,functions,firestore']
 let firebaseArgs
-if (deviceSuite) {
-  firebaseArgs = [
-    'emulators:exec',
-    '--project',
-    env.DEVICE_TEST_PROJECT,
-    ...appEmulators,
-    'node scripts/run-device-tests.mjs --with-emulators',
-  ]
-} else if (startForApp) {
+if (startForApp) {
   // The app's own project (.firebaserc), so its tokens and uploads match.
   firebaseArgs = ['emulators:start', ...appEmulators]
 } else {
