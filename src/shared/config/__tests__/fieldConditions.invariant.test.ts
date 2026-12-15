@@ -17,11 +17,13 @@ const KOTLIN_SOURCE = join(
 describe('NATIVE_FIELD_CONDITIONS', () => {
   it('lists exactly the Kotlin FieldCondition telemetry names', () => {
     const source = readFileSync(KOTLIN_SOURCE, 'utf8')
+    // Only the enum entries: `NAME(` then `telemetryName = "..."` on the next
+    // line, so another use of the parameter name in the file cannot match.
     const kotlinNames = [
-      ...source.matchAll(/telemetryName = "([a-z_]+)"/g),
+      ...source.matchAll(/^ {2}[A-Z_]+\(\r?\n\s+telemetryName = "([a-z_]+)"/gm),
     ].map((match) => match[1])
 
-    expect(kotlinNames.length).toBeGreaterThan(0)
+    expect(kotlinNames).toHaveLength(NATIVE_FIELD_CONDITIONS.length)
     expect([...NATIVE_FIELD_CONDITIONS].sort()).toEqual([...kotlinNames].sort())
   })
 })

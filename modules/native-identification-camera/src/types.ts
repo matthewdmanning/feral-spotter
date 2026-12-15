@@ -70,11 +70,26 @@ export interface NativeCameraReadyEvent {
    * Android only: the field conditions this camera can run. Every condition is
    * listed except `night` when the device lacks the Night extension (it is
    * checked per lens facing). Sent with every ready event, so a mode selector
-   * can hide what is missing. Absent on iOS.
+   * can hide what is missing. Absent on iOS. Until it is known (no ready event
+   * yet), offer every condition; `night` falls back to `low_light` anyway.
+   * It can change after the ready event: the extension library may answer
+   * late, and a failed bind has no ready event. `onCameraFieldConditions`
+   * carries each update (`NativeCameraFieldConditionsEvent`).
    */
   availableFieldConditions?: NativeFieldCondition[]
   /** Android only: `jpeg` or `raw_jpeg`, after the device's format check. */
   outputFormat?: string
+}
+
+/**
+ * Android only: the field conditions the camera can run, re-sent when they
+ * change after a ready event (the extensions manager answered late, or a bind
+ * failed). Same meaning as `NativeCameraReadyEvent.availableFieldConditions`.
+ * A late answer rebinds the session only when `night` is the requested
+ * condition; otherwise this event is all the host hears.
+ */
+export interface NativeCameraFieldConditionsEvent {
+  availableFieldConditions?: NativeFieldCondition[]
 }
 
 /**
@@ -126,6 +141,9 @@ export interface NativeIdentificationCameraProps {
   onCameraReady?: (event: { nativeEvent?: NativeCameraReadyEvent }) => void
   onCameraDiagnostic?: (event: {
     nativeEvent?: NativeCameraDiagnosticEvent
+  }) => void
+  onCameraFieldConditions?: (event: {
+    nativeEvent?: NativeCameraFieldConditionsEvent
   }) => void
   onCameraError?: (event: { nativeEvent?: { message?: string } }) => void
   style?: StyleProp<ViewStyle>

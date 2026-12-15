@@ -24,13 +24,16 @@ object CaptureSettings {
     /** "lower-upper" FPS, or null when the session used CameraX's default. */
     frameRateRange: String?,
     zslDisabledByConfig: Boolean = false,
-    cameraId: String? = null
+    cameraId: String? = null,
+    /** The flash mode the capture ran with (BindPlan.flashModeName), after any Night override. */
+    flashMode: String? = null
   ): Map<String, String> = buildMap {
     put("capture_tuning", tuning.telemetryName)
     put("capture_mode", CaptureTuning.captureModeName(captureMode))
     put("jpeg_quality", jpegQuality.toString())
     put("zsl_disabled_by_config", zslDisabledByConfig.toString())
     cameraId?.let { put("camera_id", it) }
+    flashMode?.let { put("flash_mode", it) }
     frameRateRange?.let { put("frame_rate_range", it) }
     if (fieldConfig == null) {
       put("output_format", FieldCaptureConfig.outputFormatName(ImageCapture.OUTPUT_FORMAT_JPEG))
@@ -39,9 +42,7 @@ object CaptureSettings {
     }
     put("field_condition", fieldConfig.condition.telemetryName)
     // Only when Night was asked for and LOW_LIGHT ran in its place.
-    if (fieldConfig.fellBackFromNight) {
-      put("field_requested_condition", fieldConfig.requestedCondition.telemetryName)
-    }
+    fieldConfig.requestedConditionAfterFallback?.let { put("field_requested_condition", it) }
     put("output_format", FieldCaptureConfig.outputFormatName(fieldConfig.outputFormat))
     put("high_resolution_pool", fieldConfig.highResolutionPool.toString())
     fieldConfig.noiseReductionMode?.let { put("noise_reduction_mode", noiseReductionName(it)) }

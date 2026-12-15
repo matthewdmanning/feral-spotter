@@ -41,6 +41,9 @@ class NativeIdentificationCameraView(
    */
   val onCameraDiagnostic by EventDispatcher()
 
+  /** The conditions the camera can run changed after the last ready event. */
+  val onCameraFieldConditions by EventDispatcher()
+
   private val controller = CameraSessionController(
     context = context,
     listener = object : CameraSessionListener {
@@ -49,6 +52,9 @@ class NativeIdentificationCameraView(
       override fun onError(message: String) = onCameraError(mapOf("message" to message))
 
       override fun onDiagnostic(fields: Map<String, Any>) = onCameraDiagnostic(fields)
+
+      override fun onAvailableFieldConditions(names: List<String>) =
+        onCameraFieldConditions(mapOf("availableFieldConditions" to names))
     },
     lifecycleOwner = { appContext.currentActivity as? LifecycleOwner }
   )

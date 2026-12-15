@@ -68,6 +68,7 @@ fun CameraScreen(
   if (state.settingsOpen) {
     SettingsDialog(
       settings = state.settings,
+      availableFieldConditions = state.availableFieldConditions,
       onChange = { change -> viewModel.updateSettings(change) },
       onDismiss = { viewModel.setSettingsOpen(false) }
     )
@@ -178,6 +179,8 @@ private fun ErrorBanner(error: UserError) {
 @Composable
 private fun SettingsDialog(
   settings: CameraSettings,
+  /** Null until the core reports it: every condition is then listed. */
+  availableFieldConditions: List<String>?,
   onChange: ((CameraSettings) -> CameraSettings) -> Unit,
   onDismiss: () -> Unit
 ) {
@@ -188,7 +191,9 @@ private fun SettingsDialog(
     text = {
       Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         Text(stringResource(R.string.field_condition), style = MaterialTheme.typography.titleSmall)
-        val options = listOf<FieldCondition?>(null) + FieldCondition.entries
+        val options = listOf<FieldCondition?>(null) + FieldCondition.entries.filter {
+          availableFieldConditions == null || it.telemetryName in availableFieldConditions
+        }
         options.forEach { option ->
           Row(
             modifier = Modifier
