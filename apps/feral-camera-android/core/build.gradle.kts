@@ -36,6 +36,7 @@ dependencies {
   api(libs.camera.camera2)
   api(libs.camera.lifecycle)
   api(libs.camera.view)
+  api(libs.camera.extensions)
   implementation(libs.androidx.tracing)
 
   testImplementation(libs.junit)

@@ -68,6 +68,18 @@ class FieldCaptureConfigTest {
                 yield(FieldCaptureDevice(zsl, formats, noise, edge, hotPixel, stabilization))
   }
 
+  // The Night extension is a flag on a device, not another dimension of the
+  // matrix above: only the Night condition reads it, so only it is run both ways.
+  private fun FieldCondition.devicesToTry(): Sequence<FieldCaptureDevice> =
+    if (this == FieldCondition.NIGHT) {
+      devices().flatMap { sequenceOf(it, it.copy(nightExtensionAvailable = true)) }
+    } else {
+      devices()
+    }
+
+  private val withoutNight = devices().first { ImageCapture.OUTPUT_FORMAT_RAW_JPEG in it.outputFormats }
+  private val withNight = withoutNight.copy(nightExtensionAvailable = true)
+
   private fun assertAdvertisedOrUnset(value: Int?, advertised: Set<Int>, what: String) {
     if (value != null) assertTrue("$what $value not in $advertised", value in advertised)
   }
@@ -75,7 +87,7 @@ class FieldCaptureConfigTest {
   @Test
   fun everyResolvedValueIsOneTheDeviceAdvertises() {
     for (condition in FieldCondition.entries) {
-      for (device in devices()) {
+      for (device in condition.devicesToTry()) {
         val config = condition.resolve(device)
         val context = "${condition.telemetryName} on $device"
 
@@ -118,7 +130,8 @@ class FieldCaptureConfigTest {
     config: FieldCaptureConfig,
     context: String
   ) {
-    val spec = condition.spec
+    // A fallback resolves as the condition that ran, not the one asked for.
+    val spec = config.condition.spec
     val expectedMode = spec.captureModes.firstOrNull {
       it != ImageCapture.CAPTURE_MODE_ZERO_SHUTTER_LAG || device.zslSupported
     } ?: ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY
@@ -173,6 +186,95 @@ class FieldCaptureConfigTest {
     }
     assertEquals(context, config.condition.telemetryName, settings["field_condition"])
     assertEquals(context, FieldCaptureConfig.outputFormatName(config.outputFormat), settings["output_format"])
+  }
+
+  /**
+   * The failure this guards: Night resolves to the Night config on a device
+   * without the extension, so the session binds an extension selector the
+   * device cannot serve. It must run low_light and still say Night was asked.
+   * The device lists RAW+JPEG, so a Night config that kept RAW would show.
+   */
+  @Test
+  fun nightFallsBackToLowLightWhereExtensionIsMissing() {
+    val config = FieldCondition.NIGHT.resolve(withoutNight)
+
+    assertEquals(FieldCondition.LOW_LIGHT, config.condition)
+    assertEquals(FieldCondition.NIGHT, config.requestedCondition)
+    assertTrue(config.fellBackFromNight)
+    assertTrue(!config.usesNightExtension)
+    assertEquals(FieldCondition.LOW_LIGHT.resolve(withoutNight).outputFormat, config.outputFormat)
+    assertEquals("night", config.diagnosticFields()["field_requested_condition"])
+    assertEquals("low_light", config.diagnosticFields()["field_condition"])
+  }
+
+  /**
+   * The failure this guards: Night requests RAW+JPEG on a device that lists
+   * it. Extensions refuse RAW, so the bind would fail. The device here
+   * advertises RAW+JPEG and Night must still resolve to JPEG.
+   */
+  @Test
+  fun nightRunsAsNightAndNeverRequestsRaw() {
+    val config = FieldCondition.NIGHT.resolve(withNight)
+
+    assertEquals(FieldCondition.NIGHT, config.condition)
+    assertTrue(config.usesNightExtension)
+    assertTrue(!config.fellBackFromNight)
+    assertEquals(ImageCapture.OUTPUT_FORMAT_JPEG, config.outputFormat)
+    assertTrue(!config.writesRaw)
+    assertEquals("night", config.diagnosticFields()["field_condition"])
+    assertNull(config.diagnosticFields()["field_requested_condition"])
+  }
+
+  @Test
+  fun otherConditionsIgnoreNightAvailability() {
+    for (condition in FieldCondition.entries - FieldCondition.NIGHT) {
+      for (device in listOf(withoutNight, withNight)) {
+        val config = condition.resolve(device)
+        assertEquals(condition, config.condition)
+        assertEquals(condition, config.requestedCondition)
+        assertTrue(!config.usesNightExtension)
+        assertNull(config.requestedConditionAfterFallback)
+      }
+    }
+  }
+
+  /** One key spelling and one rule (only after a fallback) in every report. */
+  @Test
+  fun everyReportNamesTheRequestedConditionOnlyAfterAFallback() {
+    fun settings(config: FieldCaptureConfig) = CaptureSettings.of(
+      tuning = CaptureTuning.NEITHER,
+      fieldConfig = config,
+      captureMode = config.captureMode,
+      jpegQuality = config.jpegQuality,
+      frameRateRange = null
+    )
+    val ran = FieldCondition.NIGHT.resolve(withNight)
+    val fellBack = FieldCondition.NIGHT.resolve(withoutNight)
+
+    assertEquals("night", settings(ran)["field_condition"])
+    assertNull(settings(ran)["field_requested_condition"])
+    assertNull(ran.requestedConditionAfterFallback)
+    assertEquals("low_light", settings(fellBack)["field_condition"])
+    assertEquals("night", settings(fellBack)["field_requested_condition"])
+    assertEquals("night", fellBack.requestedConditionAfterFallback)
+  }
+
+  @Test
+  fun availabilityRuleIsOneFunction() {
+    assertTrue(!FieldCondition.NIGHT.isAvailable(nightExtensionAvailable = false))
+    assertTrue(FieldCondition.NIGHT.isAvailable(nightExtensionAvailable = true))
+    for (condition in FieldCondition.entries - FieldCondition.NIGHT) {
+      assertTrue(condition.isAvailable(nightExtensionAvailable = false))
+    }
+    assertEquals(
+      listOf("low_light", "distant_motion", "fine_detail"),
+      FieldCondition.availableTelemetryNames(nightExtensionAvailable = false)
+    )
+    assertEquals(
+      listOf("low_light", "distant_motion", "fine_detail", "night"),
+      FieldCondition.availableTelemetryNames(nightExtensionAvailable = true)
+    )
+    assertEquals(FieldCondition.NIGHT, FieldCondition.fromProp("night"))
   }
 
   private fun firstIn(preferred: List<Int>, advertised: Set<Int>): Int? =

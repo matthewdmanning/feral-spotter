@@ -35,7 +35,9 @@ data class CameraUiState(
   val error: UserError? = null,
   /** The most recent diagnostic events, newest last. */
   val diagnostics: List<String> = emptyList(),
-  val settingsOpen: Boolean = false
+  val settingsOpen: Boolean = false,
+  /** FieldCondition telemetry names this camera can run; null until the core reports them. */
+  val availableFieldConditions: List<String>? = null
 )
 
 /**
@@ -64,7 +66,16 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
 
   fun setSettingsOpen(open: Boolean) = _state.update { it.copy(settingsOpen = open) }
 
-  fun onCameraReady() = _state.update { it.copy(cameraReady = true, error = null) }
+  fun onCameraReady(availableFieldConditions: List<String>? = null) = _state.update {
+    it.copy(
+      cameraReady = true,
+      error = null,
+      availableFieldConditions = availableFieldConditions ?: it.availableFieldConditions
+    )
+  }
+
+  fun onAvailableFieldConditions(names: List<String>) =
+    _state.update { it.copy(availableFieldConditions = names) }
 
   /** [message] is the core's raw text: it goes to logcat, and the user sees a plain message. */
   fun onCameraError(message: String) {

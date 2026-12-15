@@ -3,6 +3,7 @@ import { requireOptionalNativeModule } from 'expo'
 export { NativeIdentificationCameraView } from './src/NativeIdentificationCameraView'
 export type {
   NativeCameraDiagnosticEvent,
+  NativeCameraFieldConditionsEvent,
   NativeCameraReadyEvent,
   NativeCapturedPhoto,
   NativeCameraPosition,

@@ -8,11 +8,19 @@ export type NativeFlashMode = 'off' | 'on' | 'auto'
  * (`FieldCaptureConfig.kt`) in place of the capture tuning. The preview is the
  * same whichever is set. The names must match `FieldCondition.telemetryName`
  * in Kotlin; this list is the only JS copy.
+ *
+ * `night` is the device's own Night shot (CameraX Extensions `NIGHT`). It is
+ * JPEG only and runs only where the camera reports it; elsewhere the view runs
+ * `low_light` and says so (`NativeCameraReadyEvent.fieldCondition` is what
+ * ran, `requestedFieldCondition` what was asked). Use
+ * `NativeCameraReadyEvent.availableFieldConditions` to offer only the modes
+ * the camera can run.
  */
 export const NATIVE_FIELD_CONDITIONS = [
   'low_light',
   'distant_motion',
   'fine_detail',
+  'night',
 ] as const
 
 export type NativeFieldCondition = (typeof NATIVE_FIELD_CONDITIONS)[number]
@@ -56,8 +64,32 @@ export interface NativeCameraReadyEvent {
   zslDisabledByConfig?: boolean
   /** Android only, present when a field condition built the capture use case. */
   fieldCondition?: NativeFieldCondition
+  /** Android only: set when `night` was requested but `low_light` ran instead. */
+  requestedFieldCondition?: NativeFieldCondition
+  /**
+   * Android only: the field conditions this camera can run. Every condition is
+   * listed except `night` when the device lacks the Night extension (it is
+   * checked per lens facing). Sent with every ready event, so a mode selector
+   * can hide what is missing. Absent on iOS. Until it is known (no ready event
+   * yet), offer every condition; `night` falls back to `low_light` anyway.
+   * It can change after the ready event: the extension library may answer
+   * late, and a failed bind has no ready event. `onCameraFieldConditions`
+   * carries each update (`NativeCameraFieldConditionsEvent`).
+   */
+  availableFieldConditions?: NativeFieldCondition[]
   /** Android only: `jpeg` or `raw_jpeg`, after the device's format check. */
   outputFormat?: string
+}
+
+/**
+ * Android only: the field conditions the camera can run, re-sent when they
+ * change after a ready event (the extensions manager answered late, or a bind
+ * failed). Same meaning as `NativeCameraReadyEvent.availableFieldConditions`.
+ * A late answer rebinds the session only when `night` is the requested
+ * condition; otherwise this event is all the host hears.
+ */
+export interface NativeCameraFieldConditionsEvent {
+  availableFieldConditions?: NativeFieldCondition[]
 }
 
 /**
@@ -109,6 +141,9 @@ export interface NativeIdentificationCameraProps {
   onCameraReady?: (event: { nativeEvent?: NativeCameraReadyEvent }) => void
   onCameraDiagnostic?: (event: {
     nativeEvent?: NativeCameraDiagnosticEvent
+  }) => void
+  onCameraFieldConditions?: (event: {
+    nativeEvent?: NativeCameraFieldConditionsEvent
   }) => void
   onCameraError?: (event: { nativeEvent?: { message?: string } }) => void
   style?: StyleProp<ViewStyle>

@@ -39,7 +39,7 @@ class NativeIdentificationCameraModule : Module() {
     Name("NativeIdentificationCamera")
 
     View(NativeIdentificationCameraView::class) {
-      Events("onCameraReady", "onCameraError", "onCameraDiagnostic")
+      Events("onCameraReady", "onCameraError", "onCameraDiagnostic", "onCameraFieldConditions")
 
       // Expo calls this once after a whole prop batch. The prop setters only
       // record that a rebind is needed, so two settings changed together cost

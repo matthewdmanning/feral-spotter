@@ -67,7 +67,7 @@ const asFieldCondition = (
 
 /**
  * Android test-drive selector for a candidate field capture config
- * (`low_light`, `distant_motion`, `fine_detail`). Set
+ * (`low_light`, `distant_motion`, `fine_detail`, `night`). Set
  * EXPO_PUBLIC_CAMERA_FIELD_CONDITION as described in docs/agents/builds.md.
  * Unset or unknown means the regular capture tuning is used. No settings UI
  * yet: the configs are candidates awaiting a field comparison.
