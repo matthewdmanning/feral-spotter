@@ -35,6 +35,8 @@ import androidx.camera.core.Preview
 import androidx.camera.core.SessionConfig
 import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.core.resolutionselector.ResolutionStrategy
+import androidx.camera.extensions.ExtensionMode
+import androidx.camera.extensions.ExtensionsManager
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
@@ -190,6 +192,12 @@ class CameraSessionController(
   private fun resetViewZoom() = applyViewZoom(viewZoom.reset())
 
   private var cameraProvider: ProcessCameraProvider? = null
+
+  // CameraX Extensions manager; null until it loads, and after a failed load.
+  // The first bind waits for [extensionsSettled] so the ready event can name
+  // which field conditions this device offers.
+  private var extensionsManager: ExtensionsManager? = null
+  private var extensionsSettled = false
 
   // BoundSession keeps all values from one successful bind together.
   private var boundSession: BoundSession? = null
@@ -369,7 +377,9 @@ class CameraSessionController(
     future.addListener({
       endSection(SECTION_PROVIDER, traceCookie)
       try {
-        cameraProvider = future.get()
+        val provider = future.get()
+        cameraProvider = provider
+        loadExtensions(provider)
         // The provider arrives on its own schedule, so it may land before or
         // after the host's first configuration batch. Raise the pending rebind
         // and go through applyPendingConfiguration rather than binding here:
@@ -385,6 +395,25 @@ class CameraSessionController(
   }
 
   /**
+   * Loads the CameraX Extensions manager. A failed load leaves Night
+   * unavailable (the NIGHT condition then falls back to LOW_LIGHT) and must
+   * not stop the camera binding.
+   */
+  private fun loadExtensions(provider: ProcessCameraProvider) {
+    val future = ExtensionsManager.getInstanceAsync(context, provider)
+    future.addListener({
+      try {
+        extensionsManager = future.get()
+      } catch (error: Throwable) {
+        Log.w(PERF_TAG, "CameraX extensions unavailable: ${error.message}")
+      }
+      extensionsSettled = true
+      needsRebind = true
+      applyPendingConfiguration()
+    }, ContextCompat.getMainExecutor(context))
+  }
+
+  /**
    * Applies whatever the last batch of setters changed, as one session
    * operation. Called by the host after a batch and by the camera-provider
    * listener, which is why the rebind is scheduled at most once: both callers
@@ -392,6 +421,8 @@ class CameraSessionController(
    */
   fun applyPendingConfiguration() {
     if (!needsRebind) return
+    // Stays pending: loadExtensions raises it again once the manager settles.
+    if (cameraProvider != null && !extensionsSettled) return
     needsRebind = false
     if (!isActive) {
       unbindCamera()
@@ -436,7 +467,10 @@ class CameraSessionController(
    * before binding so the use case is built with values the device accepts.
    */
   @OptIn(ExperimentalZeroShutterLag::class)
-  private fun readFieldCaptureDevice(cameraInfo: CameraInfo): FieldCaptureDevice {
+  private fun readFieldCaptureDevice(
+    cameraInfo: CameraInfo,
+    nightExtensionAvailable: Boolean
+  ): FieldCaptureDevice {
     val characteristics = cameraInfo.cameraCharacteristics
     fun modes(key: CameraCharacteristics.Key<IntArray>): Set<Int> =
       characteristics.get(key)?.toSet().orEmpty()
@@ -450,7 +484,8 @@ class CameraSessionController(
       hotPixelModes = modes(CameraCharacteristics.HOT_PIXEL_AVAILABLE_HOT_PIXEL_MODES),
       opticalStabilizationModes = modes(
         CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION
-      )
+      ),
+      nightExtensionAvailable = nightExtensionAvailable
     )
   }
 
@@ -504,12 +539,15 @@ class CameraSessionController(
     cameraInfo: CameraInfo,
     preview: Preview,
     imageCapture: ImageCapture,
-    tuning: CaptureTuning
+    tuning: CaptureTuning,
+    /** False under an extension: its pipeline owns the frame rate. */
+    allowFrameRateRange: Boolean
   ): Pair<SessionConfig, Range<Int>?> {
     val builder = SessionConfig.Builder(preview, imageCapture)
     // Profiling only: the repeating (preview) request's callback closes the
     // first-frame section and feeds the frame-interval counter.
     if (profiling) builder.camera2Interop { repeatingCaptureCallback = frameCallback }
+    if (!allowFrameRateRange) return builder.build() to null
     if (!tuning.prefersFrameRateRange() && !cameraInfo.isLowLightBoostSupported) {
       return builder.build() to null
     }
@@ -551,7 +589,22 @@ class CameraSessionController(
         .build()
         .also { it.surfaceProvider = previewView.surfaceProvider }
       val cameraInfo = provider.getCameraInfo(selector)
-      val fieldConfig = fieldCondition?.resolve(readFieldCaptureDevice(cameraInfo))
+      // Asked of the plain selector: availability is per lens facing.
+      val nightAvailable = extensionsManager?.isExtensionAvailable(
+        selector,
+        ExtensionMode.NIGHT
+      ) == true
+      val fieldConfig = fieldCondition?.resolve(
+        readFieldCaptureDevice(cameraInfo, nightAvailable)
+      )
+      val nightRuns = fieldConfig?.usesNightExtension == true
+      // The extension-enabled selector is what makes the session run Night.
+      val bindSelector = if (nightRuns) {
+        extensionsManager?.getExtensionEnabledCameraSelector(selector, ExtensionMode.NIGHT)
+          ?: selector
+      } else {
+        selector
+      }
       val imageCapture = if (fieldConfig != null) {
         buildFieldImageCapture(fieldConfig)
       } else {
@@ -561,7 +614,8 @@ class CameraSessionController(
         cameraInfo,
         preview,
         imageCapture,
-        activeTuning
+        activeTuning,
+        allowFrameRateRange = !nightRuns
       )
 
       // Raised before the bind, so a frame that lands as soon as the session
@@ -570,7 +624,7 @@ class CameraSessionController(
       beginSection(SECTION_FIRST_FRAME, traceCookie)
       val boundCamera = provider.bindToLifecycle(
         owner,
-        selector,
+        bindSelector,
         sessionConfig
       )
 
@@ -589,7 +643,9 @@ class CameraSessionController(
             (fieldConfig?.highResolutionPool ?: activeTuning.prefersHighestResolution())
       )
       boundSession = session
-      enableLowLightBoostIfSupported(boundCamera, frameRateRange)
+      // Low-light boost is a preview feature the extension pipeline does not
+      // combine with, so Night leaves it alone.
+      if (!nightRuns) enableLowLightBoostIfSupported(boundCamera, frameRateRange)
       // requestedCaptureTuning names the settings that asked; captureMode names the mode
       // CameraX runs. Flash is set per capture, so this assumes flash off and
       // each capture reports its own mode.
@@ -601,8 +657,14 @@ class CameraSessionController(
         "captureMode" to readyCaptureMode,
         "zslDisabledByConfig" to session.zslDisabledByConfig
       )
+      // Always sent, so a mode selector can hide what this camera cannot run.
+      readyFields["availableFieldConditions"] =
+        FieldCondition.availableTelemetryNames(nightAvailable)
       if (fieldConfig != null) {
         readyFields["fieldCondition"] = fieldConfig.condition.telemetryName
+        if (fieldConfig.fellBackFromNight) {
+          readyFields["requestedFieldCondition"] = fieldConfig.requestedCondition.telemetryName
+        }
         readyFields["outputFormat"] = FieldCaptureConfig.outputFormatName(fieldConfig.outputFormat)
       }
       listener.onReady(readyFields)
@@ -620,6 +682,7 @@ class CameraSessionController(
           "camera_position" to position,
           "max_detail" to maxDetail,
           "motion_priority" to motionPriority,
+          "night_extension_available" to nightAvailable,
           "low_light_boost_disabled" to false,
           "low_light_boost_supported" to boundCamera.cameraInfo.isLowLightBoostSupported,
           "bind_duration_ms" to (System.currentTimeMillis() - startedAt)

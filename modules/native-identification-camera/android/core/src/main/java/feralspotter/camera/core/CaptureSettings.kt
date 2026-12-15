@@ -38,6 +38,10 @@ object CaptureSettings {
       return@buildMap
     }
     put("field_condition", fieldConfig.condition.telemetryName)
+    // Only when Night was asked for and LOW_LIGHT ran in its place.
+    if (fieldConfig.fellBackFromNight) {
+      put("field_requested_condition", fieldConfig.requestedCondition.telemetryName)
+    }
     put("output_format", FieldCaptureConfig.outputFormatName(fieldConfig.outputFormat))
     put("high_resolution_pool", fieldConfig.highResolutionPool.toString())
     fieldConfig.noiseReductionMode?.let { put("noise_reduction_mode", noiseReductionName(it)) }

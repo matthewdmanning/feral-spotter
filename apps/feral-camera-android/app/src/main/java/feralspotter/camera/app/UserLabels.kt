@@ -30,6 +30,7 @@ object UserLabels {
     FieldCondition.LOW_LIGHT -> R.string.field_condition_low_light
     FieldCondition.DISTANT_MOTION -> R.string.field_condition_distant_motion
     FieldCondition.FINE_DETAIL -> R.string.field_condition_fine_detail
+    FieldCondition.NIGHT -> R.string.field_condition_night
   }
 
   /** [captureModeName] is CaptureTuning.captureModeName's output. */

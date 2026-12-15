@@ -134,6 +134,10 @@ export function useNativeCameraCapture(
         }),
         // Tells field-config sessions apart from tuning sessions.
         field_condition: event?.nativeEvent?.fieldCondition ?? 'none',
+        // Set only when night was asked for and low_light ran instead.
+        ...(event?.nativeEvent?.requestedFieldCondition != null && {
+          requested_field_condition: event.nativeEvent.requestedFieldCondition,
+        }),
         output_format: event?.nativeEvent?.outputFormat ?? 'jpeg',
         ready_duration_ms: Date.now() - openedAt,
       })

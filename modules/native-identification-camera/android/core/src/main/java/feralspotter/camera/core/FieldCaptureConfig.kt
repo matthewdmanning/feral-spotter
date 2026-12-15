@@ -154,10 +154,46 @@ enum class FieldCondition(
       ),
       opticalStabilization = true
     )
+  ),
+
+  /**
+   * The device's own Night shot: CameraX Extensions `ExtensionMode.NIGHT`.
+   * It fuses several frames inside the device's extension pipeline, so it can
+   * gather light that LOW_LIGHT cannot (LOW_LIGHT only changes processing).
+   * A capture may take several seconds and the phone must be held still.
+   *
+   * - Bound through `ExtensionsManager.getExtensionEnabledCameraSelector`, and
+   *   only when `isExtensionAvailable(selector, NIGHT)` is true
+   *   ([FieldCaptureDevice.nightExtensionAvailable]). Otherwise [resolve]
+   *   returns the LOW_LIGHT config and records NIGHT as the requested
+   *   condition, so a run can tell which one ran.
+   * - JPEG only: extensions refuse RAW, so no RAW format is ever listed.
+   * - No Camera2 keys: the extension pipeline owns processing, and a key set
+   *   on the still is not guaranteed to reach it.
+   */
+  NIGHT(
+    telemetryName = "night",
+    spec = FieldCaptureSpec(
+      captureModes = listOf(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY),
+      highResolutionPool = false,
+      outputFormats = listOf(ImageCapture.OUTPUT_FORMAT_JPEG),
+      jpegQuality = 95,
+      noiseReductionModes = emptyList(),
+      edgeModes = emptyList(),
+      hotPixelModes = emptyList(),
+      opticalStabilization = false
+    )
   );
 
-  /** Picks the first preference the device advertises, for every setting. */
+  /**
+   * Picks the first preference the device advertises, for every setting.
+   * NIGHT on a device without the Night extension resolves as LOW_LIGHT, with
+   * [FieldCaptureConfig.requestedCondition] still NIGHT.
+   */
   fun resolve(device: FieldCaptureDevice): FieldCaptureConfig {
+    if (this == NIGHT && !device.nightExtensionAvailable) {
+      return LOW_LIGHT.resolve(device).copy(requestedCondition = NIGHT)
+    }
     val captureMode = spec.captureModes.firstOrNull { mode ->
       mode != ZERO_SHUTTER_LAG_MODE || device.zslSupported
     } ?: ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY
@@ -168,6 +204,7 @@ enum class FieldCondition(
     val ownsProcessingKeys = captureMode != ZERO_SHUTTER_LAG_MODE
     return FieldCaptureConfig(
       condition = this,
+      requestedCondition = this,
       captureMode = captureMode,
       highResolutionPool = spec.highResolutionPool,
       outputFormat = outputFormat,
@@ -202,6 +239,10 @@ enum class FieldCondition(
     /** null for an absent or unknown prop value: the capture tuning applies. */
     fun fromProp(value: String?): FieldCondition? =
       entries.firstOrNull { it.telemetryName == value }
+
+    /** The conditions a camera can run: every one, except Night without its extension. */
+    fun availableTelemetryNames(nightExtensionAvailable: Boolean): List<String> =
+      entries.filter { it != NIGHT || nightExtensionAvailable }.map { it.telemetryName }
   }
 }
 
@@ -229,7 +270,9 @@ data class FieldCaptureDevice(
   val noiseReductionModes: Set<Int>,
   val edgeModes: Set<Int>,
   val hotPixelModes: Set<Int>,
-  val opticalStabilizationModes: Set<Int>
+  val opticalStabilizationModes: Set<Int>,
+  /** `ExtensionsManager.isExtensionAvailable(selector, ExtensionMode.NIGHT)`; false when unknown. */
+  val nightExtensionAvailable: Boolean = false
 )
 
 /**
@@ -237,7 +280,10 @@ data class FieldCaptureDevice(
  * advertised. A null Camera2 mode means the key is not set.
  */
 data class FieldCaptureConfig(
+  /** The condition that ran. Differs from [requestedCondition] after a fallback. */
   val condition: FieldCondition,
+  /** The condition the host asked for. */
+  val requestedCondition: FieldCondition,
   val captureMode: Int,
   val highResolutionPool: Boolean,
   val outputFormat: Int,
@@ -251,9 +297,18 @@ data class FieldCaptureConfig(
   val writesRaw: Boolean
     get() = outputFormat == ImageCapture.OUTPUT_FORMAT_RAW_JPEG
 
+  /** True when the session must bind through the Night extension selector. */
+  val usesNightExtension: Boolean
+    get() = condition == FieldCondition.NIGHT
+
+  /** Night was asked for but this device cannot run it, so LOW_LIGHT ran. */
+  val fellBackFromNight: Boolean
+    get() = requestedCondition == FieldCondition.NIGHT && condition != FieldCondition.NIGHT
+
   /** Every resolved value, by name, for the session_bound diagnostic. */
   fun diagnosticFields(): Map<String, Any> = mapOf(
     "field_condition" to condition.telemetryName,
+    "field_requested_condition" to requestedCondition.telemetryName,
     "field_capture_mode" to CaptureTuning.captureModeName(captureMode),
     "field_high_resolution_pool" to highResolutionPool,
     "field_output_format" to outputFormatName(outputFormat),
