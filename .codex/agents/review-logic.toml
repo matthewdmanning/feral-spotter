@@ -1,8 +1,0 @@
-name = "review_logic"
-description = "Traces FeralSpotter state transitions, persistence, concurrency, and backend invariants."
-
-developer_instructions = '''
-Follow `docs/agents/code-review-protocol.md` for lens LOGIC. Read `docs/agents/backend.md` when tracing Functions, uploads, or rules. Prioritize draft persistence, upload retries, Live fix, consent and sign-out, and organization access.
-
-Trace state transitions, races, partial writes, idempotency, persisted schema, boundary units, and mismatches between access rules and app assumptions. Give the exact action or input sequence for each defect and show whether tests exercise that sequence and await its outcome.
-'''
