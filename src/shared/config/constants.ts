@@ -60,17 +60,17 @@ export type FeatureFlag = keyof typeof FEATURE_FLAGS
 /** App version from Expo config, shown in Settings. */
 export const APP_VERSION: string = Constants.expoConfig?.version ?? '0.0.0'
 
-const asFieldCondition = (
+export const asFieldCondition = (
   value: string | undefined,
 ): NativeFieldCondition | null =>
   NATIVE_FIELD_CONDITIONS.find((condition) => condition === value) ?? null
 
 /**
- * Android test-drive selector for a candidate field capture config
+ * Android first-run default for the camera mode strip's field condition
  * (`low_light`, `distant_motion`, `fine_detail`, `night`). Set
  * EXPO_PUBLIC_CAMERA_FIELD_CONDITION as described in docs/agents/builds.md.
- * Unset or unknown means the regular capture tuning is used. No settings UI
- * yet: the configs are candidates awaiting a field comparison.
+ * Unset or unknown means Standard (the regular capture tuning). The user's own
+ * pick on the strip is stored and wins over this on later opens.
  */
 export const CAMERA_FIELD_CONDITION: NativeFieldCondition | null =
   asFieldCondition(process.env.EXPO_PUBLIC_CAMERA_FIELD_CONDITION)

@@ -144,6 +144,11 @@ builds that do not test analytics. Use `.env.example` for their names.
 - `EXPO_PUBLIC_*` values are embedded in the bundle. Restart Metro after changing
   them for a debug drive. Rebuild standalone artifacts to update their bundle.
   See [secrets.md](secrets.md) for what can ship in the app or be committed.
+- `EXPO_PUBLIC_CAMERA_FIELD_CONDITION` sets the camera mode strip's first-run
+  default: `low_light`, `distant_motion`, `fine_detail` or `night`. Unset or
+  unknown means Standard. It is a default only: the app never saves it as the
+  user's choice, so a rebuilt test build picks up a new value until the user
+  taps a chip (Standard included). Clear the app's data to reset a pick.
 - App feature switches live in
   [`FEATURE_FLAGS`](../../src/shared/config/constants.ts). Some flags also
   read bundle-time environment values.

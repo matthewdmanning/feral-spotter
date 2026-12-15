@@ -93,6 +93,16 @@ export interface NativeCameraFieldConditionsEvent {
 }
 
 /**
+ * Android only: the preview zoom crossed 1x. `zoomed` is true once a pinch
+ * magnifies the preview and false when it is back at 1x (the pinch returned,
+ * the camera flipped or rebound, or pinch zoom was turned off). Sent on
+ * change only, never on every pinch step. No event means not zoomed.
+ */
+export interface NativeCameraZoomChangeEvent {
+  zoomed: boolean
+}
+
+/**
  * One session diagnostic from the native view. `event` names what happened and
  * the rest of the payload is whatever that event reports, so the React Native
  * layer can forward it without knowing the set of events.
@@ -144,6 +154,9 @@ export interface NativeIdentificationCameraProps {
   }) => void
   onCameraFieldConditions?: (event: {
     nativeEvent?: NativeCameraFieldConditionsEvent
+  }) => void
+  onCameraZoomChange?: (event: {
+    nativeEvent?: NativeCameraZoomChangeEvent
   }) => void
   onCameraError?: (event: { nativeEvent?: { message?: string } }) => void
   style?: StyleProp<ViewStyle>

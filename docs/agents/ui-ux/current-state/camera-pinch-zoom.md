@@ -1,7 +1,7 @@
 ---
 topic: camera-pinch-zoom
 status: active
-last_reviewed: 2026-10-24
+last_reviewed: 2026-12-15
 governs:
   - modules/native-identification-camera/android/src/main/java/expo/modules/nativeidentificationcamera/NativeIdentificationCameraView.kt
   - modules/native-identification-camera/android/core/src/main/java/feralspotter/camera/core/CameraSessionController.kt
@@ -22,8 +22,9 @@ derives_from: []
 - Pinch zoom is on by default and shown in Settings in every build. A user can turn it off.
 - On Android, pinch zoom magnifies the preview only. The sensor stays at 1x, so the saved photo is full field and full resolution.
 - The zoom range is 1x to 5x. It resets to 1x when the camera closes or the camera position changes.
-- Two fingers scale and pan about the fingers. One finger pans when zoomed. The preview never shows an empty border.
-- While zoomed, a small map of the whole preview sits at the left edge, mid-height. A box on it marks the part on screen.
+- Two fingers scale the preview about its centre. The zoom never pans: a one-finger drag on a zoomed preview moves nothing. The preview never shows an empty border.
+- While zoomed, a label with the multiplier (such as "2.3x") sits at the left edge, mid-height.
+- The native view tells JS when the preview crosses 1x (`onCameraZoomChange`, `zoomed` true or false), so the camera screen can leave one-finger gestures, such as the mode swipe, alone while zoomed.
 - A tap on a zoomed preview focuses what is under the finger. A subject region from the localizer is already in preview space and is not remapped.
 - iOS still zooms the camera, so an iOS photo is cropped. This differs from Android. See the implementation note.
 
