@@ -12,12 +12,14 @@ import type {
 import {
   neighbourMode,
   offeredModes,
+  sameReport,
   shownMode,
   type CameraMode,
 } from '@/src/features/camera-control/lib/cameraModes'
 import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
 import { captureEvent, EVENTS } from '@/src/shared/analytics/analytics'
-import { useCallback, useMemo, useState } from 'react'
+import { CAMERA_FIELD_CONDITION } from '@/src/shared/config/constants'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Platform } from 'react-native'
 
 interface CameraModeReport {
@@ -32,25 +34,51 @@ const NOTHING_REPORTED: CameraModeReport = { reported: null, ran: null }
 interface CameraModesOptions {
   /** Called when a pick changes the stored mode, which rebinds the camera. */
   onModeChange?: () => void
+  /**
+   * True while a pick or swipe must do nothing: a capture is running, or the
+   * session is still binding. A mode change rebinds the camera, which would
+   * fail a capture in flight.
+   */
+  disabled?: boolean
 }
 
-export function useCameraModes({ onModeChange }: CameraModesOptions = {}) {
+export function useCameraModes({
+  onModeChange,
+  disabled = false,
+}: CameraModesOptions = {}) {
   // Only the Android view runs field conditions; iOS ignores the prop.
   const supported = Platform.OS === 'android'
-  const stored = useSettingsStore((s) => s.settings.camera_field_condition)
+  // Absent until the user picks: the build variable is a default, not a pick.
+  // Null is a pick (Standard), so it must not fall through to the default.
+  const picked = useSettingsStore((s) => s.settings.camera_field_condition)
+  const chosen: CameraMode =
+    picked === undefined ? CAMERA_FIELD_CONDITION : picked
   const updateSetting = useSettingsStore((s) => s.updateSetting)
   const [report, setReport] = useState<CameraModeReport>(NOTHING_REPORTED)
+  // The mode to go back to if the bind a pick triggered fails; null when no
+  // pick is waiting for its ready event.
+  const revertTo = useRef<{ mode: CameraMode } | null>(null)
 
-  const modes = useMemo(() => offeredModes(report.reported), [report.reported])
-  const selected = shownMode(stored, modes, report.ran)
+  const keepNight = chosen === 'night'
+  const modes = useMemo(
+    () => offeredModes(report.reported, keepNight),
+    [report.reported, keepNight],
+  )
+  const selected = shownMode(chosen, modes, report.ran)
 
   /** From the ready event: it lists what runs and what did run. */
   const handleReady = useCallback(
     (event?: { nativeEvent?: NativeCameraReadyEvent }) => {
       const payload = event?.nativeEvent
+      revertTo.current = null
+      const next = payload?.availableFieldConditions
       setReport((current) => ({
-        // Absent means "not reported" (iOS, older view), not "none".
-        reported: payload?.availableFieldConditions ?? current.reported,
+        // Absent means "not reported" (iOS, older view), not "none". An equal
+        // list keeps its identity so the strip and gesture are not rebuilt.
+        reported:
+          next === undefined || sameReport(next, current.reported)
+            ? current.reported
+            : next,
         ran: payload?.fieldCondition ?? null,
       }))
     },
@@ -66,26 +94,49 @@ export function useCameraModes({ onModeChange }: CameraModesOptions = {}) {
     (event?: { nativeEvent?: NativeCameraFieldConditionsEvent }) => {
       const reported = event?.nativeEvent?.availableFieldConditions
       if (!reported) return
-      setReport((current) => ({ ...current, reported }))
+      setReport((current) =>
+        sameReport(reported, current.reported)
+          ? current
+          : { ...current, reported },
+      )
     },
     [],
   )
 
   /** A new bind (camera flip) is checked per lens, so what was reported is stale. */
-  const resetReport = useCallback(() => setReport(NOTHING_REPORTED), [])
+  const resetReport = useCallback(() => {
+    revertTo.current = null
+    setReport(NOTHING_REPORTED)
+  }, [])
 
   const select = useCallback(
     (mode: CameraMode) => {
-      if (mode === stored) return
+      // Compared with what the strip shows, so a tap on the highlighted
+      // fallback chip does not overwrite a stored Night choice.
+      if (!supported || disabled || mode === selected) return
       captureEvent(EVENTS.CAMERA_MODE_SELECTED, {
         field_condition_selected: mode ?? 'none',
-        field_condition_previous: selected ?? 'none',
+        field_condition_previous: chosen ?? 'none',
       })
+      revertTo.current = { mode: chosen }
       updateSetting('camera_field_condition', mode)
       onModeChange?.()
     },
-    [onModeChange, selected, stored, updateSetting],
+    [chosen, disabled, onModeChange, selected, supported, updateSetting],
   )
+
+  /**
+   * From onCameraError. A bind that a pick caused has no ready event, so the
+   * preview would stay dead under a highlighted chip; go back to the mode that
+   * was running. A second failure finds nothing to revert, so it cannot loop.
+   */
+  const handleError = useCallback(() => {
+    const pending = revertTo.current
+    if (!pending) return
+    revertTo.current = null
+    updateSetting('camera_field_condition', pending.mode)
+    onModeChange?.()
+  }, [onModeChange, updateSetting])
 
   /** Swipe: +1 is the next mode along the strip, -1 the previous. */
   const step = useCallback(
@@ -103,11 +154,14 @@ export function useCameraModes({ onModeChange }: CameraModesOptions = {}) {
     /** The mode the strip highlights. */
     selected,
     /** The field condition to hand the view; null on iOS and for Standard. */
-    fieldCondition: supported ? stored : null,
+    fieldCondition: supported ? chosen : null,
+    /** True while picks and swipes do nothing. */
+    disabled,
     select,
     step,
     handleReady,
     handleFieldConditions,
+    handleError,
     resetReport,
   }
 }

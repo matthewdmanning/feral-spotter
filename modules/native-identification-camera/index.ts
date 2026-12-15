@@ -5,6 +5,7 @@ export type {
   NativeCameraDiagnosticEvent,
   NativeCameraFieldConditionsEvent,
   NativeCameraReadyEvent,
+  NativeCameraZoomChangeEvent,
   NativeCapturedPhoto,
   NativeCameraPosition,
   NativeCaptureOptions,

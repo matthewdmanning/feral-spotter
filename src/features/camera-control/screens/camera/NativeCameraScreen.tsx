@@ -1,9 +1,9 @@
-import { reportError } from '@/src/shared/analytics/analytics'
 import { cameraCopy } from '@/src/shared/config/text'
 import { NativeIdentificationCameraView } from '@/modules/native-identification-camera'
 import { useNativeCameraCapture } from '@/src/features/camera-control/hooks/useNativeCameraCapture'
 import * as ImagePicker from 'expo-image-picker'
 import { Stack } from 'expo-router'
+import { swipeStep } from '@/src/features/camera-control/lib/cameraModes'
 import { useCallback, useMemo, useState } from 'react'
 import { View, type LayoutChangeEvent } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
@@ -17,8 +17,8 @@ import {
 import { CameraModeStrip } from './CameraModeStrip'
 import { styles } from './index.styles'
 
-/** How far a one-finger drag must go, in dp, to count as a mode swipe. */
-const MODE_SWIPE_DISTANCE = 64
+/** Lets a test find the mode-swipe pan (react-native-gesture-handler's jest utils). */
+export const MODE_SWIPE_TEST_ID = 'camera-mode-swipe'
 
 export function NativeCameraScreen() {
   const [permission, requestPermission] = ImagePicker.useCameraPermissions()
@@ -30,8 +30,10 @@ export function NativeCameraScreen() {
     flashMode,
     isTakingPhoto,
     isCameraReady,
-    setIsCameraReady,
     handleCameraReady,
+    handleFieldConditions,
+    handleCameraZoomChange,
+    handleCameraError,
     handleCameraDiagnostic,
     diagnostics,
     isActive,
@@ -67,7 +69,9 @@ export function NativeCameraScreen() {
     )
   }, [])
 
-  const { step: stepMode } = cameraModes
+  // `step` keeps its identity across mode updates, so the gesture is not
+  // rebuilt (and a drag in progress dropped) by a ready event.
+  const stepMode = cameraModes.step
 
   // Tap to focus, swipe to change mode. The native view's pinch-to-zoom
   // handling must keep working, so the gestures run simultaneously — the same
@@ -80,13 +84,16 @@ export function NativeCameraScreen() {
       Gesture.Simultaneous(
         Gesture.Native(),
         Gesture.Pan()
+          .withTestId(MODE_SWIPE_TEST_ID)
           .runOnJS(true)
           .maxPointers(1)
           .activeOffsetX([-16, 16])
           .failOffsetY([-16, 16])
-          .onEnd((event) => {
-            if (Math.abs(event.translationX) < MODE_SWIPE_DISTANCE) return
-            stepMode(event.translationX < 0 ? 1 : -1)
+          .onEnd((event, success) => {
+            // A cancelled drag (a second finger landed) is not a swipe.
+            if (!success) return
+            const direction = swipeStep(event.translationX)
+            if (direction !== null) stepMode(direction)
           }),
         Gesture.Tap()
           .runOnJS(true)
@@ -138,14 +145,9 @@ export function NativeCameraScreen() {
           diagnostics={diagnostics}
           onCameraReady={handleCameraReady}
           onCameraDiagnostic={handleCameraDiagnostic}
-          onCameraFieldConditions={cameraModes.handleFieldConditions}
-          onCameraError={(event) => {
-            setIsCameraReady(false)
-            reportError(
-              '[NativeCameraScreen]',
-              new Error(event.nativeEvent?.message ?? 'Native camera error'),
-            )
-          }}
+          onCameraFieldConditions={handleFieldConditions}
+          onCameraZoomChange={handleCameraZoomChange}
+          onCameraError={handleCameraError}
         />
       </GestureDetector>
       <CameraFlashOverlay style={flashOverlayStyle} />
@@ -170,6 +172,7 @@ export function NativeCameraScreen() {
             modes={cameraModes.modes}
             selected={cameraModes.selected}
             onSelect={cameraModes.select}
+            disabled={cameraModes.disabled}
           />
         )}
         <CameraShutterRow

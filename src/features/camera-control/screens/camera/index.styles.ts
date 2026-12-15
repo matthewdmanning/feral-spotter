@@ -93,26 +93,44 @@ export const styles = StyleSheet.create((theme, rt) => {
       flexGrow: 1,
       justifyContent: 'center',
       alignItems: 'center',
-      gap: theme.spacing.sm,
+      gap: theme.spacing.xs,
       paddingHorizontal: theme.layout.gutter,
     },
+    // Padding is small so the five labels fit a 360dp phone at 1.0x text; the
+    // height stays the touch target.
     modeChip: {
       minWidth: theme.controlHeight.touchTarget,
       minHeight: theme.controlHeight.touchTarget,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: theme.spacing.lg,
+      paddingHorizontal: theme.spacing.sm,
       borderRadius: theme.radius.full,
       ...cameraChip,
     },
-    // Selection is a filled accent chip, so it reads without colour alone:
-    // the unselected chips are outlined surface.
+    // The selected chip is filled with the accent colour, the others are
+    // outlined surface, so the two differ by fill luminance as well as hue.
     modeChipSelected: {
       backgroundColor: theme.colors.accent,
       borderColor: theme.colors.accent,
     },
+    // The same press feel as SegmentedControl.
+    modeChipPressed: {
+      boxShadow: theme.depth.pressed,
+      transform: [{ translateY: 1 }],
+    },
+    modeChipDisabled: { opacity: theme.opacity.busy },
     modeChipText: { ...theme.textVariants.label, color: theme.colors.text },
     modeChipTextSelected: { color: theme.colors.accentText },
+    // Marks an edge with more chips beyond it when the row scrolls.
+    modeEdgeCue: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      width: theme.spacing.md,
+      backgroundColor: theme.colors.overlay,
+    },
+    modeEdgeCueStart: { left: 0 },
+    modeEdgeCueEnd: { right: 0 },
 
     strip: {
       height: THUMB_SIZE + theme.spacing.lg,

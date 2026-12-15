@@ -5,7 +5,7 @@
 
 import { asyncStorage } from '@/src/shared/lib/storage'
 import { CAPTURE_PRIORITY_SETTINGS } from '@/src/features/settings/config/capturePriority'
-import { CAMERA_FIELD_CONDITION } from '@/src/shared/config/constants'
+import { asFieldCondition } from '@/src/shared/config/constants'
 import type { NativeFieldCondition } from '@/modules/native-identification-camera/src/types'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
@@ -26,10 +26,11 @@ export interface AppSettings {
   camera_subject_metering: boolean
   /**
    * The camera mode strip's choice: a field condition, or null for Standard.
-   * Android only. The build variable is the first-run default; a stored choice,
-   * Standard included, wins over it.
+   * Android only. Absent until the user picks a mode, so the build variable
+   * default (CAMERA_FIELD_CONDITION) is never saved as a choice; once picked,
+   * the choice, Standard included, wins over it.
    */
-  camera_field_condition: NativeFieldCondition | null
+  camera_field_condition?: NativeFieldCondition | null
 }
 
 interface SettingsState {
@@ -74,7 +75,7 @@ const DEFAULT_SETTINGS: AppSettings = {
     process.env.EXPO_PUBLIC_CAMERA_SUBJECT_METERING,
     false,
   ),
-  camera_field_condition: CAMERA_FIELD_CONDITION,
+  // camera_field_condition stays absent: it holds only an explicit pick.
 }
 
 /**
@@ -119,13 +120,14 @@ export const useSettingsStore = create<SettingsState>()(
         const persistedSettings = (
           persisted as Partial<SettingsState> | undefined
         )?.settings
-        return {
-          ...current,
-          settings: normalizeSettings({
-            ...DEFAULT_SETTINGS,
-            ...persistedSettings,
-          }),
+        const merged = { ...DEFAULT_SETTINGS, ...persistedSettings }
+        // Only a condition this build knows, or null (Standard), is a pick; a
+        // renamed or corrupt value counts as never chosen.
+        const pick = merged.camera_field_condition
+        if (pick !== null && asFieldCondition(pick) === null) {
+          delete merged.camera_field_condition
         }
+        return { ...current, settings: normalizeSettings(merged) }
       },
     },
   ),

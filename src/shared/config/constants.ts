@@ -60,7 +60,7 @@ export type FeatureFlag = keyof typeof FEATURE_FLAGS
 /** App version from Expo config, shown in Settings. */
 export const APP_VERSION: string = Constants.expoConfig?.version ?? '0.0.0'
 
-const asFieldCondition = (
+export const asFieldCondition = (
   value: string | undefined,
 ): NativeFieldCondition | null =>
   NATIVE_FIELD_CONDITIONS.find((condition) => condition === value) ?? null

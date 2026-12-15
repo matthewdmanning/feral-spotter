@@ -9,6 +9,11 @@ jest.mock('@/src/shared/analytics/analytics', () => ({
   captureEvent: jest.fn(),
 }))
 
+jest.mock('@/src/shared/config/constants', () => ({
+  ...jest.requireActual('@/src/shared/config/constants'),
+  CAMERA_FIELD_CONDITION: null,
+}))
+
 const NO_NIGHT = ['low_light', 'distant_motion', 'fine_detail'] as const
 const ALL = [...NO_NIGHT, 'night'] as const
 
@@ -22,7 +27,7 @@ describe('useCameraModes', () => {
     useSettingsStore.getState().updateSetting('camera_field_condition', 'night')
     const { result } = await renderHook(() => useCameraModes())
 
-    // Unknown: everything is offered.
+    // Unknown: Night is offered only because it is the chosen mode.
     expect(result.current.modes).toContain('night')
 
     await act(() =>
@@ -31,7 +36,7 @@ describe('useCameraModes', () => {
           availableFieldConditions: [...NO_NIGHT],
           fieldCondition: 'low_light',
           requestedFieldCondition: 'night',
-        } as never,
+        },
       }),
     )
     expect(result.current.modes).not.toContain('night')
@@ -94,5 +99,109 @@ describe('useCameraModes', () => {
 
     expect(result.current.supported).toBe(false)
     expect(result.current.fieldCondition).toBeNull()
+  })
+
+  it('does nothing when the highlighted fallback chip is tapped, so a stored Night choice survives', async () => {
+    useSettingsStore.getState().updateSetting('camera_field_condition', 'night')
+    const onModeChange = jest.fn()
+    const { result } = await renderHook(() => useCameraModes({ onModeChange }))
+    await act(() =>
+      result.current.handleReady({
+        nativeEvent: {
+          availableFieldConditions: [...NO_NIGHT],
+          fieldCondition: 'low_light',
+        },
+      }),
+    )
+    expect(result.current.selected).toBe('low_light')
+
+    await act(() => result.current.select('low_light'))
+
+    expect(useSettingsStore.getState().settings.camera_field_condition).toBe(
+      'night',
+    )
+    expect(onModeChange).not.toHaveBeenCalled()
+    expect(captureEvent).not.toHaveBeenCalled()
+  })
+
+  it('ignores picks and swipes while disabled', async () => {
+    const onModeChange = jest.fn()
+    const { result } = await renderHook(() =>
+      useCameraModes({ onModeChange, disabled: true }),
+    )
+
+    await act(() => result.current.select('low_light'))
+    await act(() => result.current.step(1))
+
+    expect(
+      useSettingsStore.getState().settings.camera_field_condition,
+    ).toBeUndefined()
+    expect(onModeChange).not.toHaveBeenCalled()
+  })
+
+  it('goes back to the previous mode when the bind a pick caused fails, once', async () => {
+    const onModeChange = jest.fn()
+    useSettingsStore
+      .getState()
+      .updateSetting('camera_field_condition', 'low_light')
+    const { result } = await renderHook(() => useCameraModes({ onModeChange }))
+
+    await act(() => result.current.select('fine_detail'))
+    expect(result.current.fieldCondition).toBe('fine_detail')
+
+    await act(() => result.current.handleError())
+    expect(result.current.fieldCondition).toBe('low_light')
+    expect(onModeChange).toHaveBeenCalledTimes(2)
+
+    // The revert fails too: nothing is pending, so it must not loop.
+    await act(() => result.current.handleError())
+    expect(onModeChange).toHaveBeenCalledTimes(2)
+    expect(result.current.fieldCondition).toBe('low_light')
+  })
+
+  it('keeps a pick whose bind succeeded when a later error arrives', async () => {
+    const { result } = await renderHook(() => useCameraModes())
+    await act(() => result.current.select('fine_detail'))
+    await act(() => result.current.handleReady({ nativeEvent: {} }))
+
+    await act(() => result.current.handleError())
+
+    expect(result.current.fieldCondition).toBe('fine_detail')
+  })
+
+  it('falls back to the build default until the user picks, and Standard is a pick', async () => {
+    const constants = jest.requireMock('@/src/shared/config/constants')
+    jest.replaceProperty(constants, 'CAMERA_FIELD_CONDITION', 'fine_detail')
+    const { result } = await renderHook(() => useCameraModes())
+    expect(result.current.fieldCondition).toBe('fine_detail')
+    // The default is not saved as if the user chose it.
+    expect(
+      useSettingsStore.getState().settings.camera_field_condition,
+    ).toBeUndefined()
+
+    await act(() => result.current.select(null))
+
+    expect(result.current.fieldCondition).toBeNull()
+    expect(captureEvent).toHaveBeenCalledWith(EVENTS.CAMERA_MODE_SELECTED, {
+      field_condition_selected: 'none',
+      field_condition_previous: 'fine_detail',
+    })
+  })
+
+  it('keeps the same modes array when a ready event lists the same conditions', async () => {
+    const { result } = await renderHook(() => useCameraModes())
+    const ready = {
+      nativeEvent: { availableFieldConditions: [...NO_NIGHT] },
+    }
+    await act(() => result.current.handleReady(ready))
+    const first = result.current.modes
+
+    await act(() =>
+      result.current.handleReady({
+        nativeEvent: { availableFieldConditions: [...NO_NIGHT] },
+      }),
+    )
+
+    expect(result.current.modes).toBe(first)
   })
 })
