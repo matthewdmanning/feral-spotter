@@ -97,6 +97,40 @@ GPS. See `src/core/location/liveFix.ts`.
    the same values.
 5. Install the APK with `adb install -r` to keep the app's saved state.
 
+## Dev flavor
+
+`APP_VARIANT=dev` builds the app against a separate dev Firebase project. The
+[Expo app config](../../app.config.js) changes four things:
+
+| Value                | Release build               | Dev flavor                      |
+| -------------------- | --------------------------- | ------------------------------- |
+| `android.package`    | `com.mmanning.feralspotter` | `com.mmanning.feralspotter.dev` |
+| Native Firebase file | `google-services.json`      | `google-services.dev.json`      |
+| URL scheme           | `feralspotter`              | `feralspotter-dev`              |
+| Launcher label       | `feral-spotter`             | `feral-spotter (dev)`           |
+
+The dev build installs beside the release build. Both file names match the
+`google-services*.json` ignore rule, so neither is committed. Do not commit the
+dev project's ID, bucket or app IDs either ([secrets.md](secrets.md)).
+
+Run it with the variable set in the shell that runs prebuild and Gradle:
+
+```bash
+APP_VARIANT=dev npx expo prebuild --clean --platform android
+APP_VARIANT=dev npm run android -- --device <serial>
+```
+
+On Windows PowerShell, set `$env:APP_VARIANT = 'dev'` first. Run
+`npx expo prebuild --clean` again whenever you switch flavor. The generated
+`android/` folder keeps the previous flavor's package and Firebase file.
+
+Pull the dev settings with `npm run env:pull -- development`. Point the
+`EXPO_PUBLIC_*_URL` variables of that GitHub environment at the dev project's
+Functions. Release builds keep using the `production` environment.
+
+Firebase setup for the dev project is in
+[backend.md](backend.md#dev-firebase-project).
+
 ## Build settings and environment files
 
 ### Pull settings from GitHub
