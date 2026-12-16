@@ -72,41 +72,8 @@ claim from `admitPhotoUpload`) breaks every upload if the rule ships first.
 
 ## Dev Firebase project
 
-The dev flavor ([builds.md](builds.md#dev-flavor)) uses its own Firebase project,
-so dev data, users and uploads never mix with release data. Create it once, by
-hand, with a maintainer's login. Keep its project ID, bucket and app IDs out of
-committed files ([secrets.md](secrets.md)).
-
-1. `npx firebase login`, then `npx firebase projects:create` for the dev
-   project. Link the same billing account the release project uses (Functions
-   need the Blaze plan).
-2. Add an Android app with package `com.mmanning.feralspotter.dev`. Add the
-   debug key's SHA-1 and SHA-256 (Google sign-in needs them). Download its
-   config as `google-services.dev.json` into the repo root.
-   Also add an iOS app with bundle ID `com.mmanning.feralspotter.dev` and
-   download `GoogleService-Info.dev.plist` into the repo root.
-3. Enable Auth providers (Google, email/password) and create the default
-   Storage bucket and Firestore database.
-4. Add the alias in the local, ignored `.firebaserc`:
-   `npx firebase use --add` and name it `dev`. Keep `default` pointing at the
-   release project.
-5. Map the Storage deploy target for the dev project:
-   `npx firebase target:apply storage feral-uploads <dev-bucket-name> --project dev`.
-   `firebase.json` names the target `feral-uploads`; the mapping is stored in
-   `.firebaserc`.
-6. Create the secrets the Functions read, with dev values:
-   `npx firebase functions:secrets:set UPLOAD_IDENTITY_KEY --project dev`.
-   Put dev-only non-secret params in `functions/.env.dev`; the CLI loads it
-   for `--project dev` on top of `functions/.env`.
-7. Deploy in this order, so `storage.rules` never needs a Function that is not
-   there yet: `npx firebase deploy --only functions --project dev`, then
-   `--only storage,firestore --project dev`.
-8. In the GitHub `development` environment, set the `EXPO_PUBLIC_*_URL`
-   variables and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` to the dev project's
-   values. Pull them with `npm run env:pull -- development`.
-
-Always pass `--project dev` (or run `npx firebase use dev`) before a deploy, so
-a dev change cannot reach the release project.
+The dev build flavor uses a separate Firebase project. Never deploy to it
+without `--project dev`. See [builds.md](builds.md#dev-flavor).
 
 ## Test-drive posture: emulator by default
 
