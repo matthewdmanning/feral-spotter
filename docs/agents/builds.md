@@ -112,29 +112,18 @@ GPS. See `src/core/location/liveFix.ts`.
 On iOS the dev flavor sets bundle identifier `com.mmanning.feralspotter.dev`
 and `GoogleService-Info.dev.plist`. `app.json` sets no iOS bundle identifier
 yet, so release iOS builds are unchanged. The iOS file also matches the ignore
-rule. Build iOS dev with `APP_VARIANT=dev npm run ios` on macOS.
+rule.
 
 The dev build installs beside the release build. Both file names match the
 `google-services*.json` ignore rule, so neither is committed. Do not commit the
 dev project's ID, bucket or app IDs either ([secrets.md](secrets.md)).
 
-Run it with the variable set in the shell that runs prebuild and Gradle:
+Set `APP_VARIANT=dev` for prebuild and the build. Re-run
+`npx expo prebuild --clean` after you switch flavor. Dev settings come from the
+GitHub `development` environment; release builds use `production`.
 
-```bash
-APP_VARIANT=dev npx expo prebuild --clean --platform android
-APP_VARIANT=dev npm run android -- --device <serial>
-```
-
-On Windows PowerShell, set `$env:APP_VARIANT = 'dev'` first. Run
-`npx expo prebuild --clean` again whenever you switch flavor. The generated
-`android/` folder keeps the previous flavor's package and Firebase file.
-
-Pull the dev settings with `npm run env:pull -- development`. Point the
-`EXPO_PUBLIC_*_URL` variables of that GitHub environment at the dev project's
-Functions. Release builds keep using the `production` environment.
-
-Firebase setup for the dev project is in
-[backend.md](backend.md#dev-firebase-project).
+Human setup steps for the dev Firebase project are in
+[DEV_FIREBASE_SETUP.md](../../DEV_FIREBASE_SETUP.md).
 
 ## Build settings and environment files
 
