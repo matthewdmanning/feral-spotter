@@ -109,6 +109,11 @@ GPS. See `src/core/location/liveFix.ts`.
 | URL scheme           | `feralspotter`              | `feralspotter-dev`              |
 | Launcher label       | `feral-spotter`             | `feral-spotter (dev)`           |
 
+On iOS the dev flavor sets bundle identifier `com.mmanning.feralspotter.dev`
+and `GoogleService-Info.dev.plist`. `app.json` sets no iOS bundle identifier
+yet, so release iOS builds are unchanged. The iOS file also matches the ignore
+rule. Build iOS dev with `APP_VARIANT=dev npm run ios` on macOS.
+
 The dev build installs beside the release build. Both file names match the
 `google-services*.json` ignore rule, so neither is committed. Do not commit the
 dev project's ID, bucket or app IDs either ([secrets.md](secrets.md)).

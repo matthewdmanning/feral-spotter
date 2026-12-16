@@ -12,6 +12,7 @@ const appConfig = require('../app.config.js') as (ctx: {
   scheme?: string
   extra: { isReleaseCandidate: boolean; isDevFlavor: boolean }
   android: { package?: string; googleServicesFile?: string }
+  ios?: Record<string, unknown>
 }
 
 const base = {
@@ -68,5 +69,18 @@ describe('app.config.js APP_VARIANT', () => {
     expect(out.scheme).toBe('feralspotter-dev')
     expect(out.android.package).toBe('com.mmanning.feralspotter.dev')
     expect(out.android.googleServicesFile).toBe('./google-services.dev.json')
+    expect(out.ios).toMatchObject({
+      bundleIdentifier: 'com.mmanning.feralspotter.dev',
+      googleServicesFile: './GoogleService-Info.dev.plist',
+    })
+  })
+
+  it('leaves iOS config alone when not dev', () => {
+    delete process.env.APP_VARIANT
+    expect(
+      appConfig({ config: { ...base, ios: { usesAppleSignIn: true } } }).ios,
+    ).toEqual({
+      usesAppleSignIn: true,
+    })
   })
 })
