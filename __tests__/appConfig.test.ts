@@ -9,14 +9,19 @@ const appConfig = require('../app.config.js') as (ctx: {
   config: Record<string, unknown>
 }) => {
   name: string
-  extra: { isReleaseCandidate: boolean }
-  android: { package?: string }
+  scheme?: string
+  extra: { isReleaseCandidate: boolean; isDevFlavor: boolean }
+  android: { package?: string; googleServicesFile?: string }
 }
 
 const base = {
   name: 'feral-spotter',
+  scheme: 'feralspotter',
   extra: {},
-  android: { package: 'com.mmanning.feralspotter' },
+  android: {
+    package: 'com.mmanning.feralspotter',
+    googleServicesFile: './google-services.json',
+  },
 }
 
 describe('app.config.js APP_VARIANT', () => {
@@ -44,5 +49,24 @@ describe('app.config.js APP_VARIANT', () => {
     expect(out.extra.isReleaseCandidate).toBe(true)
     expect(out.name).toBe('feral-spotter (rc)')
     expect(out.android.package).toBe('com.mmanning.feralspotter')
+  })
+
+  it('keeps the release Firebase config and scheme when not dev', () => {
+    delete process.env.APP_VARIANT
+    const out = appConfig({ config: base })
+    expect(out.extra.isDevFlavor).toBe(false)
+    expect(out.scheme).toBe('feralspotter')
+    expect(out.android.googleServicesFile).toBe('./google-services.json')
+  })
+
+  it('is a dev flavor with its own id, scheme and Firebase config', () => {
+    process.env.APP_VARIANT = 'dev'
+    const out = appConfig({ config: base })
+    expect(out.extra.isDevFlavor).toBe(true)
+    expect(out.extra.isReleaseCandidate).toBe(false)
+    expect(out.name).toBe('feral-spotter (dev)')
+    expect(out.scheme).toBe('feralspotter-dev')
+    expect(out.android.package).toBe('com.mmanning.feralspotter.dev')
+    expect(out.android.googleServicesFile).toBe('./google-services.dev.json')
   })
 })
