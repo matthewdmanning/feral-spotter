@@ -10,13 +10,14 @@
 **In scope:**
 
 - [x] `APP_VARIANT=dev` in `app.config.js`: own `android.package` (`.dev`), `google-services.dev.json`, URL scheme `feralspotter-dev`, `(dev)` launcher label, `extra.isDevFlavor`.
+- [x] iOS dev flavor (added later, same day): bundle ID `.dev` and `GoogleService-Info.dev.plist`.
 - [x] Setup steps for the dev Firebase project in `docs/agents/backend.md`.
 - [x] Flavor usage in `docs/agents/builds.md`.
 
 **Out of scope / not addressed:**
 
 - Creating the Firebase project. It needs a maintainer's Firebase login, which this session lacked. The steps are in `backend.md`.
-- iOS. `app.json` sets no bundle identifier or iOS Firebase file yet.
+- An iOS release bundle identifier. `app.json` sets none; only the dev flavor derives one.
 - A dev release workflow. Release builds still use the `production` environment.
 - Reading `isDevFlavor` in app code.
 

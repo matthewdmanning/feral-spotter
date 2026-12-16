@@ -53,6 +53,15 @@ module.exports = ({ config }) => ({
     posthogProjectToken: process.env.POSTHOG_PROJECT_TOKEN,
     posthogHost: process.env.POSTHOG_HOST,
   },
+  // app.json sets no iOS bundle identifier yet, so the dev id derives from the
+  // Android package. Release builds keep whatever app.json says.
+  ios: isDev()
+    ? {
+        ...config.ios,
+        bundleIdentifier: `${config.ios?.bundleIdentifier ?? config.android?.package}.dev`,
+        googleServicesFile: './GoogleService-Info.dev.plist',
+      }
+    : config.ios,
   android: {
     ...config.android,
     // The dev Firebase project registers its Android app under this id.

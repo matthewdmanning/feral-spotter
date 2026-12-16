@@ -83,6 +83,8 @@ committed files ([secrets.md](secrets.md)).
 2. Add an Android app with package `com.mmanning.feralspotter.dev`. Add the
    debug key's SHA-1 and SHA-256 (Google sign-in needs them). Download its
    config as `google-services.dev.json` into the repo root.
+   Also add an iOS app with bundle ID `com.mmanning.feralspotter.dev` and
+   download `GoogleService-Info.dev.plist` into the repo root.
 3. Enable Auth providers (Google, email/password) and create the default
    Storage bucket and Firestore database.
 4. Add the alias in the local, ignored `.firebaserc`:
