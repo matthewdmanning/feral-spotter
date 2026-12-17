@@ -79,3 +79,50 @@ Type checking, targeted ESLint, Prettier and whitespace checks passed.
 **Tests:** `SharedSightingsScreen.test.tsx` checks readable cat details, the singular label and one-at-a-time photo requests. `flow.organization.test.tsx` checks that opening an organization reuses the list's query; it failed before the fix.
 
 **Verification:** `npm run typecheck`, ESLint (0 errors), Prettier and `npx jest` (137 suites, 612 tests) passed. Map framing, pan stability, scroll pausing, both themes and glass remain unverified on a device: no emulator or adb here.
+
+## 2026-12-02 — extension
+
+**Purpose** Preserve a versioned history of sharing decisions when effective
+permissions change.
+
+**Change** Successful grants, explicit declines, individual revocations,
+organization-wide revocations and replacement decisions create immutable
+entries in the existing mutation collection. The receipt and effective
+permission update commit together. A retried mutation creates one entry.
+Entries record the sharing disclosure version and include catalog versions
+and selected field names when relevant. They omit the actual contact values,
+coordinates and Sighting contents. Explicit declines use the durable
+organization outbox and do not grant or revoke access. Draft checkbox
+changes that were never confirmed remain draft edits. Existing receipts
+contain only a timestamp, so prior decisions cannot be reconstructed.
+Account erasure removes the history through the existing organization
+cleanup.
+
+## 2026-12-02 — decline check
+
+**Purpose:** Prevent an invalid organization from producing a decline receipt.
+
+**Change** A decline now reads the organization as a grant does, so an unknown
+or inactive organization answers 404 and writes no receipt. The decision keeps
+the catalog version the user saw. The queued client drops a refused decline.
+
+## 2026-12-03 — decline bound to the Sighting
+
+**Purpose** A decline receipt must say which Sighting it covers.
+
+**Change** "Don't share this sighting" no longer sends at once. It stores
+`declinedIds` in the draft (all organizations offered) and clears the
+selection. The button shows whenever organizations are offered, also after
+every box is cleared. The decline is queued with the Sighting at send time
+(`enqueueDeclines` in `send.ts`), with the Sighting's cloud id. The service
+requires a valid Sighting id and reads the Sighting, as well as the
+organization, before it writes the receipt, which stores the id. Selecting an
+organization again withdraws its decline. A draft that is never sent records no
+decline: the decision belongs to the Sighting. This corrects the 2026-12-02
+note, which queued declines from the draft screen.
+
+## 2026-12-10 — fix: duplicate decline decisions on retry
+
+**Purpose:** Keep one immutable decline decision for each Submission and organization when a send is retried after a later failure.
+
+**Change:** The durable outbox now recognizes declined Submission and organization pairs while pending and after acknowledgment. A retry keeps the original mutation ID or skips an already acknowledged decision. `organizationOutbox.test.ts` covers a failed request, a successful retry, and a repeated enqueue after acknowledgment.

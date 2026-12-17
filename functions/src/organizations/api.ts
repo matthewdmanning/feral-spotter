@@ -18,7 +18,7 @@ import {
   type Permission,
   type PermissionLedger,
 } from './domain'
-import type { LedgerMutation } from './ledger'
+import { SHARING_DISCLOSURE_VERSION, type LedgerMutation } from './ledger'
 import {
   readCatalog,
   readOrganization,
@@ -47,7 +47,7 @@ export function validateGrant(input: unknown): GrantRequest {
     !Number.isSafeInteger(request.epoch) ||
     request.epoch < 0 ||
     typeof request.anonymous !== 'boolean' ||
-    request.disclosureVersion !== 1
+    request.disclosureVersion !== SHARING_DISCLOSURE_VERSION
   )
     throw new RequestError(400, 'Invalid sharing confirmation')
   const settings = request.settings
@@ -117,7 +117,7 @@ export async function makePermission(
     fields: effectiveSharingSettings(request.settings, request.anonymous)
       .fields,
     injured: metadata.submission.report_injured === true,
-    disclosureVersion: 1,
+    disclosureVersion: SHARING_DISCLOSURE_VERSION,
     data: projectData({
       cats: metadata.cats,
       location,
@@ -136,6 +136,25 @@ function parseMutation(
   const { action, organizationId, submissionId } = body
   if (!validId(organizationId))
     throw new RequestError(400, 'Invalid organization')
+  if (action === 'decline') {
+    const { catalogVersion, disclosureVersion } = body
+    if (
+      !validId(submissionId) ||
+      disclosureVersion !== SHARING_DISCLOSURE_VERSION ||
+      typeof catalogVersion !== 'string' ||
+      catalogVersion.length === 0 ||
+      catalogVersion.length > 128
+    )
+      throw new RequestError(400, 'Invalid sharing disclosure')
+    // The organization and the Sighting must exist, as for a grant. The
+    // catalog version is the one the user saw, so a newer directory does not
+    // refuse the decision.
+    return async () => {
+      await readOrganization(organizationId)
+      await readSubmission(uid, submissionId)
+      return { type: 'decline', organizationId, submissionId, catalogVersion }
+    }
+  }
   if (action === 'grant') {
     const grant = validateGrant(body.grant)
     if (grant.organizationId !== organizationId)

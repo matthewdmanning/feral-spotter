@@ -503,3 +503,90 @@ test('Firestore cursors paginate organization shares and names without exposing 
     await cleanup.commit()
   }
 })
+
+test('sharing decisions keep their disclosure version after revocation and retries', async () => {
+  const { uid, token } = await signedInUser('sharing-history')
+  const grantRequest = grant('first', {}, 'history-grant')
+  const decline = {
+    action: 'decline',
+    mutationId: 'history-decline',
+    organizationId: 'second',
+    submissionId: 'sighting',
+    catalogVersion: catalog.version,
+    disclosureVersion: 1,
+  }
+
+  expect((await call({ ...decline, disclosureVersion: 2 }, token)).status).toBe(
+    400,
+  )
+  expect(
+    (
+      await call(
+        {
+          ...decline,
+          organizationId: 'unknown',
+          mutationId: 'unknown-decline',
+        },
+        token,
+      )
+    ).status,
+  ).toBe(404)
+  expect(
+    (
+      await call(
+        { ...decline, submissionId: undefined, mutationId: 'no-sighting' },
+        token,
+      )
+    ).status,
+  ).toBe(400)
+  expect(
+    (
+      await call(
+        { ...decline, submissionId: 'missing', mutationId: 'missing-sighting' },
+        token,
+      )
+    ).status,
+  ).toBe(404)
+  expect((await call(decline, token)).status).toBe(200)
+  expect((await call(grantRequest, token)).status).toBe(200)
+  expect((await call(grantRequest, token)).status).toBe(200)
+  const revoke = {
+    action: 'revokeOrganization',
+    organizationId: 'first',
+    mutationId: 'history-revoke',
+  }
+  expect((await call(revoke, token)).status).toBe(200)
+  expect((await call(revoke, token)).status).toBe(200)
+
+  const decisions = (
+    await accountRef(uid).collection('mutations').get()
+  ).docs.map((doc) => doc.data())
+  expect(decisions).toHaveLength(3)
+  expect(decisions).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        action: 'decline',
+        organizationId: 'second',
+        submissionId: 'sighting',
+        disclosureVersion: 1,
+      }),
+      expect.objectContaining({
+        action: 'grant',
+        organizationId: 'first',
+        disclosureVersion: 1,
+        choice: expect.objectContaining({
+          submissionId: 'sighting',
+          catalogVersion: catalog.version,
+        }),
+      }),
+      expect.objectContaining({
+        action: 'revokeOrganization',
+        organizationId: 'first',
+        disclosureVersion: 1,
+      }),
+    ]),
+  )
+  expect(JSON.stringify(decisions)).not.toContain('generalLocation')
+  await eraseOrganizationData(uid)
+  expect((await accountRef(uid).collection('mutations').get()).empty).toBe(true)
+})

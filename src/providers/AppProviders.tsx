@@ -35,6 +35,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { createQueryClient } from '@/src/shared/lib/queryClient'
 import { OrganizationsRuntime } from '@/src/features/organizations/components/OrganizationsRuntime'
 import { AccountConsentRuntime } from '@/src/features/auth/components/AccountConsentRuntime'
+import { DevicePermissionRuntime } from '@/src/features/permissions/components/DevicePermissionRuntime'
 import { AccountDeletionRuntime } from '@/src/workflows/account-deletion/components/AccountDeletionRuntime'
 import { usePendingDeletionStore } from '@/src/shared/lib/pendingDeletion'
 import { AlertHost } from '@/src/shared/ui/organisms/AlertHost'
@@ -247,6 +248,7 @@ export function AppProviders({ children }: AppProvidersProps) {
         <SystemThemeSync />
         <OrganizationsRuntime />
         <AccountConsentRuntime />
+        <DevicePermissionRuntime />
         <AccountDeletionRuntime />
         {/* Outside ErrorBoundary's children so a caught render error still
           leaves the app able to raise a dialog. */}

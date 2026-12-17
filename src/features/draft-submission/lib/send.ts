@@ -38,12 +38,50 @@ import {
   finalizeSubmissionPhotoMetadata,
   uploadSubmissionMetadata,
 } from '@/src/features/draft-submission/lib/upload/firebaseUpload'
-import { buildGrant } from '@/src/features/organizations/lib/permissions'
+import {
+  SHARING_DISCLOSURE_VERSION,
+  buildGrant,
+} from '@/src/features/organizations/lib/permissions'
 import { FALLBACK_ORGANIZATION_NAME } from '@/src/features/organizations/sharing/lib/sharing'
 import type { SubmissionPhoto } from '@/src/shared/types'
 
 /** The sharing choice submitDraft confirmed, or null when nothing is shared. */
 export type ConfirmedSharing = ReturnType<typeof confirmedSharing>
+
+/**
+ * Queues the decline the user made for this Sighting, one per organization,
+ * so each receipt names the Sighting it covers. Read after the upload wait: a
+ * decline made while the upload ran still counts. An organization the user
+ * went on to select is not declined.
+ */
+async function enqueueDeclines(
+  userId: string,
+  cloudSubmissionId: string,
+): Promise<void> {
+  if (
+    !useOrganizationsFlag.getState().enabled ||
+    useAuthStore.getState().user?.uid !== userId
+  )
+    return
+  const draft = useSubmissionStore.getState().organizationSharing
+  if (draft?.ownerUid !== userId) return
+  const declined = (draft.declinedIds ?? []).filter(
+    (id) => !draft.selectedIds.includes(id),
+  )
+  if (!declined.length) return
+  const sharingState = useOrganizationSharingStore.getState()
+  for (const organizationId of declined) {
+    sharingState.enqueue(userId, {
+      action: 'decline',
+      organizationId,
+      submissionId: cloudSubmissionId,
+      catalogVersion: draft.catalogVersion,
+      disclosureVersion: SHARING_DISCLOSURE_VERSION,
+    })
+  }
+  await persistOrganizationSharing()
+  void sharingState.sync(userId)
+}
 
 /**
  * Sends the current draft. Every store is read here, after the upload wait,
@@ -217,6 +255,7 @@ export async function sendDraft(
     await persistOrganizationSharing()
     void sharingState.sync(userId)
   }
+  await enqueueDeclines(userId, cloudSubmissionId)
   if (cId) {
     await updateSubmissionCache(cId, {
       cloud_submission_id: cloudSubmissionId,

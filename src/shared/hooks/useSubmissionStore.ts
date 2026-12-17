@@ -72,6 +72,8 @@ export interface OrganizationSharingDraft {
   organizationNames?: Record<string, string>
   ownerUid: string
   selectedIds: string[]
+  /** Organizations the user declined for this Sighting; sent when it is. */
+  declinedIds?: string[]
   anonymous: boolean
   catalogVersion: string
   confirmedSignature: string | null

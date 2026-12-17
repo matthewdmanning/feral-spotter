@@ -36,11 +36,31 @@ import { CONSENT_RECORDS_URL } from '@/src/shared/config/constants'
 import { asyncStorage } from '@/src/shared/lib/storage'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
+import { randomUUID } from 'expo-crypto'
 import { useSyncExternalStore } from 'react'
 
-export const CONSENT_VERSION = 2 // v2 explains background photo uploads and account-linked data
+export const CONSENT_VERSION = 3 // v3 explains the account-linked device permission history
+
+export const DEVICE_PERMISSION_KINDS = [
+  'device_camera',
+  'device_location',
+  'device_photo_library',
+  'device_gallery_save',
+] as const
+
+export type DevicePermissionKind = (typeof DEVICE_PERMISSION_KINDS)[number]
+export interface PermissionObservation {
+  id: string
+  installationId: string
+  source: 'baseline' | 'change' | 'request'
+  status: string
+}
 
 export type ConsentKind = 'data_collection' | 'analytics' | 'email_updates'
+type DevicePermissionRecord = Omit<ConsentRecord, 'kind'> & {
+  kind: DevicePermissionKind
+  observation: Omit<PermissionObservation, 'installationId'>
+}
 
 /** One choice awaiting the server's consent records. */
 export interface ConsentRecord {
@@ -79,6 +99,20 @@ interface ConsentState {
   choicesUid: string | null
   activeUid: string | null
   pendingRecords: ConsentRecord[]
+  permissionInstallationIds: Record<string, string>
+  devicePermissionRecords: Record<
+    string,
+    (DevicePermissionRecord & { observation: PermissionObservation })[]
+  >
+  devicePermissionStatuses: Record<
+    string,
+    Partial<Record<DevicePermissionKind, string>>
+  >
+  recordDevicePermission: (uid: string, record: DevicePermissionRecord) => void
+  acknowledgeDevicePermission: (
+    uid: string,
+    record: DevicePermissionRecord,
+  ) => void
   /** Highest server revision seen for `choicesUid`. */
   serverRevision: number
   /** Highest analytics epoch seen for `choicesUid`; 0 when unknown. */
@@ -153,6 +187,60 @@ export const useConsentStore = create<ConsentState>()(
       choicesUid: null,
       activeUid: null,
       pendingRecords: [],
+      permissionInstallationIds: {},
+      devicePermissionRecords: {},
+      devicePermissionStatuses: {},
+      recordDevicePermission: (uid, entry) =>
+        set((state) => {
+          if (state.activeUid !== uid || state.choicesUid !== uid) return {}
+          const statuses = state.devicePermissionStatuses[uid] ?? {}
+          const previous = statuses[entry.kind]
+          if (
+            entry.observation.source !== 'request' &&
+            previous === entry.observation.status
+          )
+            return {}
+          const installationId =
+            state.permissionInstallationIds[uid] ?? randomUUID()
+          return {
+            permissionInstallationIds: {
+              ...state.permissionInstallationIds,
+              [uid]: installationId,
+            },
+            devicePermissionStatuses: {
+              ...state.devicePermissionStatuses,
+              [uid]: { ...statuses, [entry.kind]: entry.observation.status },
+            },
+            devicePermissionRecords: {
+              ...state.devicePermissionRecords,
+              [uid]: [
+                ...(state.devicePermissionRecords[uid] ?? []),
+                {
+                  ...entry,
+                  observation: {
+                    ...entry.observation,
+                    installationId,
+                    source:
+                      entry.observation.source === 'request'
+                        ? 'request'
+                        : previous === undefined
+                          ? 'baseline'
+                          : 'change',
+                  },
+                },
+              ],
+            },
+          }
+        }),
+      acknowledgeDevicePermission: (uid, entry) =>
+        set((state) => ({
+          devicePermissionRecords: {
+            ...state.devicePermissionRecords,
+            [uid]: (state.devicePermissionRecords[uid] ?? []).filter(
+              (pending) => pending.observation.id !== entry.observation.id,
+            ),
+          },
+        })),
       serverRevision: 0,
       analyticsEpoch: 0,
       verifiedUid: null,
@@ -312,6 +400,9 @@ export const useConsentStore = create<ConsentState>()(
         emailOptIn: s.emailOptIn,
         choicesUid: s.choicesUid,
         pendingRecords: s.pendingRecords,
+        permissionInstallationIds: s.permissionInstallationIds,
+        devicePermissionRecords: s.devicePermissionRecords,
+        devicePermissionStatuses: s.devicePermissionStatuses,
         serverRevision: s.serverRevision,
         analyticsEpoch: s.analyticsEpoch,
       }),

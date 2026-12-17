@@ -33,7 +33,11 @@ export function AccountConsentRuntime() {
   const uid = useAuthStore((s) => s.user?.uid ?? null)
   const authReady = useAuthStore((s) => s.isReady)
   const consentHydrated = useConsentHydrated()
-  const pending = useConsentStore((s) => s.pendingRecords.length)
+  const pending = useConsentStore(
+    (s) =>
+      s.pendingRecords.length +
+      (uid ? (s.devicePermissionRecords[uid]?.length ?? 0) : 0),
+  )
   const isOnline = useUIStore((s) => s.isOnline)
   const boundUid = useConsentStore((s) => s.choicesUid)
 

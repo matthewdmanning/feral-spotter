@@ -1,6 +1,7 @@
 import {
   CONSENT_TOMBSTONE_RETENTION_DAYS,
   handleConsentRecords,
+  CONSENT_KINDS,
   nextCurrentChoice,
   retireConsentRecords,
   tombstoneKey,
@@ -48,8 +49,9 @@ function memoryDb(): ConsentRecordDb & {
       for (const [i, e] of (records.get(uid) ?? []).entries()) {
         const revision = i + 1
         snapshot.revision = revision
-        if (nextCurrentChoice(snapshot[e.kind], e)) {
-          snapshot[e.kind] = {
+        const kind = CONSENT_KINDS.find((kind) => kind === e.kind)
+        if (kind && nextCurrentChoice(snapshot[kind], e)) {
+          snapshot[kind] = {
             granted: e.granted,
             version: e.version,
             chosenAt: e.chosenAt,

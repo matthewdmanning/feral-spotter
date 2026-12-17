@@ -137,6 +137,8 @@ export function SubmissionOrganizations() {
                   selectedIds: checked
                     ? [...(draft?.selectedIds ?? []), org.id]
                     : (draft?.selectedIds.filter((id) => id !== org.id) ?? []),
+                  declinedIds:
+                    draft?.declinedIds?.filter((id) => id !== org.id) ?? [],
                 })
               }
             />
@@ -187,10 +189,22 @@ export function SubmissionOrganizations() {
               })
             }
           />
-          <TextButton onPress={() => patch({ selectedIds: [] })}>
-            {copy.declineSharing}
-          </TextButton>
         </>
+      )}
+      {!!draft && !!directory.organizations.length && (
+        // Always reachable while organizations are offered, also after every
+        // box is cleared. The decline is sent with the Sighting (send.ts), so
+        // each receipt names the Sighting it covers.
+        <TextButton
+          onPress={() =>
+            patch({
+              selectedIds: [],
+              declinedIds: directory.organizations.map((org) => org.id),
+            })
+          }
+        >
+          {copy.declineSharing}
+        </TextButton>
       )}
       <TextButton onPress={() => router.push('/(home-tabs)/settings')}>
         {copy.configureFields}
