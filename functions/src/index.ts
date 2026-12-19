@@ -32,6 +32,7 @@ import {
   deleteLateErasedUpload,
   validateFinalizedUpload,
 } from './uploads/adapters'
+import { setGlobalOptions } from 'firebase-functions/v2'
 import { defineSecret, defineString } from 'firebase-functions/params'
 import { onCall, onRequest } from 'firebase-functions/v2/https'
 import {
@@ -55,6 +56,11 @@ import {
 } from 'firebase-functions/v2/storage'
 
 initializeApp()
+
+// Release stays in us-central1. A dev project sets FUNCTIONS_REGION in its env file.
+setGlobalOptions({
+  region: defineString('FUNCTIONS_REGION', { default: 'us-central1' }),
+})
 
 // The contract test pins DEFAULT_BUCKET_NAME to the app's bucket (ADR-0005).
 const BUCKET_NAME = process.env.GCS_BUCKET_NAME ?? DEFAULT_BUCKET_NAME

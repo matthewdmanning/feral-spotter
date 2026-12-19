@@ -9,7 +9,8 @@
  */
 
 import { createHash } from 'node:crypto'
-import { getFirestore, Timestamp } from 'firebase-admin/firestore'
+import { Timestamp } from 'firebase-admin/firestore'
+import { openFirestore } from '../firestoreDb'
 import {
   CONSENT_KINDS,
   nextCurrentChoice,
@@ -19,7 +20,7 @@ import {
   type ConsentSnapshot,
 } from './consentRecords'
 
-const db = () => getFirestore()
+const db = openFirestore
 const recordRef = (uid: string) => db().collection('consentRecords').doc(uid)
 const tombstoneRef = (key: string) =>
   db().collection('consentTombstones').doc(key)

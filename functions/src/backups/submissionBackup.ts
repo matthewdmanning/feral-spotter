@@ -1,10 +1,7 @@
-import {
-  FieldValue,
-  getFirestore,
-  type DocumentSnapshot,
-} from 'firebase-admin/firestore'
+import { FieldValue, type DocumentSnapshot } from 'firebase-admin/firestore'
 import { getStorage } from 'firebase-admin/storage'
 import type { StorageObjectData } from 'firebase-functions/v2/storage'
+import { openFirestore } from '../firestoreDb'
 import { validId } from '../organizations/domain'
 import {
   MAX_METADATA_BYTES,
@@ -18,7 +15,7 @@ import { renderBackupJpeg, selectBackupCrop } from './crop'
 const code = (error: unknown) => (error as { code?: unknown } | null)?.code
 const backupPrefix = (uid: string) => `submission-backups/${uidKey(uid)}/`
 const account = (uid: string) =>
-  getFirestore().collection('submissionBackupAccounts').doc(uidKey(uid))
+  openFirestore().collection('submissionBackupAccounts').doc(uidKey(uid))
 
 /**
  * No backup once the account is erasing, or for a Submission whose owner
@@ -46,7 +43,7 @@ export async function backupSubmission(
   if (sourceBucket === backupBucket)
     throw new Error('Submission backups require a separate bucket')
 
-  const db = getFirestore()
+  const db = openFirestore()
   const owner = account(object.uid)
   const destination = getStorage().bucket(backupBucket)
   const document = owner
@@ -190,7 +187,7 @@ async function deleteBackupData(bucketName: string, uid: string) {
   await getStorage()
     .bucket(bucketName)
     .deleteFiles({ prefix: backupPrefix(uid) })
-  await getFirestore().recursiveDelete(
+  await openFirestore().recursiveDelete(
     account(uid).collection('submissionBackups'),
   )
 }
