@@ -122,8 +122,10 @@ Set `APP_VARIANT=dev` for prebuild and the build. Re-run
 `npx expo prebuild --clean` after you switch flavor. Dev settings come from the
 GitHub `development` environment; release builds use `production`.
 
-Human setup steps for the dev Firebase project are in
-[DEV_FIREBASE_SETUP.md](../../DEV_FIREBASE_SETUP.md).
+The dev project's Functions, secrets and params, its Firestore config
+(`firebase.dev.json`) and the GitHub variables it needs are in
+[DEV_FIREBASE_SETUP.md](../../DEV_FIREBASE_SETUP.md). Those files are
+git-ignored, like the Firebase app files above.
 
 ## Build settings and environment files
 
