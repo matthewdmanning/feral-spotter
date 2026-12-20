@@ -1,7 +1,14 @@
-import { useState } from 'react'
+/**
+ * features/settings/hooks/useCommunications.ts
+ * The Account page's Communications card state and actions.
+ */
+
+import { useRef, useState } from 'react'
 import { useChangeEmail } from '@/src/features/auth/hooks/useChangeEmail'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { saveEmailOptIn } from '@/src/features/permissions/hooks/saveEmailOptIn'
+import { settingsCopy } from '@/src/features/settings/copy/settingsCopy'
+import { authCopy } from '@/src/shared/config/text'
 import { FEATURE_FLAGS } from '@/src/shared/config/constants'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 
@@ -21,6 +28,8 @@ export function useCommunications() {
   const subscribed = useConsentStore((s) => s.emailOptIn === true)
   const emailField = useChangeEmail()
   const [pending, setPending] = useState<FieldAction | null>(null)
+  // A ref, not `pending`: two taps before a re-render must send one link.
+  const submitting = useRef(false)
   const offerUpdates = FEATURE_FLAGS.emailUpdates
   /** Without an address: the field's one action. */
   const fieldAction: FieldAction =
@@ -32,7 +41,8 @@ export function useCommunications() {
 
   /** Run the field's action; the keyboard's Done runs it too. */
   const submitField = async () => {
-    if (pending) return
+    if (submitting.current) return
+    submitting.current = true
     const action = fieldAction
     setPending(action)
     try {
@@ -40,6 +50,7 @@ export function useCommunications() {
       // The choice is recorded at once; its sync finishes on its own.
       if (sent && action === 'subscribe') void saveEmailOptIn(true)
     } finally {
+      submitting.current = false
       setPending(null)
     }
   }
@@ -50,6 +61,9 @@ export function useCommunications() {
     subscribed,
     emailField,
     fieldAction,
+    /** The field's button label. */
+    fieldLabel:
+      fieldAction === 'subscribe' ? settingsCopy.subscribe : authCopy.addEmail,
     /** The field action in flight, so only its button shows progress. */
     pending,
     subscribe,

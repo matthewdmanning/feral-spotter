@@ -18,6 +18,7 @@ export function useMembershipsScreen() {
   const savedOrder = useMembershipOrderStore((s) =>
     query.uid ? s.orders[query.uid] : undefined,
   )
+  const setOrder = useMembershipOrderStore((s) => s.setOrder)
   const [code, setCode] = useState('')
   // Organization ids while Arrange is active; null otherwise.
   const [draftOrder, setDraftOrder] = useState<string[] | null>(null)
@@ -66,8 +67,7 @@ export function useMembershipsScreen() {
       setDraftOrder(memberships.map((m) => m.organizationId)),
     cancelArranging: stopArranging,
     saveOrder: () => {
-      if (query.uid && draftOrder)
-        useMembershipOrderStore.getState().setOrder(query.uid, draftOrder)
+      if (query.uid && draftOrder) setOrder(query.uid, draftOrder)
       stopArranging()
     },
     openOrganization: (id: string) =>

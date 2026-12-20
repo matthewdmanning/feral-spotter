@@ -10,7 +10,8 @@
 import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import type { ReactNode } from 'react'
 import { Text } from '@/src/shared/ui/atoms/Text'
-import { KeyboardAvoidingView, Modal, ScrollView } from 'react-native'
+import { Modal, ScrollView } from 'react-native'
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller'
 import { useUnistyles } from 'react-native-unistyles'
 import { dialogShell } from '@/src/shared/ui/organisms/dialogShell.styles'
 
@@ -41,7 +42,8 @@ export function DialogShell({
     >
       {/* NAV-6: an input in the sheet (Add email) must not sit under the
           keyboard. A Modal is outside the window's own resize, so the
-          backdrop pads itself. */}
+          backdrop pads itself, following the keyboard frame by frame
+          (react-native-keyboard-controller works inside a Modal). */}
       <KeyboardAvoidingView
         behavior="padding"
         style={[

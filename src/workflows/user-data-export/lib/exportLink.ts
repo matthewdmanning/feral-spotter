@@ -28,11 +28,14 @@ export interface ExportLink {
 /** Ask the server for a download link to the caller's data copy. */
 export type RequestExportLink = (signal?: AbortSignal) => Promise<ExportLink>
 
+/** Production links are https. Only a dev build may use the emulator's http. */
+const LINK_SCHEME = __DEV__ ? /^https?:\/\// : /^https:\/\//
+
 const isLink = (value: unknown): value is ExportLink => {
   const link = value as Partial<ExportLink> | null
   return (
     typeof link?.url === 'string' &&
-    /^https?:\/\//.test(link.url) &&
+    LINK_SCHEME.test(link.url) &&
     typeof link.expiresAt === 'string'
   )
 }
