@@ -15,11 +15,9 @@ import { submissionPhoto } from '@/src/test-utils/photoFixtures'
  * confirmation. Real photo and UI stores, so the origin comes from the
  * store's own timestamp.
  */
-jest.mock('expo-router', () => ({
-  useIsFocused: () => true,
-  router: { replace: jest.fn(), navigate: jest.fn(), push: jest.fn() },
-  Stack: { Screen: () => null },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 jest.mock('@/src/features/auth/lib/useAuth', () => ({
   useAuth: () => ({ isReady: true, isAuthenticated: true }),
 }))

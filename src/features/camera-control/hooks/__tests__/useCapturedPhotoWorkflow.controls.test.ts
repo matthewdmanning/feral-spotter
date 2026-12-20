@@ -3,10 +3,9 @@ import { useCapturedPhotoWorkflow } from '@/src/features/camera-control/hooks/us
 import { useDraftStartupStore } from '@/src/features/draft-submission/hooks/useDraftStartupStore'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
 
-jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), navigate: jest.fn() },
-  useIsFocused: () => true,
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 // The hook reads gallery permission on mount; the native module is absent.
 jest.mock('@/src/features/permissions/lib/gallerySavePermission', () => ({
   gallerySavePermission: {

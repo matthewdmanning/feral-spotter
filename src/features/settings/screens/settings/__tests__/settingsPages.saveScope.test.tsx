@@ -12,9 +12,9 @@ import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { FEATURE_FLAGS } from '@/src/shared/config/constants'
 
-jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), push: jest.fn() },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 
 const mutableFeatureFlags = FEATURE_FLAGS as {
   experimentalCamera: boolean

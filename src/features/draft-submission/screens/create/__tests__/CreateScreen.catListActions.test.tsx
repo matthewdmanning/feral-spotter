@@ -222,7 +222,10 @@ describe('Cat List with no cats left (#299)', () => {
     await waitFor(() =>
       expect(screen.getByText(/Describe at least one cat/)).toBeTruthy(),
     )
-    const finished = screen.getByText(submissionCopy.finishedLabel)
+    // The button carries the disabled state; its label Text does not.
+    const finished = screen.getByRole('button', {
+      name: submissionCopy.finishedLabel,
+    })
     expect(finished).toBeDisabled()
     await userEvent.press(finished)
     expect(mockHandleDone).not.toHaveBeenCalled()

@@ -19,9 +19,9 @@ import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
  *
  * Uses the real persisted stores; only native storage and navigation are mocked.
  */
-jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 
 const box = {
   lowerLeftX: 0.1,

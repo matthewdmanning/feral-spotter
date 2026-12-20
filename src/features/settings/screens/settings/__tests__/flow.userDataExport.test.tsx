@@ -42,9 +42,9 @@ jest.mock('@/src/shared/config/constants', () => ({
   EXPORT_USER_DATA_TIMEOUT_MS: 60_000,
 }))
 
-jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), push: jest.fn(), replace: jest.fn() },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 
 const LINK = {
   url: 'https://storage.example.com/exports/u/copy.json?X-Goog-Signature=abc',

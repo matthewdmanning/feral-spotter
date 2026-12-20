@@ -57,9 +57,9 @@ jest.mock('@/src/shared/config/constants', () => {
   )
 })
 
-jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), push: jest.fn(), replace: jest.fn() },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 
 const UNLINK_URL = 'https://functions.example.com/unlinkProvider'
 const UID = 'dev-stub-uid'
