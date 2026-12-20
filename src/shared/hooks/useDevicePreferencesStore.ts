@@ -20,6 +20,12 @@ interface DevicePreferencesState {
   hapticsOn: boolean
   setThemeMode: (mode: ThemeMode) => void
   setHapticsOn: (on: boolean) => void
+  /**
+   * Back to the defaults after MMKV is cleared (Delete My Account): the
+   * theme returns to system and the store re-reads haptics, so no page
+   * keeps showing a choice the device no longer holds.
+   */
+  resetToDefaults: () => void
 }
 
 export const useDevicePreferencesStore = create<DevicePreferencesState>()(
@@ -33,6 +39,10 @@ export const useDevicePreferencesStore = create<DevicePreferencesState>()(
     setHapticsOn: (hapticsOn) => {
       saveHapticsEnabled(hapticsOn)
       set({ hapticsOn })
+    },
+    resetToDefaults: () => {
+      saveThemeMode('system')
+      set({ themeMode: 'system', hapticsOn: getHapticsEnabled() })
     },
   }),
 )

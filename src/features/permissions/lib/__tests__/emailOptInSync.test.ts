@@ -1,8 +1,10 @@
 import { waitFor } from '@testing-library/react-native'
 import { http, HttpResponse } from 'msw'
 import { authProvider } from '@/src/features/auth/lib'
+import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { saveEmailOptIn } from '@/src/features/permissions/hooks/saveEmailOptIn'
 import { enqueueEmailOptInSync } from '@/src/features/permissions/lib/emailOptInSync'
+import * as constants from '@/src/shared/config/constants'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import { server } from '@/src/test-utils/mswServer'
@@ -17,6 +19,7 @@ import { server } from '@/src/test-utils/mswServer'
 
 const URL = 'https://sync.example/fn'
 jest.mock('@/src/shared/config/constants', () => ({
+  __esModule: true,
   ...jest.requireActual('@/src/shared/config/constants'),
   EMAIL_SYNC_URL: 'https://sync.example/fn',
 }))
@@ -40,6 +43,10 @@ beforeEach(async () => {
   sent = []
   jest.spyOn(console, 'error').mockImplementation(() => {})
   await authProvider.signInWithEmail('me@example.com', 'secret')
+  useAuthStore.setState({
+    user: { uid: 'observer', email: 'me@example.com' },
+    isReady: true,
+  })
   useConsentStore.setState({
     choicesUid: 'observer',
     emailOptIn: null,
@@ -122,6 +129,30 @@ it('a failed background retry keeps the debt and shows nothing', async () => {
   })
 
   expect(outcome).toEqual({ failed: true, revocationOwed: true })
+  expect(owed()).toBe(true)
+  expect(dialog()).toBeNull()
+})
+
+it.each([
+  [
+    'the account has no address yet',
+    () => {
+      useAuthStore.setState({ user: { uid: 'observer', email: null } })
+    },
+  ],
+  [
+    'the build has no sync URL',
+    () => {
+      jest.replaceProperty(constants, 'EMAIL_SYNC_URL', undefined)
+    },
+  ],
+])('sends nothing and keeps the debt when %s', async (_case, arrange) => {
+  arrange()
+  answer(204)
+
+  await saveEmailOptIn(true)
+
+  expect(sent).toEqual([])
   expect(owed()).toBe(true)
   expect(dialog()).toBeNull()
 })

@@ -370,12 +370,18 @@ export const deleteAccount = onCall(
 // caller's account, consent records, Sighting metadata (photos listed, not
 // sent) and organization records, kept a day. Read-only. Signing needs
 // Service Account Token Creator on the Functions service account.
-export const exportUserData = onCall((request) =>
-  handleExportUserData(
-    request,
-    createDataExportPorts({ bucket: BUCKET_NAME }),
-    createFirebaseExportLinkStore({ bucket: BUCKET_NAME }),
-  ),
+// The server outlasts the app's 60 s wait (EXPORT_USER_DATA_TIMEOUT_MS), so
+// a large account's copy still finishes and the next tap links to it.
+const EXPORT_USER_DATA_TIMEOUT_SECONDS = 180
+
+export const exportUserData = onCall(
+  { timeoutSeconds: EXPORT_USER_DATA_TIMEOUT_SECONDS },
+  (request) =>
+    handleExportUserData(
+      request,
+      createDataExportPorts({ bucket: BUCKET_NAME }),
+      createFirebaseExportLinkStore({ bucket: BUCKET_NAME }),
+    ),
 )
 
 // #537: delete the caller's Submissions, their backups and their PostHog

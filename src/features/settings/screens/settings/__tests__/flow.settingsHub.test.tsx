@@ -60,7 +60,7 @@ it.each(pageRows)(
   async (row, pathname, heading) => {
     await openSettings()
 
-    await userEvent.press(screen.getByRole('link', { name: row }))
+    await userEvent.press(screen.getByRole('button', { name: row }))
 
     expect(screen).toHavePathname(pathname)
     expect(screen.getByText(heading)).toBeOnTheScreen()
@@ -69,16 +69,18 @@ it.each(pageRows)(
 
 it.each(pageRows)('Back from %s returns to Settings', async (row) => {
   await openSettings()
-  await userEvent.press(screen.getByRole('link', { name: row }))
+  await userEvent.press(screen.getByRole('button', { name: row }))
 
   await testRouter.back('/settings')
 
-  expect(screen.getByRole('link', { name: row })).toBeOnTheScreen()
+  expect(screen.getByRole('button', { name: row })).toBeOnTheScreen()
 })
 
 it('Privacy and Data opens the Data Usage Agreement', async () => {
   await openSettings()
-  await userEvent.press(screen.getByRole('link', { name: 'Privacy and Data' }))
+  await userEvent.press(
+    screen.getByRole('button', { name: 'Privacy and Data' }),
+  )
 
   await userEvent.press(
     screen.getByRole('link', { name: 'Data Usage Agreement' }),

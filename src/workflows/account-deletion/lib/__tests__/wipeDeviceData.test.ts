@@ -1,4 +1,6 @@
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
+import { useDevicePreferencesStore } from '@/src/shared/hooks/useDevicePreferencesStore'
+import { getHapticsEnabled } from '@/src/shared/lib/haptics'
 import { wipeDeviceData } from '@/src/workflows/account-deletion/lib/accountDeletion'
 
 /**
@@ -18,4 +20,20 @@ test('wiping the device forgets the device permission history', async () => {
   expect(state.permissionInstallationIds).toEqual({})
   expect(state.devicePermissionStatuses).toEqual({})
   expect(state.devicePermissionRecords).toEqual({})
+})
+
+/**
+ * Catches: Settings still showing Dark and haptics off after Delete My
+ * Account, while the device has gone back to its defaults.
+ */
+test('wiping the device resets the theme and haptics the store shows', async () => {
+  useDevicePreferencesStore.getState().setThemeMode('dark')
+  useDevicePreferencesStore.getState().setHapticsOn(false)
+
+  await wipeDeviceData()
+
+  const state = useDevicePreferencesStore.getState()
+  expect(state.themeMode).toBe('system')
+  expect(state.hapticsOn).toBe(getHapticsEnabled())
+  expect(state.hapticsOn).toBe(true)
 })

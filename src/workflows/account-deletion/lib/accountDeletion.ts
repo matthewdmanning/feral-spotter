@@ -19,8 +19,8 @@ import { useMembershipOrderStore } from '@/src/features/organizations/membership
 import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
 import { forgetPostHogDevice } from '@/src/shared/analytics/posthogClient'
 import { DELETE_ACCOUNT_URL } from '@/src/shared/config/constants'
-import { setThemeMode } from '@/src/shared/config/unistyles'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
+import { useDevicePreferencesStore } from '@/src/shared/hooks/useDevicePreferencesStore'
 import { postCallable, type CallableAnswer } from '@/src/shared/lib/callable'
 import { mmkvInstance } from '@/src/shared/lib/storage'
 import {
@@ -64,18 +64,18 @@ export async function deleteAccountOnServer(
   await callDeletionCallable(url, uid, { deleteSightings }, 'Delete account')
 }
 
-/**
- * Call a deletion callable (`deleteAccount`, `deleteSightings`) over its
- * HTTPS protocol, for `uid`. The token is refreshed so it carries the
- * sign-in time of the re-authentication just done. Resolves with the
- * callable's result once the server answers `deleted`.
- */
 /** What the deletion callables return in `result`. */
 interface DeletionAnswer {
   deleted?: boolean
   analyticsEpoch?: unknown
 }
 
+/**
+ * Call a deletion callable (`deleteAccount`, `deleteSightings`) over its
+ * HTTPS protocol, for `uid`. The token is refreshed so it carries the
+ * sign-in time of the re-authentication just done. Resolves with the
+ * callable's result once the server answers `deleted`.
+ */
 export async function callDeletionCallable(
   url: string,
   uid: string,
@@ -163,7 +163,7 @@ export async function wipeDeviceData(): Promise<boolean> {
     },
     ...ACCOUNT_STORES.map(reset),
     () => mmkvInstance.clearAll(),
-    () => setThemeMode('system'),
+    () => useDevicePreferencesStore.getState().resetToDefaults(),
     // History rows, the current-draft pointer and every store's saved state.
     () => AsyncStorage.clear(),
     () => deleteCacheFiles(),

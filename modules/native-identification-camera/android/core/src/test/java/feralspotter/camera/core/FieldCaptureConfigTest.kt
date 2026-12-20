@@ -217,6 +217,25 @@ class FieldCaptureConfigTest {
   }
 
   /**
+   * The failure this guards: a camera reports an array size that its RAW
+   * stream does not offer. The resolution filter would then keep no size and
+   * the bind would fail. The device must resolve to JPEG instead.
+   */
+  @Test
+  fun rawWithNoArraySizedStreamFallsBackToJpeg() {
+    val arrays = rawSizesAtSensorArray(
+      rawSizes = listOf(4080 to 2288, 2032 to 1536),
+      arraySizes = setOf(4080 to 3072)
+    )
+    val device = FieldCaptureDevice(
+      false, withRaw, emptySet(), emptySet(), emptySet(), emptySet(), arrays
+    )
+
+    assertTrue(arrays.isEmpty())
+    assertEquals(ImageCapture.OUTPUT_FORMAT_JPEG, FieldCondition.LOW_LIGHT.resolve(device).outputFormat)
+  }
+
+  /**
    * The failure this guards: Night resolves to the Night config on a device
    * without the extension, so the session binds an extension selector the
    * device cannot serve. It must run low_light and still say Night was asked.

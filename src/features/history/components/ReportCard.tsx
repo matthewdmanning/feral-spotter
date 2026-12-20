@@ -1,3 +1,4 @@
+import { catCountLabel } from '@/src/shared/utils/catCountLabel'
 import { formatCopy, formatCount, historyCopy } from '@/src/shared/config/text'
 import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { memo } from 'react'
@@ -12,7 +13,6 @@ import {
 import { selectionHaptic } from '@/src/shared/lib/haptics'
 import { openSighting } from '@/src/features/history/hooks/openSighting'
 import {
-  catCountLabel,
   reportCardTime,
   sightingCardAction,
   sightingRoute,

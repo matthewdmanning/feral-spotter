@@ -46,13 +46,12 @@ const MODAL_TITLE: Record<PickerMode, string> = {
 const STEP_LABEL = { date: dateTime.date, time: dateTime.time } as const
 
 /** The device's date format, as the History cards show it. */
-const FORMAT: Record<PickerMode, (iso: string) => string> = {
+const FORMAT: Record<PickerMode, (value: Date) => string> = {
   date: formatDate,
   time: formatTime,
   datetime: formatDateTime,
 }
-const formatValue = (date: Date, mode: PickerMode) =>
-  FORMAT[mode](date.toISOString())
+const formatValue = (date: Date, mode: PickerMode) => FORMAT[mode](date)
 
 export function DateTimePickerButton({
   value,

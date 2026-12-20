@@ -89,7 +89,7 @@ it('the Organizations tab opens Organization Sharing', async () => {
   await act(async () => router.navigate('/organizations'))
 
   await userEvent.press(
-    await screen.findByRole('link', { name: 'Organization Sharing' }),
+    await screen.findByRole('button', { name: 'Organization Sharing' }),
   )
 
   expect(screen).toHavePathname('/organization-sharing')

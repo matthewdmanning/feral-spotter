@@ -2,9 +2,11 @@
  * Shared Sightings on a native map: a pin for each precise location and a
  * shaded area for each approximate one. The camera frames them all and only
  * moves when the set of sightings does, so selecting one or a background
- * refresh never snaps a user's pan back. Tiles stay light in both themes.
+ * refresh never snaps a user's pan back. Tiles and the area colours follow
+ * the app theme.
  */
 
+import { catCountLabel } from '@/src/shared/utils/catCountLabel'
 import { useMemo } from 'react'
 import { Platform, View } from 'react-native'
 import { useMapFrame } from '@/src/shared/hooks/useMapFrame'
@@ -15,7 +17,6 @@ import { mapViewForSpots, type MapSize } from '@/src/shared/lib/mapView'
 import type { SharedSighting } from '@/src/features/organizations/sharing/hooks/useSharedSightings'
 import {
   areaCorners,
-  catCountLabel,
   sightingMapPoints,
 } from '@/src/features/organizations/sharing/lib/sightings'
 import { styles } from './styles'

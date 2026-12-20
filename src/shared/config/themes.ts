@@ -176,15 +176,13 @@ const layout = {
 } as const
 
 /**
- * Approximate areas drawn on a map. Tiles stay light in both app themes, so
- * these are fixed: a translucent fill keeps the streets readable under it,
- * and the opaque edge marks the area against the tiles.
+ * Approximate areas drawn on a map. Map tiles follow the app theme
+ * (PlatformMap), so each theme draws the area in its own terracotta
+ * (`colors.selection`): a translucent fill keeps the streets readable under
+ * it, and the opaque edge marks the area against the tiles.
  */
-const mapArea = {
-  fill: '#8F4D2940',
-  stroke: '#8F4D29',
-  strokeWidth: 2,
-} as const
+const mapArea = (color: string) =>
+  ({ fill: `${color}40`, stroke: color, strokeWidth: 2 }) as const
 
 const iconSize = {
   sm: 16,
@@ -285,7 +283,6 @@ const sharedTokens = {
   controlWidth,
   interaction,
   catPalette,
-  mapArea,
   reticle,
   cropFrame,
   borderWidth,
@@ -416,6 +413,7 @@ export const darkTheme = {
     pressed: 'inset 0 2px 6px rgba(11,7,3,0.45)',
     well: 'inset 0 2px 5px rgba(11,7,3,0.50), inset 0 -1px 0 rgba(255,255,255,0.06)',
   },
+  mapArea: mapArea('#FFB692'),
   ...sharedTokens,
 } as const
 
@@ -495,5 +493,6 @@ export const lightTheme = {
     pressed: 'inset 0 2px 6px rgba(33,26,19,0.22)',
     well: 'inset 0 2px 4px rgba(33,26,19,0.12), inset 0 -1px 0 rgba(255,255,255,0.8)',
   },
+  mapArea: mapArea('#8F4D29'),
   ...sharedTokens,
 } as const

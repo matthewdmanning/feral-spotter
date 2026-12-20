@@ -85,7 +85,7 @@ export function useSubmissionSharing() {
     hasLocation,
     directory,
     savedCoverageDate: directory.cache
-      ? formatDate(new Date(directory.cache.fetchedAt).toISOString())
+      ? formatDate(directory.cache.fetchedAt)
       : null,
     isSelected: (id: string) => selectedIds.includes(id),
     /** Picking or clearing an organization withdraws its decline. */

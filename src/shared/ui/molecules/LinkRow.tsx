@@ -1,6 +1,7 @@
 /**
  * shared/ui/molecules/LinkRow.tsx
- * A row that opens another screen: optional icon, the screen's name, an
+ * A row that opens another screen in the app, announced as a button (a
+ * link reads as leaving the app): optional icon, the screen's name, an
  * optional summary of its current value, and a caret. The label must match
  * the title of the screen it opens.
  */
@@ -29,7 +30,7 @@ export function LinkRow({ label, summary, Icon, onPress }: LinkRowProps) {
         selectionHaptic()
         onPress()
       }}
-      accessibilityRole="link"
+      accessibilityRole="button"
       accessibilityLabel={label}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >

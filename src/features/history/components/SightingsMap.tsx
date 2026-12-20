@@ -10,10 +10,11 @@
  * Apple Maps markers take no custom image: iOS shows an SF Symbol cat for one
  * cat and the count as the marker's monogram for more (iOS 17+).
  *
- * Tiles stay light in both app themes: the pin colours are chosen against
- * light tiles.
+ * Tiles follow the app theme (PlatformMap). The baked pin colours were
+ * chosen against light tiles.
  */
 
+import { catCountLabel } from '@/src/shared/utils/catCountLabel'
 import { reportError } from '@/src/shared/analytics/analytics'
 import catPin from '@/assets/images/catPins/cat-pin.png'
 import catPin2 from '@/assets/images/catPins/cat-pin-2.png'
@@ -27,7 +28,6 @@ import catPin9 from '@/assets/images/catPins/cat-pin-9.png'
 import catPinMany from '@/assets/images/catPins/cat-pin-many.png'
 import {
   MAX_BADGE_COUNT,
-  catCountLabel,
   pinBadge,
   type PinBadge,
   type SightingSpot,

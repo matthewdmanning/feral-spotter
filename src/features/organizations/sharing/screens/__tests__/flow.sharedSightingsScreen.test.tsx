@@ -16,7 +16,14 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  * - Sighting list: shared Sighting summary is available.
  * - Details: cat attributes use readable labels and values.
  * - Photo loading: next photo waits for the current request to finish.
- * Events: select a Sighting, request each photo, resolve a photo response.
+ * - Photo failed: the error and "Retry photo"; the next photo has started.
+ * Events: select a Sighting, request each photo, resolve a photo response,
+ * a photo request fails, Retry photo fails again.
+ *
+ * Flow: retrying a failed photo
+ * A photo fails and the member retries it, and it fails again. Only the one
+ * next photo may have started: a retry that counted as another settle
+ * would start a third photo early.
  */
 test('a selected sighting shows readable cat details and loads its photos one at a time', async () => {
   const user = userEvent.setup()
@@ -70,4 +77,52 @@ test('a selected sighting shows readable cat details and loads its photos one at
   await waitFor(() =>
     expect(photoRequests().map((body) => body.index)).toEqual([0, 1]),
   )
+})
+
+test('retrying a failed photo does not start a later photo early', async () => {
+  const user = userEvent.setup()
+  useAuthStore.setState({ user: { uid: 'member', email: null }, isReady: true })
+  useUIStore.setState({ isOnline: true })
+  useOrganizationsFlag.setState({ enabled: true })
+  const service = await fakeOrganizationsService((body) => {
+    if (body.action === 'sharedPhoto')
+      // The first photo always fails; later photos never answer.
+      return body.index === 0 ? { status: 500 } : new Promise(() => {})
+    return {
+      status: 200,
+      body: {
+        sightings: [
+          {
+            id: 'pin',
+            catCount: 1,
+            generalLocation: { south: 1, north: 1.01, west: 2, east: 2.01 },
+            cats: [],
+            photoCount: 3,
+          },
+        ],
+        cursor: null,
+      },
+    }
+  })
+  await renderRouter(
+    { 'organizations/[id]/sightings': SharedSightingsScreen },
+    {
+      initialUrl: '/organizations/org/sightings',
+      wrapper: queryWrapper().wrapper,
+    },
+  )
+  await user.press(
+    await screen.findByRole('button', {
+      name: 'Sighting 1: 1 cat · Approximate area',
+    }),
+  )
+  const photoIndexes = () =>
+    service.requests
+      .filter((body) => body.action === 'sharedPhoto')
+      .map((body) => body.index)
+
+  await user.press(await screen.findByText('Retry photo'))
+  await screen.findByText('Retry photo')
+  await waitFor(() => expect(photoIndexes()).toEqual([0, 1, 0]))
+  expect(photoIndexes()).not.toContain(2)
 })

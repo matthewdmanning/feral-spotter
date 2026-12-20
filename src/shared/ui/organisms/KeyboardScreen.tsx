@@ -25,6 +25,10 @@ interface KeyboardScreenProps {
   contentContainerStyle?: StyleProp<ViewStyle>
   /** Drawn above the scroll column, such as dialogs. */
   overlay?: ReactNode
+  /** Pinned below the scroll column, such as a Save and Cancel row. */
+  footer?: ReactNode
+  /** False while a drag inside the column owns the gesture. */
+  scrollEnabled?: boolean
 }
 
 export function KeyboardScreen({
@@ -33,6 +37,8 @@ export function KeyboardScreen({
   scrollStyle,
   contentContainerStyle,
   overlay,
+  footer,
+  scrollEnabled = true,
 }: KeyboardScreenProps) {
   const { theme } = useUnistyles()
   return (
@@ -43,9 +49,11 @@ export function KeyboardScreen({
         contentContainerStyle={contentContainerStyle}
         bottomOffset={theme.spacing.lg}
         keyboardShouldPersistTaps="handled"
+        scrollEnabled={scrollEnabled}
       >
         {children}
       </KeyboardAwareScrollView>
+      {footer}
       {overlay}
     </View>
   )

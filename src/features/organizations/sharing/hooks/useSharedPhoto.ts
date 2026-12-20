@@ -1,12 +1,12 @@
 /**
  * features/organizations/sharing/hooks/useSharedPhoto.ts
- * One shared Sighting photo. It reports each settle, success or failure, so
- * the next photo can start. Shared photos stay memory-only: the query is
+ * One shared Sighting photo. It reports its first settle, success or
+ * failure, once, so the next photo can start; a retry does not report again. Shared photos stay memory-only: the query is
  * dropped as soon as nothing shows it.
  */
 
 import { useQuery } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import {
   isRequestCancelled,
   organizationErrorMessage,
@@ -46,8 +46,13 @@ export function useSharedPhoto({
   })
   const { dataUpdatedAt, errorUpdatedAt, refetch } = query
 
+  // Once per photo: the caller counts settles to start the next photo, so
+  // a retry or a refetch must not count again.
+  const reported = useRef(false)
   useEffect(() => {
-    if (dataUpdatedAt || errorUpdatedAt) onSettled()
+    if (reported.current || !(dataUpdatedAt || errorUpdatedAt)) return
+    reported.current = true
+    onSettled()
   }, [dataUpdatedAt, errorUpdatedAt, onSettled])
 
   const error =

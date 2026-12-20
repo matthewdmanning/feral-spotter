@@ -83,7 +83,7 @@ const render = (initialUrl: string) =>
 it('from another tab, Back skips the visited page and returns to that tab', async () => {
   await render('/feral-reports')
   await act(async () => router.navigate('/settings'))
-  await userEvent.press(screen.getByRole('link', { name: 'Account' }))
+  await userEvent.press(screen.getByRole('button', { name: 'Account' }))
   expect(screen).toHavePathname('/settings/account')
 
   await pressBack()

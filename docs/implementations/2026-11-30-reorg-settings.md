@@ -353,3 +353,26 @@
 | `src/features/organizations/membership/screens/__tests__/flow.organizationsTab.test.tsx` | The Organizations tab opens Organization Sharing.             |
 
 **Verification:** `npm run typecheck` and eslint: clean. Jest: 175 suites, 853 tests. A device drive should check the hub summaries and the footers in both themes.
+
+## 2026-12-20 — fix (PR 577 review)
+
+**Purpose:** fix the PR 577 review findings in Settings, email sync, Download My Data and account deletion.
+**Change:**
+
+- Delete My Account resets `useDevicePreferencesStore` (`resetToDefaults`), so Settings no longer shows the old theme and haptics after MMKV is cleared.
+- The email sync sends nothing while the account has no address or the build has no `EMAIL_SYNC_URL`. The choice stays owed; `useEmailSyncRetry` delivers it once the address arrives. Before, a Subscribe sent a request the backend refused with 400, and a build without the URL settled the debt without sending it.
+- `exportUserData` runs up to 180 s, past the app's 60 s wait, so a large account's copy still finishes and the next tap links to it.
+- `LinkRow` is announced as a button: it opens a screen in the app, and a link reads as leaving it.
+- The deletion callable's doc comment sits on the function again.
+
+Related: [organization sharing](2026-11-09-feat-organization-sharing.md#2026-12-20--fix-pr-577-review), [organization membership](2026-11-09-feat-organization-membership.md#2026-12-20--refactor-pr-577-review), [RAW+JPEG](2026-11-16-raw-jpeg-upload.md#2026-12-20--fix-pr-577-review).
+
+**Tests:**
+
+| Test file                                                                       | What it verifies                                                             |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `src/workflows/account-deletion/lib/__tests__/wipeDeviceData.test.ts`           | After the wipe, the store shows the system theme and default haptics.        |
+| `src/features/permissions/lib/__tests__/emailOptInSync.test.ts`                 | No address or no sync URL: nothing is sent, the debt stays, no dialog shows. |
+| `src/features/settings/screens/settings/__tests__/flow.communications.test.tsx` | Subscribe without an address sends nothing until the address is verified.    |
+
+**Verification:** `npm run typecheck`, eslint and Functions `tsc`: clean. Jest: 187 suites, 922 tests. Functions: 18 suites, 184 tests. No device drive.

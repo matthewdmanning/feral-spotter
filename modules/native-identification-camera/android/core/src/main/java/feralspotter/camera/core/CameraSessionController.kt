@@ -542,11 +542,22 @@ class CameraSessionController(
       opticalStabilizationModes = modes(
         CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION
       ),
-      sensorArraySizes = setOfNotNull(
-        characteristics.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)
-          ?.let { it.width to it.height },
-        characteristics.get(CameraCharacteristics.SENSOR_INFO_PRE_CORRECTION_ACTIVE_ARRAY_SIZE)
-          ?.let { it.width() to it.height() }
+      // Only array sizes the RAW stream offers: a resolution filter that
+      // keeps no size fails the bind instead of falling back to JPEG.
+      sensorArraySizes = rawSizesAtSensorArray(
+        rawSizes = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
+          ?.let { map ->
+            map.getOutputSizes(ImageFormat.RAW_SENSOR).orEmpty() +
+              map.getHighResolutionOutputSizes(ImageFormat.RAW_SENSOR).orEmpty()
+          }
+          .orEmpty()
+          .map { it.width to it.height },
+        arraySizes = setOfNotNull(
+          characteristics.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)
+            ?.let { it.width to it.height },
+          characteristics.get(CameraCharacteristics.SENSOR_INFO_PRE_CORRECTION_ACTIVE_ARRAY_SIZE)
+            ?.let { it.width() to it.height() }
+        )
       ),
       nightExtensionAvailable = nightExtensionAvailable
     )

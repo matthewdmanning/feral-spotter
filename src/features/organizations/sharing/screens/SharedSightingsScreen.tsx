@@ -1,3 +1,4 @@
+import { catCountLabel } from '@/src/shared/utils/catCountLabel'
 import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { Image } from 'expo-image'
@@ -18,10 +19,7 @@ import {
   useSharedSightings,
   type SharedSighting,
 } from '@/src/features/organizations/sharing/hooks/useSharedSightings'
-import {
-  catCountLabel,
-  sightingLocationLabel,
-} from '@/src/features/organizations/sharing/lib/sightings'
+import { sightingLocationLabel } from '@/src/features/organizations/sharing/lib/sightings'
 import { useSharedPhoto } from '@/src/features/organizations/sharing/hooks/useSharedPhoto'
 import { SharedSightingsMap } from '@/src/features/organizations/sharing/components/SharedSightingsMap'
 import { PinInteractions } from '@/src/features/organizations/interactions/components/PinInteractions'

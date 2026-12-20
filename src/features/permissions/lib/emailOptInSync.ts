@@ -9,12 +9,15 @@
  */
 
 import { reportError } from '@/src/shared/analytics/analytics'
+import { EMAIL_SYNC_URL } from '@/src/shared/config/constants'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
+import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { syncEmailSubscription } from '@/src/features/permissions/lib/syncEmailSubscription'
 
 /**
- * `skipped`: the choice changed, or nothing was owed. `failed`: the debt
+ * `skipped`: the choice changed, nothing was owed, or it cannot be
+ * delivered yet (no address, no sync URL; the debt stays). `failed`: the debt
  * stays for a later retry; `revocationOwed` when the failed sync was an
  * unsubscribe that is still the choice.
  */
@@ -56,15 +59,22 @@ export function enqueueEmailOptInSync(
   const operation = emailSyncQueue.then(async (): Promise<EmailSyncOutcome> => {
     const current = useConsentStore.getState()
     if (
+      !uid ||
       current.choicesUid !== uid ||
       current.emailOptIn !== enabled ||
       !current.emailSyncOwed
     ) {
       return 'skipped'
     }
+    // Not deliverable yet, so the debt stays owed and nothing is sent: the
+    // backend reads the address from the ID token, and a build without the
+    // sync URL has nowhere to send it. useEmailSyncRetry tries again once
+    // the account has an address.
+    const user = useAuthStore.getState().user
+    if (!EMAIL_SYNC_URL || user?.uid !== uid || !user.email) return 'skipped'
     try {
       await syncWithOneRetry(enabled, freshToken)
-      if (uid) useConsentStore.getState().settleEmailSync(uid, enabled)
+      useConsentStore.getState().settleEmailSync(uid, enabled)
       return 'synced'
     } catch (error) {
       reportError('[email] subscription sync failed:', error)

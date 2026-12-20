@@ -190,9 +190,9 @@ export const asTimeoutMs = (
 /**
  * Download My Data gives up after this, so a stalled request frees the
  * button and can be tried again. Set EXPO_PUBLIC_EXPORT_USER_DATA_TIMEOUT_MS
- * to change it. Unset or invalid means 60 s, the callable's own time limit.
- * The app's clock starts before the server's, so the app gives up a moment
- * first; a copy the server finishes anyway is linked to on the next tap.
+ * to change it. Unset or invalid means 60 s. The callable runs up to 180 s
+ * (functions/src/index.ts), so a copy the server finishes after the app
+ * gives up is linked to on the next tap.
  */
 export const EXPORT_USER_DATA_TIMEOUT_MS: number = asTimeoutMs(
   process.env.EXPO_PUBLIC_EXPORT_USER_DATA_TIMEOUT_MS,

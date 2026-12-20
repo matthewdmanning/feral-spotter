@@ -76,8 +76,6 @@ export const historyCopy = {
   noCats: 'No cats recorded.',
   catProfile: 'Profile Pic of cat {number}',
   spotSightings: 'Sightings at this spot',
-  noCatsCount: 'No cats',
-  catsCount: { one: '1 cat', other: '{count} cats' },
   photoCount: { one: '1 photo', other: '{count} photos' },
   card: 'Sighting, {status}, {when}',
   resumeHint: 'Continues this sighting',
@@ -120,6 +118,9 @@ export const historyCopy = {
 } as const
 
 export const commonCopy = {
+  /** A Sighting's or spot's cat count (shared/utils/catCountLabel). */
+  noCatsCount: 'No cats',
+  catsCount: { one: '1 cat', other: '{count} cats' },
   cancel: 'Cancel',
   ok: 'OK',
   error: 'Error',
@@ -475,7 +476,6 @@ export const organizationCopy = {
     item: 'Sighting {number}: {cats} · {location}',
     preciseLocation: 'Precise location',
     approximateArea: 'Approximate area',
-    catCount: { one: '1 cat', other: '{count} cats' },
     preciseValue: '{latitude}, {longitude}',
     areaValue:
       'Approximate area: {south} to {north} latitude, {west} to {east} longitude',

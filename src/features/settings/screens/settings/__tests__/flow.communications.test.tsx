@@ -35,7 +35,7 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
  * - No address: field and Subscribe (Add Email with the flag off); no error.
  * - Invalid entry: field shows the error; nothing is sent.
  * - Link sent: "Verification sent to …" and "Use a Different Email"; opt-in
- *   recorded; the list sync cannot land (no address in the token yet).
+ *   recorded and owed; nothing is sent (no address in the token yet).
  * - Subscribed: the address, the "Email Updates" switch on; list has it.
  * - Unsubscribed: the address, the switch off; list dropped it.
  * Events: type, leave the field, press Subscribe / Add Email, flip the switch,
@@ -133,7 +133,9 @@ it('subscribes an account without an address once a valid one is verified, then 
   expect(changeEmail).toHaveBeenCalledWith('cat@example.org')
   expect(screen.getByText('Check your email')).toBeOnTheScreen()
   expect(useConsentStore.getState().emailOptIn).toBe(true)
-  await waitFor(() => expect(synced).toEqual([{ subscribed: true }]))
+  // No address yet: nothing is sent, and the choice stays owed.
+  expect(synced).toEqual([])
+  expect(useConsentStore.getState().emailSyncOwed).toBe(true)
   await pressDialogButton('OK')
   expect(
     screen.getByText('Verification sent to cat@example.org'),
@@ -147,9 +149,7 @@ it('subscribes an account without an address once a valid one is verified, then 
       isReady: true,
     })
   })
-  await waitFor(() =>
-    expect(synced).toEqual([{ subscribed: true }, { subscribed: true }]),
-  )
+  await waitFor(() => expect(synced).toEqual([{ subscribed: true }]))
   expect(authProvider.getToken).toHaveBeenLastCalledWith(true)
   expect(screen.getByText('cat@example.org')).toBeOnTheScreen()
   const updates = () => screen.getByRole('switch', { name: 'Email Updates' })
@@ -227,7 +227,7 @@ it('still subscribes when the app restarts between Subscribe and verification', 
   await userEvent.type(screen.getByLabelText('Email'), 'cat@example.org')
   await userEvent.press(screen.getByRole('button', { name: 'Subscribe' }))
   await pressDialogButton('OK')
-  await waitFor(() => expect(synced).toEqual([{ subscribed: true }]))
+  expect(synced).toEqual([])
   expect(useConsentStore.getState().emailSyncOwed).toBe(true)
 
   // The app is killed; the user follows the link; the app starts again
@@ -239,9 +239,7 @@ it('still subscribes when the app restarts between Subscribe and verification', 
   })
   await renderSettings()
 
-  await waitFor(() =>
-    expect(synced).toEqual([{ subscribed: true }, { subscribed: true }]),
-  )
+  await waitFor(() => expect(synced).toEqual([{ subscribed: true }]))
   await waitFor(() =>
     expect(useConsentStore.getState().emailSyncOwed).toBe(false),
   )

@@ -42,10 +42,17 @@ const DATE_FMT = datedFormats(DATE_FIELDS)
 const DATE_TIME_FMT = datedFormats({ ...DATE_FIELDS, ...TIME_FIELDS })
 const TIME_FMT = deviceFormat(TIME_FIELDS)
 
+/**
+ * An ISO string, epoch milliseconds or a Date. Callers pass what they hold:
+ * converting first (`toISOString()`) throws on an invalid date before the
+ * guard below can catch it.
+ */
+export type DateInput = string | number | Date
+
 // Intl throws a RangeError on an invalid date; one bad row must not take
 // down the whole Reports list.
-function parse(iso: string): Date | null {
-  const d = new Date(iso)
+function parse(value: DateInput): Date | null {
+  const d = new Date(value)
   return Number.isNaN(d.getTime()) ? null : d
 }
 
@@ -55,10 +62,10 @@ function parse(iso: string): Date | null {
  */
 function formatDated(
   formats: ReturnType<typeof datedFormats>,
-  iso: string,
+  value: DateInput,
   now: Date,
 ): string {
-  const d = parse(iso)
+  const d = parse(value)
   if (!d) return commonCopy.unknownTime
   const fmt =
     d.getFullYear() === now.getFullYear() ? formats.thisYear : formats.full
@@ -66,15 +73,15 @@ function formatDated(
 }
 
 /** Date and time in one string, joined as the locale joins them. */
-export const formatDateTime = (iso: string, now = new Date()): string =>
-  formatDated(DATE_TIME_FMT, iso, now)
+export const formatDateTime = (value: DateInput, now = new Date()): string =>
+  formatDated(DATE_TIME_FMT, value, now)
 
 /** The date alone: "Dec 5" this year, "Dec 5, 2025" before, in the US. */
-export const formatDate = (iso: string, now = new Date()): string =>
-  formatDated(DATE_FMT, iso, now)
+export const formatDate = (value: DateInput, now = new Date()): string =>
+  formatDated(DATE_FMT, value, now)
 
 /** The time alone, such as "3:04 PM" in the US. */
-export const formatTime = (iso: string): string => {
-  const d = parse(iso)
+export const formatTime = (value: DateInput): string => {
+  const d = parse(value)
   return d ? TIME_FMT.format(d) : commonCopy.unknownTime
 }
