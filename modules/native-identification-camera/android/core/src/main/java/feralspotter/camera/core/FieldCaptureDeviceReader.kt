@@ -40,8 +40,11 @@ internal fun readFieldCaptureDevice(
     sensorArraySizes = rawSizesAtSensorArray(
       rawSizes = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
         ?.let { map ->
-          map.getOutputSizes(ImageFormat.RAW_SENSOR).orEmpty() +
-            map.getHighResolutionOutputSizes(ImageFormat.RAW_SENSOR).orEmpty()
+          // Both return Array<out Size>?, which `+` cannot join: flatten as lists.
+          listOfNotNull(
+            map.getOutputSizes(ImageFormat.RAW_SENSOR),
+            map.getHighResolutionOutputSizes(ImageFormat.RAW_SENSOR),
+          ).flatMap { it.asList() }
         }
         .orEmpty()
         .map { it.width to it.height },

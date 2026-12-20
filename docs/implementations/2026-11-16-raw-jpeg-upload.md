@@ -125,3 +125,10 @@ silently deleting the sensor-original DNG when a submission needs retrying.
 **Tests:** `FieldCaptureConfigTest.rawWithNoArraySizedStreamFallsBackToJpeg`.
 
 **Verification:** the Kotlin is not compiled here. CI `android-unit` is its first check. No device drive.
+
+## 2026-12-20 — fix (CI compile error)
+
+**Purpose:** CI `android-unit` and `build` failed to compile the 2026-12-20 change. Kotlin's `+` cannot join two `Array<out Size>` values.
+**Change:** `readFieldCaptureDevice` now flattens both RAW_SENSOR size arrays as lists (`listOfNotNull(...).flatMap { it.asList() }`).
+
+**Verification:** the Kotlin is not compiled here. CI `android-unit` and `build` are its check.
