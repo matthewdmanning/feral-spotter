@@ -67,7 +67,7 @@ const routes = {
   'organization-sharing': OrganizationSharingRoute,
   // Submission Details' sharing card pushes Organization Sharing, as
   // SubmissionOrganizations does.
-  'submission/index': () => (
+  'submission/create': () => (
     <Pressable
       accessibilityRole="link"
       onPress={() => router.push('/organization-sharing')}
@@ -95,7 +95,7 @@ it('from another tab, Back skips the visited page and returns to that tab', asyn
 
 it('from Submission Details, Back returns to the Sighting', async () => {
   await render('/feral-reports')
-  await act(async () => router.push('/submission'))
+  await act(async () => router.push('/submission/create'))
   await userEvent.press(
     screen.getByRole('link', { name: 'Configure Shared Fields' }),
   )
@@ -103,5 +103,5 @@ it('from Submission Details, Back returns to the Sighting', async () => {
 
   await pressBack()
 
-  expect(screen).toHavePathname('/submission')
+  expect(screen).toHavePathname('/submission/create')
 })
