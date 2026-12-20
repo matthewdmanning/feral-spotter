@@ -42,7 +42,7 @@ import {
 } from './erasure/adapters'
 import { handleDeleteAccount } from './erasure/deleteAccount'
 import { handleDeleteUserData } from './erasure/deleteUserData'
-import { forEachLimit } from './concurrency'
+import pLimit from 'p-limit'
 import { createDataExportPorts } from './export/adapters'
 import { handleExportUserData } from './export/exportUserData'
 import { createFirebaseExportLinkStore } from './export/exportLinkStore'
@@ -291,14 +291,19 @@ export const sweepPhotosWithoutMetadata = onSchedule(
       )
     }
 
-    await forEachLimit(doomed, SWEEP_DELETE_CONCURRENCY, async (name) => {
-      // One failure must not abandon the rest of the sweep.
-      try {
-        await bucket.file(name).delete()
-      } catch (error) {
-        console.error(`[sweep] failed to delete ${name}`, error)
-      }
-    })
+    const limit = pLimit(SWEEP_DELETE_CONCURRENCY)
+    await Promise.all(
+      doomed.map((name) =>
+        limit(async () => {
+          // One failure must not abandon the rest of the sweep.
+          try {
+            await bucket.file(name).delete()
+          } catch (error) {
+            console.error(`[sweep] failed to delete ${name}`, error)
+          }
+        }),
+      ),
+    )
   },
 )
 

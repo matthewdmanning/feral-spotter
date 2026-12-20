@@ -12,6 +12,7 @@ import Constants from 'expo-constants'
 import { Platform } from 'react-native'
 import { authProvider } from '@/src/features/auth/lib'
 import { CONSENT_RECORDS_URL } from '@/src/shared/config/constants'
+import { bearerJsonHeaders } from '@/src/shared/lib/callable'
 import { withDeadline } from '@/src/shared/lib/deadline'
 import {
   useConsentStore,
@@ -55,10 +56,7 @@ async function request(
       return fetch(url, {
         ...init,
         signal,
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
+        headers: bearerJsonHeaders(token),
       })
     },
   )

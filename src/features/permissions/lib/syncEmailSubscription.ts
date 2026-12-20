@@ -2,6 +2,7 @@ import {
   EMAIL_SYNC_TIMEOUT_MS,
   EMAIL_SYNC_URL,
 } from '@/src/shared/config/constants'
+import { postJson } from '@/src/shared/lib/callable'
 import { withDeadline } from '@/src/shared/lib/deadline'
 import { authProvider } from '@/src/features/auth/lib'
 
@@ -25,15 +26,12 @@ export async function syncEmailSubscription(
     EMAIL_SYNC_TIMEOUT_MS,
     () => new Error('Email sync timed out'),
     async (signal) =>
-      fetch(url, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${await authProvider.getToken(freshToken)}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ subscribed }),
+      postJson(
+        url,
+        await authProvider.getToken(freshToken),
+        { subscribed },
         signal,
-      }),
+      ),
   )
   if (!response.ok) {
     const error = new Error(`Email sync responded ${response.status}`)
