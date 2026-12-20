@@ -15,6 +15,11 @@ import {
 export const IS_RELEASE_CANDIDATE: boolean =
   Boolean(Constants.expoConfig?.extra?.isReleaseCandidate) || __DEV__
 
+/** True in a dev flavor build (`APP_VARIANT=dev`), which uses the dev Firebase project. */
+export const IS_DEV_FLAVOR: boolean = Boolean(
+  Constants.expoConfig?.extra?.isDevFlavor,
+)
+
 /**
  * Build-time feature flags, kept in source control. They do not depend on
  * analytics consent or the network, so every user gets the same value.

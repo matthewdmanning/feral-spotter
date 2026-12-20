@@ -109,6 +109,10 @@ GPS. See `src/core/location/liveFix.ts`.
 | URL scheme           | `feralspotter`              | `feralspotter-dev`              |
 | Launcher label       | `feral-spotter`             | `feral-spotter (dev)`           |
 
+Uploads also change bucket. A release build names the release bucket
+(`RELEASE_BUCKET_NAME`). A dev flavor build uses the default bucket from its
+own Firebase file, so the dev project needs a default Storage bucket.
+
 On iOS the dev flavor sets bundle identifier `com.mmanning.feralspotter.dev`
 and `GoogleService-Info.dev.plist`. `app.json` sets no iOS bundle identifier
 yet, so release iOS builds are unchanged. The iOS file also matches the ignore

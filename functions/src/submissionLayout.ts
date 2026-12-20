@@ -10,10 +10,11 @@ import { createHash } from 'node:crypto'
 export const METADATA_FILE_NAME = 'metadata.json'
 
 /**
- * The bucket the app uploads to, unless GCS_BUCKET_NAME overrides it. The
- * contract test pins it to the app's STORAGE_BUCKET_NAME (ADR-0005).
+ * The release project's bucket. Functions watch it unless GCS_BUCKET_NAME
+ * names another bucket, as a dev project must. The contract test pins it to
+ * the app's RELEASE_BUCKET_NAME (ADR-0005).
  */
-export const DEFAULT_BUCKET_NAME =
+export const RELEASE_BUCKET_NAME =
   'project-e3d5659d-bc4f-438f-88c.firebasestorage.app'
 
 /**
