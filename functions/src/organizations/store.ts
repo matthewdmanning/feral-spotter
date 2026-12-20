@@ -1,9 +1,6 @@
 import { createHash } from 'node:crypto'
-import {
-  FieldPath,
-  getFirestore,
-  type Transaction,
-} from 'firebase-admin/firestore'
+import { FieldPath, type Transaction } from 'firebase-admin/firestore'
+import { openFirestore } from '../firestoreDb'
 import {
   SHARING_DISCLOSURE_VERSION,
   mutateLedger,
@@ -17,7 +14,7 @@ import {
 } from './domain'
 import { RequestError } from './errors'
 
-export const db = () => getFirestore()
+export const db = openFirestore
 export const accountRef = (uid: string) =>
   db().collection('organizationAccounts').doc(uid)
 export const permissionId = (

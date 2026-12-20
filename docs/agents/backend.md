@@ -70,6 +70,11 @@ compare the live state with the repo:
 A repo rule that needs a deployed Function (for example the `uploadGrants`
 claim from `admitPhotoUpload`) breaks every upload if the rule ships first.
 
+## Dev Firebase project
+
+The dev build flavor uses a separate Firebase project. Never deploy to it
+without `--project dev`. See [builds.md](builds.md#dev-flavor).
+
 ## Test-drive posture: emulator by default
 
 Test drives run against the **Firebase Local Emulator Suite**, not live
@@ -96,11 +101,24 @@ app's project in the `admitPhotoUpload` URL.
 
 Functions params follow the Firebase standard:
 
-- Non-secret params (`defineString`): `functions/.env`, committed.
+- Non-secret params (`defineString`): `functions/.env`, committed. A dev
+  project overrides them in a git-ignored `functions/.env.DEV_PROJECT_ID`,
+  which the CLI loads for `--project dev`. These params change per project:
+  - `GCS_BUCKET_NAME`: the Storage bucket. The default is the release bucket,
+    so a dev project must set it.
+  - `FUNCTIONS_REGION`: the region of every function. The default is
+    `us-central1`.
+  - `FIRESTORE_DATABASE_ID`: the Firestore database. The default is
+    `(default)`. Code opens it through `openFirestore()` in
+    `functions/src/firestoreDb.ts`. Do not call `getFirestore()` directly.
+  - `SUBMISSION_BACKUP_BUCKET`: an empty value turns off submission backups.
+    The CLI still needs the line in a non-interactive deploy.
 - Secrets (`defineSecret`): Secret Manager. The emulator reads them there
   too, unless `functions/.secret.local` overrides them. For local uploads,
   set `UPLOAD_IDENTITY_KEY` in that file to a separate local value and keep
-  it stable across emulator sessions that share data.
+  it stable across emulator sessions that share data. Each project needs its
+  own `UPLOAD_IDENTITY_KEY`, `EMAIL_API_KEY` and `POSTHOG_PERSONAL_API_KEY`.
+  See [DEV_FIREBASE_SETUP.md](../../DEV_FIREBASE_SETUP.md).
 
 Export these values in the shell that starts Expo. Shell values take
 precedence over the GitHub values pulled into `.env.development.local`.

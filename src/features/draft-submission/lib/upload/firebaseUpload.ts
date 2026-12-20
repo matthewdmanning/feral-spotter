@@ -30,6 +30,7 @@ import {
 } from '@react-native-firebase/storage'
 import {
   FIREBASE_EMULATOR_HOST,
+  IS_DEV_FLAVOR,
   STORAGE_EMULATOR_PORT,
   UPLOADS_MOCK,
   USE_FIREBASE_EMULATOR,
@@ -47,13 +48,23 @@ import {
   submissionFolder,
 } from '@/src/features/draft-submission/lib/upload/submissionLayout'
 import { photoContentType } from '@/src/shared/utils/photoFormat'
-import { STORAGE_BUCKET_NAME } from '@/src/shared/config/submissionLimits'
+import { RELEASE_BUCKET_NAME } from '@/src/shared/config/submissionLimits'
 import {
   admitMetadataUpload,
   admitPhotoUpload,
 } from '@/src/features/draft-submission/lib/upload/uploadAdmission'
 
-const BUCKET_URL = `gs://${STORAGE_BUCKET_NAME}`
+const RELEASE_BUCKET_URL = `gs://${RELEASE_BUCKET_NAME}`
+
+/**
+ * Release builds name the release bucket. A dev flavor build signs in to the
+ * dev Firebase project, so it uses that project's default bucket from its
+ * git-ignored Firebase config file.
+ */
+const openSubmissionStorage = (): FirebaseStorage =>
+  IS_DEV_FLAVOR
+    ? getStorage(getApp())
+    : getStorage(getApp(), RELEASE_BUCKET_URL)
 
 let storageInstance: FirebaseStorage | null = null
 
@@ -88,7 +99,7 @@ function getSubmissionRef(path: string): StorageReference {
   if (!storageInstance) {
     // Memoized only once the emulator is connected: if connecting throws,
     // the next call retries instead of silently using the live bucket.
-    const instance = getStorage(getApp(), BUCKET_URL)
+    const instance = openSubmissionStorage()
     if (USE_FIREBASE_EMULATOR) {
       connectStorageEmulator(
         instance,

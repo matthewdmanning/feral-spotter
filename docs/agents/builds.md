@@ -97,6 +97,40 @@ GPS. See `src/core/location/liveFix.ts`.
    the same values.
 5. Install the APK with `adb install -r` to keep the app's saved state.
 
+## Dev flavor
+
+`APP_VARIANT=dev` builds the app against a separate dev Firebase project. The
+[Expo app config](../../app.config.js) changes four things:
+
+| Value                | Release build               | Dev flavor                      |
+| -------------------- | --------------------------- | ------------------------------- |
+| `android.package`    | `com.mmanning.feralspotter` | `com.mmanning.feralspotter.dev` |
+| Native Firebase file | `google-services.json`      | `google-services.dev.json`      |
+| URL scheme           | `feralspotter`              | `feralspotter-dev`              |
+| Launcher label       | `feral-spotter`             | `feral-spotter (dev)`           |
+
+Uploads also change bucket. A release build names the release bucket
+(`RELEASE_BUCKET_NAME`). A dev flavor build uses the default bucket from its
+own Firebase file, so the dev project needs a default Storage bucket.
+
+On iOS the dev flavor sets bundle identifier `com.mmanning.feralspotter.dev`
+and `GoogleService-Info.dev.plist`. `app.json` sets no iOS bundle identifier
+yet, so release iOS builds are unchanged. The iOS file also matches the ignore
+rule.
+
+The dev build installs beside the release build. Both file names match the
+`google-services*.json` ignore rule, so neither is committed. Do not commit the
+dev project's ID, bucket or app IDs either ([secrets.md](secrets.md)).
+
+Set `APP_VARIANT=dev` for prebuild and the build. Re-run
+`npx expo prebuild --clean` after you switch flavor. Dev settings come from the
+GitHub `development` environment; release builds use `production`.
+
+The dev project's Functions, secrets and params, its Firestore config
+(`firebase.dev.json`) and the GitHub variables it needs are in
+[DEV_FIREBASE_SETUP.md](../../DEV_FIREBASE_SETUP.md). Those files are
+git-ignored, like the Firebase app files above.
+
 ## Build settings and environment files
 
 ### Pull settings from GitHub

@@ -14,7 +14,7 @@ import { getStorage } from 'firebase-admin/storage'
 import { createEmailListProvider, DEFAULT_EMAIL_PROVIDER } from './email'
 import { setEmailSubscription } from './email/setEmailSubscription'
 import {
-  DEFAULT_BUCKET_NAME,
+  RELEASE_BUCKET_NAME,
   MAX_SUBMISSIONS_PER_UID,
   METADATA_FILE_NAME,
   SUBMISSION_CAP_CLAIM,
@@ -32,6 +32,7 @@ import {
   deleteLateErasedUpload,
   validateFinalizedUpload,
 } from './uploads/adapters'
+import { setGlobalOptions } from 'firebase-functions/v2'
 import { defineSecret, defineString } from 'firebase-functions/params'
 import { onCall, onRequest } from 'firebase-functions/v2/https'
 import {
@@ -56,8 +57,13 @@ import {
 
 initializeApp()
 
-// The contract test pins DEFAULT_BUCKET_NAME to the app's bucket (ADR-0005).
-const BUCKET_NAME = process.env.GCS_BUCKET_NAME ?? DEFAULT_BUCKET_NAME
+// Release stays in us-central1. A dev project sets FUNCTIONS_REGION in its env file.
+setGlobalOptions({
+  region: defineString('FUNCTIONS_REGION', { default: 'us-central1' }),
+})
+
+// The contract test pins RELEASE_BUCKET_NAME to the app's bucket (ADR-0005).
+const BUCKET_NAME = process.env.GCS_BUCKET_NAME ?? RELEASE_BUCKET_NAME
 const BACKUP_BUCKET = defineString('SUBMISSION_BACKUP_BUCKET', { default: '' })
 
 // #293 ("no metadata ⇒ no photo"). A photo with no location, time or

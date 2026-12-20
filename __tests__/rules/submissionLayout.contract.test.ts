@@ -10,7 +10,7 @@ import { ref, uploadBytes } from 'firebase/storage'
 import {
   MAX_PHOTOS,
   MAX_SUBMISSIONS_PER_UID as APP_MAX_SUBMISSIONS,
-  STORAGE_BUCKET_NAME as APP_BUCKET,
+  RELEASE_BUCKET_NAME as APP_BUCKET,
 } from '@/src/shared/config/submissionLimits'
 import {
   METADATA_FILE_NAME as APP_METADATA,
@@ -24,7 +24,7 @@ import {
   photoContentType,
 } from '@/src/shared/utils/photoFormat'
 import {
-  DEFAULT_BUCKET_NAME as SERVER_BUCKET,
+  RELEASE_BUCKET_NAME as SERVER_BUCKET,
   MAX_SUBMISSIONS_PER_UID as SERVER_MAX_SUBMISSIONS,
   METADATA_FILE_NAME as SERVER_METADATA,
   MAX_PHOTO_BYTES,
