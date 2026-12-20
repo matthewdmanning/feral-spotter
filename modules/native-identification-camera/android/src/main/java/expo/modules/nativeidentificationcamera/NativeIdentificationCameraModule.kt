@@ -6,6 +6,7 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
 import feralspotter.camera.core.FieldCondition
+import feralspotter.camera.core.RawJpegSupport
 
 class NativeCaptureOptions : Record {
   @Field
@@ -37,6 +38,17 @@ class NativeSubjectRegion : Record {
 class NativeIdentificationCameraModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("NativeIdentificationCamera")
+
+    // Whether the back camera saves RAW+JPEG in Low light and Fine detail,
+    // read without opening the camera. Resolves null when it cannot tell.
+    AsyncFunction("rawJpegSupported") { promise: Promise ->
+      val context = appContext.reactContext
+      if (context == null) {
+        promise.resolve(null)
+      } else {
+        RawJpegSupport.check(context) { supported -> promise.resolve(supported) }
+      }
+    }
 
     View(NativeIdentificationCameraView::class) {
       Events("onCameraReady", "onCameraError", "onCameraDiagnostic", "onCameraFieldConditions", "onCameraZoomChange")

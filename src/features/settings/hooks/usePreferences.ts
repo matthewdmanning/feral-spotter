@@ -1,7 +1,8 @@
 /**
  * features/settings/hooks/usePreferences.ts
  * The Preferences page's state and actions: theme, haptics, the Photos
- * toggles and capture priority. Each change is saved at once.
+ * toggles, capture priority and the file a capture saves. Each change is
+ * saved at once.
  */
 
 import { Platform } from 'react-native'
@@ -12,8 +13,14 @@ import {
   type CapturePriority,
 } from '@/src/features/settings/config/capturePriority'
 import { visiblePhotoToggles } from '@/src/features/settings/config/photoToggles'
+import {
+  chosenFieldCondition,
+  savedFileType,
+} from '@/src/features/settings/config/savedFileType'
 import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
 import { FEATURE_FLAGS } from '@/src/shared/config/constants'
+import { cameraCopy } from '@/src/shared/config/text'
+import { useCameraCapabilityStore } from '@/src/shared/hooks/useCameraCapabilityStore'
 import { useDevicePreferencesStore } from '@/src/shared/hooks/useDevicePreferencesStore'
 import { selectionHaptic } from '@/src/shared/lib/haptics'
 
@@ -33,6 +40,7 @@ export function usePreferences() {
   const settings = useSettingsStore((s) => s.settings)
   const updateSetting = useSettingsStore((s) => s.updateSetting)
   const updateSettings = useSettingsStore((s) => s.updateSettings)
+  const rawJpegSupported = useCameraCapabilityStore((s) => s.rawJpegSupported)
 
   const setHaptics = (next: boolean) => {
     setHapticsOn(next)
@@ -59,5 +67,18 @@ export function usePreferences() {
     showCapturePriority: capturePriorityVisible(FEATURE_FLAGS, Platform.OS),
     capturePriority: capturePriorityOf(settings),
     setCapturePriority,
+    /**
+     * The file the camera's chosen mode saves on this device. Field modes
+     * run on Android only, so iOS always reads JPEG.
+     */
+    fileType:
+      cameraCopy.fileTypes[
+        savedFileType(
+          Platform.OS === 'android'
+            ? chosenFieldCondition(settings.camera_field_condition)
+            : null,
+          rawJpegSupported,
+        )
+      ],
   }
 }

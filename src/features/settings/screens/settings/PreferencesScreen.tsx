@@ -6,6 +6,8 @@ import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { SegmentedControl } from '@/src/shared/ui/atoms/SegmentedControl'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { ToggleRow } from '@/src/shared/ui/molecules/ToggleRow'
+import { FieldRow } from '@/src/shared/ui/molecules/FieldRow'
+import { cameraCopy } from '@/src/shared/config/text'
 import { View } from 'react-native'
 import { SettingsPage } from '@/src/features/settings/components/SettingsPage'
 import { styles } from '@/src/features/settings/components/settingsPage.styles'
@@ -75,6 +77,7 @@ export default function PreferencesScreen() {
         <Text accessibilityRole="header" style={styles.cardTitle}>
           {settingsCopy.photos}
         </Text>
+        <FieldRow label={cameraCopy.fileType} value={preferences.fileType} />
         {toggleRows(preferences.photoToggles)}
         {showExperimental && (
           <View style={styles.group}>

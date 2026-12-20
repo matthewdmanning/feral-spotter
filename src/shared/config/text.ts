@@ -181,6 +181,10 @@ export const annotateCopy = {
 
 // Camera copy owner.
 export const cameraCopy = {
+  /** The file a capture saves (features/settings/config/savedFileType). */
+  fileType: 'File Type',
+  fileTypes: { jpeg: 'JPEG', raw_jpeg: 'RAW + JPEG' },
+  savesFileType: 'Saves {type}',
   permissionTitle: 'Camera Access Required',
   permissionBody:
     'FeralSpotter needs camera access to capture cat observations.',

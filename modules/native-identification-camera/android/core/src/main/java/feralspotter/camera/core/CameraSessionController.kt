@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.graphics.ImageFormat
 import android.graphics.drawable.GradientDrawable
 import android.hardware.camera2.CameraCaptureSession
-import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.TotalCaptureResult
 import android.media.ExifInterface
@@ -22,7 +21,6 @@ import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.camera2.interop.camera2Interop
-import androidx.camera.camera2.interop.cameraCharacteristics
 import androidx.camera.camera2.interop.cameraId
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraInfo
@@ -517,50 +515,6 @@ class CameraSessionController(
     builder.setCaptureMode(tuning.captureMode())
 
     return builder.build()
-  }
-
-  /**
-   * What the selected camera advertises for a field capture config, read
-   * before binding so the use case is built with values the device accepts.
-   */
-  @OptIn(ExperimentalZeroShutterLag::class)
-  private fun readFieldCaptureDevice(
-    cameraInfo: CameraInfo,
-    nightExtensionAvailable: Boolean
-  ): FieldCaptureDevice {
-    val characteristics = cameraInfo.cameraCharacteristics
-    fun modes(key: CameraCharacteristics.Key<IntArray>): Set<Int> =
-      characteristics.get(key)?.toSet().orEmpty()
-    return FieldCaptureDevice(
-      zslSupported = cameraInfo.isZslSupported,
-      outputFormats = ImageCapture.getImageCaptureCapabilities(cameraInfo).supportedOutputFormats,
-      noiseReductionModes = modes(
-        CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES
-      ),
-      edgeModes = modes(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES),
-      hotPixelModes = modes(CameraCharacteristics.HOT_PIXEL_AVAILABLE_HOT_PIXEL_MODES),
-      opticalStabilizationModes = modes(
-        CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION
-      ),
-      // Only array sizes the RAW stream offers: a resolution filter that
-      // keeps no size fails the bind instead of falling back to JPEG.
-      sensorArraySizes = rawSizesAtSensorArray(
-        rawSizes = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
-          ?.let { map ->
-            map.getOutputSizes(ImageFormat.RAW_SENSOR).orEmpty() +
-              map.getHighResolutionOutputSizes(ImageFormat.RAW_SENSOR).orEmpty()
-          }
-          .orEmpty()
-          .map { it.width to it.height },
-        arraySizes = setOfNotNull(
-          characteristics.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)
-            ?.let { it.width to it.height },
-          characteristics.get(CameraCharacteristics.SENSOR_INFO_PRE_CORRECTION_ACTIVE_ARRAY_SIZE)
-            ?.let { it.width() to it.height() }
-        )
-      ),
-      nightExtensionAvailable = nightExtensionAvailable
-    )
   }
 
   /**

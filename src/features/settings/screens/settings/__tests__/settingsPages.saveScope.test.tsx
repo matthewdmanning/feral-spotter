@@ -1,4 +1,6 @@
-import { render, screen, userEvent } from '@testing-library/react-native'
+import { act, render, screen, userEvent } from '@testing-library/react-native'
+import { Platform } from 'react-native'
+import { useCameraCapabilityStore } from '@/src/shared/hooks/useCameraCapabilityStore'
 import * as Haptics from 'expo-haptics'
 import { UnistylesRuntime } from 'react-native-unistyles'
 import { getThemeMode, resolveSystemTheme } from '@/src/shared/config/unistyles'
@@ -145,4 +147,32 @@ it('shows no Privacy Policy or Data Policy link before they are published', asyn
   ).toBeOnTheScreen()
   expect(screen.queryByRole('link', { name: 'Privacy Policy' })).toBeNull()
   expect(screen.queryByRole('link', { name: 'Data Policy' })).toBeNull()
+})
+
+/**
+ * Catches: Preferences naming the wrong file. The Low light pick saves
+ * RAW + JPEG only once the camera check says it can; the page follows a
+ * later answer and a change of mode.
+ */
+it('names the file the chosen camera mode saves on this device', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android')
+  useSettingsStore
+    .getState()
+    .updateSetting('camera_field_condition', 'low_light')
+  await render(<PreferencesScreen />, { wrapper: queryWrapper().wrapper })
+  expect(screen.getByText('File Type')).toBeOnTheScreen()
+  // Not checked yet: RAW is never promised.
+  expect(screen.getByText('JPEG')).toBeOnTheScreen()
+
+  await act(async () =>
+    useCameraCapabilityStore.getState().setRawJpegSupported(true),
+  )
+  expect(screen.getByText('RAW + JPEG')).toBeOnTheScreen()
+
+  await act(async () =>
+    useSettingsStore
+      .getState()
+      .updateSetting('camera_field_condition', 'distant_motion'),
+  )
+  expect(screen.getByText('JPEG')).toBeOnTheScreen()
 })

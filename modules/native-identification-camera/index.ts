@@ -27,3 +27,20 @@ export function isNativeIdentificationCameraAvailable(): boolean {
     requireOptionalNativeModule('NativeIdentificationCamera') != null
   return isAvailable
 }
+
+/**
+ * Android only: whether the back camera saves RAW+JPEG in Low light and Fine
+ * detail, read without opening the camera. Null where it cannot tell: iOS,
+ * no native module, or a failed read.
+ */
+export async function rawJpegSupported(): Promise<boolean | null> {
+  const module = requireOptionalNativeModule<{
+    rawJpegSupported?: () => Promise<boolean | null>
+  }>('NativeIdentificationCamera')
+  if (!module?.rawJpegSupported) return null
+  try {
+    return (await module.rawJpegSupported()) ?? null
+  } catch {
+    return null
+  }
+}
