@@ -10,13 +10,18 @@
 import { useCapturedPhotoWorkflow } from '@/src/features/camera-control/hooks/useCapturedPhotoWorkflow'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
 import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
-import { CAMERA_FIELD_CONDITION } from '@/src/shared/config/constants'
+import { useCameraModes } from '@/src/features/camera-control/hooks/useCameraModes'
 import { nativeCameraConfig } from '@/src/features/camera-control/lib/cameraConfig'
-import { captureEvent, EVENTS } from '@/src/shared/analytics/analytics'
+import {
+  captureEvent,
+  EVENTS,
+  reportError,
+} from '@/src/shared/analytics/analytics'
 import type { ImagePostprocessor } from '@/src/features/camera-control/lib/pipeline'
 import type {
   NativeCameraDiagnosticEvent,
   NativeCameraReadyEvent,
+  NativeCameraZoomChangeEvent,
   NativeIdentificationCameraRef,
   NormalizedSubjectRegion,
 } from '@/modules/native-identification-camera'
@@ -47,21 +52,28 @@ export function useNativeCameraCapture(
   // Android only: it zooms the preview there. iOS zooms the camera itself, so
   // a zoomed iOS capture is a cropped capture.
   const pinchZoom = Platform.OS === 'android'
-  // Android only: the iOS view has no field capture configs.
-  const fieldCondition =
-    Platform.OS === 'android' ? CAMERA_FIELD_CONDITION : null
+  const [isCameraReady, setIsCameraReady] = useState(false)
+  // Android only: the native view reports whether the preview is zoomed. A
+  // one-finger drag on a zoomed preview is not a mode swipe.
+  const [isZoomed, setIsZoomed] = useState(false)
+  // A new mode rebinds the session. The shutter waits for its ready event.
+  const handleModeChange = useCallback(() => setIsCameraReady(false), [])
   const performanceChecks = useSettingsStore(
     (s) => s.settings.camera_performance_checks === true,
   )
 
   const cameraRef = useRef<NativeIdentificationCameraRef>(null)
   const cameraOpenedAt = useRef<number | null>(null)
-  const [isCameraReady, setIsCameraReady] = useState(false)
 
   // Flipping rebinds the native session, so the ready flag has to drop and the
   // ready-duration measurement has to restart.
+  // The mode hook is built after the workflow (it needs isTakingPhoto), so the
+  // flip reaches its reset through a ref.
+  const resetModesReportRef = useRef<() => void>(() => {})
   const handleBeforeFlip = useCallback(() => {
     setIsCameraReady(false)
+    setIsZoomed(false)
+    resetModesReportRef.current()
     cameraOpenedAt.current = performanceChecks ? Date.now() : null
   }, [performanceChecks])
 
@@ -84,6 +96,55 @@ export function useNativeCameraCapture(
     handleDone,
     handleClose,
   } = useCapturedPhotoWorkflow({ onBeforeFlip: handleBeforeFlip })
+
+  // Android only: the iOS view has no field capture configs. The mode strip's
+  // choice (or the build variable default) picks the condition. Picks and
+  // swipes wait while a capture runs or the session is binding.
+  const {
+    fieldCondition,
+    handleReady: handleModesReady,
+    handleFieldConditions,
+    handleError: handleModesError,
+    resetReport: resetModesReport,
+    supported: modesSupported,
+    modes,
+    selected: selectedMode,
+    disabled: modesDisabled,
+    select: selectMode,
+    step: stepModes,
+  } = useCameraModes({
+    onModeChange: handleModeChange,
+    disabled: isTakingPhoto || !isCameraReady,
+  })
+  useEffect(() => {
+    resetModesReportRef.current = resetModesReport
+  }, [resetModesReport])
+
+  // A swipe also waits while the preview is zoomed.
+  const stepNow = useCallback(
+    (direction: 1 | -1) => {
+      if (!isZoomed) stepModes(direction)
+    },
+    [isZoomed, stepModes],
+  )
+  // Handed out with a fixed identity: the preview gesture holds it, and the
+  // modes change on every ready event.
+  const latestStep = useRef(stepNow)
+  useEffect(() => {
+    latestStep.current = stepNow
+  }, [stepNow])
+  const stepMode = useCallback(
+    (direction: 1 | -1) => latestStep.current(direction),
+    [],
+  )
+  const cameraModes = {
+    supported: modesSupported,
+    modes,
+    selected: selectedMode,
+    select: selectMode,
+    step: stepMode,
+    disabled: modesDisabled,
+  }
 
   // The tuning the settings requested, reported once per bind. Held in a ref so
   // every capture event can carry it without re-creating the capture callback
@@ -120,6 +181,7 @@ export function useNativeCameraCapture(
   const handleCameraReady = useCallback(
     (event?: { nativeEvent?: NativeCameraReadyEvent }) => {
       setIsCameraReady(true)
+      handleModesReady(event)
       requestedCaptureTuning.current =
         event?.nativeEvent?.requestedCaptureTuning ?? null
       const openedAt = cameraOpenedAt.current
@@ -134,11 +196,37 @@ export function useNativeCameraCapture(
         }),
         // Tells field-config sessions apart from tuning sessions.
         field_condition: event?.nativeEvent?.fieldCondition ?? 'none',
+        // Set only when night was asked for and low_light ran instead.
+        ...(event?.nativeEvent?.requestedFieldCondition != null && {
+          field_requested_condition: event.nativeEvent.requestedFieldCondition,
+        }),
         output_format: event?.nativeEvent?.outputFormat ?? 'jpeg',
         ready_duration_ms: Date.now() - openedAt,
       })
     },
-    [nativeTelemetryBase, performanceChecks],
+    [handleModesReady, nativeTelemetryBase, performanceChecks],
+  )
+
+  const handleCameraZoomChange = useCallback(
+    (event?: { nativeEvent?: NativeCameraZoomChangeEvent }) =>
+      setIsZoomed(event?.nativeEvent?.zoomed === true),
+    [],
+  )
+
+  /**
+   * The bind failed. A bind that a mode pick caused is undone, so the preview
+   * comes back on the mode that was running.
+   */
+  const handleCameraError = useCallback(
+    (event?: { nativeEvent?: { message?: string } }) => {
+      setIsCameraReady(false)
+      handleModesError()
+      reportError(
+        '[useNativeCameraCapture]',
+        new Error(event?.nativeEvent?.message ?? 'Native camera error'),
+      )
+    },
+    [handleModesError],
   )
 
   /**
@@ -199,6 +287,8 @@ export function useNativeCameraCapture(
         photo_width: submission.width,
         photo_height: submission.height,
         capture_backend: 'native',
+        // The mode strip's choice, whether or not the device ran it.
+        field_condition_selected: fieldCondition ?? 'none',
         ...(performanceChecks &&
         captureStartedAt !== null &&
         capturedAt !== null &&
@@ -208,6 +298,12 @@ export function useNativeCameraCapture(
               capture_mode: captured.captureMode ?? 'unreported',
               field_condition:
                 captured.captureSettings?.field_condition ?? 'none',
+              // Present only when night was asked for and low_light ran.
+              ...(captured.captureSettings?.field_requested_condition !=
+                null && {
+                field_requested_condition:
+                  captured.captureSettings.field_requested_condition,
+              }),
               output_format: captured.captureSettings?.output_format ?? 'jpeg',
               delivered_format:
                 captured.captureSettings?.delivered_format ??
@@ -237,6 +333,7 @@ export function useNativeCameraCapture(
     })
   }, [
     disableLowLightBoost,
+    fieldCondition,
     flashMode,
     isCameraReady,
     maxDetail,
@@ -283,8 +380,10 @@ export function useNativeCameraCapture(
     flashMode,
     isTakingPhoto,
     isCameraReady,
-    setIsCameraReady,
     handleCameraReady,
+    handleFieldConditions,
+    handleCameraZoomChange,
+    handleCameraError,
     handleCameraDiagnostic,
     diagnostics: performanceChecks,
     isActive,
@@ -292,6 +391,7 @@ export function useNativeCameraCapture(
     maxDetail,
     motionPriority,
     fieldCondition,
+    cameraModes,
     disableLowLightBoost,
     subjectMetering,
     pinchZoom,

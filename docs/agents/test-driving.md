@@ -42,6 +42,84 @@ Android permissions needed by the scenario.
 - Ask the user when a prompt needs their credentials or a choice outside
   the test scenario.
 
+## Organizations with a mocked API
+
+There are two ways to drive Organizations without a deployed backend:
+
+- **In-app mock:** answers from JSON inside the app. No backend at all.
+- **Emulator seed:** the real Organizations API runs in the Firebase emulators
+  over seeded data. Use it to see real server rules and refusals.
+
+### In-app mock
+
+A release build ignores the mock: the switch is checked together with
+`__DEV__`.
+
+1. Put these in `.env.local`:
+
+   ```bash
+   EXPO_PUBLIC_ORGANIZATIONS=true
+   EXPO_PUBLIC_ORGANIZATIONS_MOCK=default
+   ```
+
+   The value names a scenario; `true` also means `default`. Use
+   `EXPO_PUBLIC_AUTH_MOCK=true` too if the build has no Firebase sign-in. The
+   mock needs a signed-in account, because the app sends a Bearer token.
+
+2. Restart Metro: `EXPO_PUBLIC_*` values are read at bundle time. No native
+   rebuild is needed.
+3. Scenarios are the JSON files in
+   `src/features/organizations/config/organizations-mock/`. Shipped ones:
+   - `default`: two organizations, one active and one pending membership, and
+     one shared Sighting with a comment and reactions.
+   - `new-member`: the same organizations, with no memberships or shares.
+   - `service-down`: every read fails with 503.
+4. To add a scenario, add a JSON file there and register it in
+   `config/organizationsMockScenarios.ts`. Metro bundles only static imports,
+   so an unregistered file is not found. A test fails if a file is missing
+   from the registry.
+5. `"extends": "<name>"` starts from another scenario. Each top-level key you
+   set replaces the inherited value whole. Unset keys default to empty.
+6. To see an error state, map the action to an HTTP status under `failures`,
+   for example `"failures": { "memberships": 503 }`. Action names are the
+   `action` values the app sends, such as `catalog`, `list`, `grant` and
+   `sharedSightings`.
+7. Use `latencyMs` to hold loading states on screen. Use `0` for no delay.
+8. To try joining, enter a code from `invites` on the Memberships screen.
+   Each code maps to the membership card a join adds, as pending. Codes are
+   32 letters, digits, `_` or `-`. `default` has one code per organization;
+   use them in `new-member`, which starts with no memberships.
+
+Writes (grants, revocations, joins, leaving, comments and reactions) change
+only the in-memory copy. Each reload starts again from the file. The mock
+checks no coverage or roster rules, so it cannot show those refusals unless
+`failures` sets them. Joining does follow the server: a malformed code fails
+with 400, an unknown code with 404, and a repeated join changes nothing.
+
+### Emulator seed
+
+1. Start the emulators: `npm run emulators`.
+2. In a second shell, seed a scenario: `npm run organizations:seed -- default`.
+   - It clears the Firestore and Auth emulators, then writes the scenario
+     through the real server code.
+   - It refuses any host that is not loopback.
+   - It prints the sign-in accounts and the API URL.
+3. Scenarios are the JSON files in
+   `functions/src/organizations/emulator-seed/scenarios/` (`default`,
+   `new-member`). `"extends"` works as in the in-app mock. A path to any
+   `.json` file also works. No registry is needed.
+4. Set the emulator variables from
+   [the emulator table](backend.md#test-drive-posture-emulator-by-default),
+   including `EXPO_PUBLIC_ORGANIZATIONS_API_URL`. Set
+   `EXPO_PUBLIC_ORGANIZATIONS=true` and clear `EXPO_PUBLIC_ORGANIZATIONS_MOCK`
+   and `EXPO_PUBLIC_AUTH_MOCK`.
+5. Sign in as `me@example.test` with password `password`.
+6. Seed again at any time to reset the data. Sign in again afterwards,
+   because the seed clears the Auth emulator.
+
+A seed account has the uid `seed-{key}`. Its Sightings are under
+`submissions/seed-{key}/` in the Storage emulator.
+
 ## Before every physical-device/emulator run: enable Firebase debug logging
 
 Native Firebase SDK logs (Storage, Auth) are silent by default — a failed
@@ -78,61 +156,3 @@ adb shell setprop log.tag.FirebaseApp DEBUG
   (not just "does this element exist / not crash"). Save to
   `docs/test-drives/screen-captures/`, filename
   `YYYY-MM-DD_appearance-question.png`.
-
-## Android smoke suite with Maestro
-
-Use a dedicated physical Android test device with USB debugging enabled,
-its screen unlocked, and its language set to English. The flows clear
-FeralSpotter's local data on every run, including drafts and sign-in state.
-
-Install the [Maestro CLI](https://docs.maestro.dev/getting-started/installing-maestro)
-separately from npm and put `maestro` and Android SDK Platform Tools on PATH.
-Use Java 21 or newer for the Firebase emulators and install both sets of
-npm dependencies with `npm ci` and `npm ci --prefix functions`. Follow
-[backend setup](backend.md#test-drive-posture-emulator-by-default) for the
-local Firebase project and Functions secrets. The runner reads the project
-and bucket from the build's local `google-services.json`. If the local
-`.firebaserc` has no Storage target for that project, map it using the
-`project_info.storage_bucket` value.
-
-```bash
-npx firebase target:apply storage feral-uploads '<storage-bucket>'
-```
-
-Build and install the standalone Android release variant with the following
-environment. Replace `<project-id>` with the project ID in
-`google-services.json`. Apply the same values to any overlapping entries in
-`.env.android.local`, which the Android launcher sources.
-
-```bash
-export EXPO_PUBLIC_USE_FIREBASE_EMULATOR=true
-export EXPO_PUBLIC_FIREBASE_EMULATOR_HOST=localhost
-export EXPO_PUBLIC_UPLOAD_ADMISSION_URL='http://localhost:5001/<project-id>/us-central1/admitPhotoUpload'
-export EXPO_PUBLIC_AUTH_MOCK=false
-export EXPO_PUBLIC_UPLOADS_MOCK=false
-npx expo prebuild --platform android
-npm run android -- --variant release --no-bundler
-```
-
-Prebuild applies a loopback cleartext policy for the emulator-backed release
-build. Run it again after changing the emulator flag. The build and tests
-require no Metro server.
-
-Run the Cat Form probe first on a new device or Android version. It captures
-one photo, reaches Cat Form, checks for **Observed Cat**, taps **Save**,
-accepts **Save anyway**, and checks that Cat List returns. This is the
-device check for the hierarchy issue reported in #508.
-
-```bash
-npm run test:device -- cat-form
-npm run test:device
-```
-
-The default `smoke` suite goes through fresh onboarding and submits the
-captured photo and cat. The runner starts and stops the Firebase emulators,
-creates the `adb reverse` tunnels, and seeds a new verified email account per
-run. It checks that the Storage emulator has nonempty `metadata.json` and
-`photo-0.jpg` files under the same Submission for that account. Stop any
-existing Firebase emulators on these ports before running the suite. Set
-`ANDROID_SERIAL` to the output of `adb devices` for the intended device when
-more than one is connected.

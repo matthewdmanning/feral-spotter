@@ -99,7 +99,7 @@ Named mapping from `camera_max_detail` + `camera_motion_priority` to one platfor
 _Avoid_: quality preset, capture profile.
 
 **Field condition**:
-A named still-capture config for a shooting situation: `low_light`, `distant_motion`, `fine_detail` (`FieldCaptureConfig.kt`, Android only). When set, it builds the still capture in place of the Capture tuning; the tuning still sets the preview's frame-rate range. Users see plain names ("Low light"); the snake-case name is the telemetry and prop value.
+A named still-capture config for a shooting situation: `low_light`, `distant_motion`, `fine_detail`, `night` (`FieldCaptureConfig.kt`, Android only; `night` is the device's Night shot and falls back to `low_light` where missing). When set, it builds the still capture in place of the Capture tuning; the tuning still sets the preview's frame-rate range. Users see plain names ("Low light"); the snake-case name is the telemetry and prop value.
 _Avoid_: scene mode, preset.
 
 **Camera core**:

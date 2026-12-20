@@ -200,6 +200,16 @@ export const cameraCopy = {
   captureModeAccessibility: 'Capture mode',
   modes: { single: 'Single', burst: 'Burst' },
   capturePhoto: 'Capture photo',
+  // The mode strip above the shutter. Standard is no field condition.
+  modeStrip: 'Camera mode',
+  modeOption: '{mode} mode',
+  fieldModes: {
+    standard: 'Standard',
+    low_light: 'Low light',
+    distant_motion: 'Motion',
+    fine_detail: 'Detail',
+    night: 'Night',
+  },
   startBurst: 'Start burst',
   stopBurst: 'Stop burst',
   discardPhoto: 'Discard photo',

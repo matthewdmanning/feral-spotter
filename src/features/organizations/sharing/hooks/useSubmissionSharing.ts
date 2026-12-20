@@ -88,11 +88,13 @@ export function useSubmissionSharing() {
       ? formatDate(new Date(directory.cache.fetchedAt).toISOString())
       : null,
     isSelected: (id: string) => selectedIds.includes(id),
+    /** Picking or clearing an organization withdraws its decline. */
     setSelected: (id: string, checked: boolean) =>
       patch({
         selectedIds: checked
           ? [...selectedIds, id]
           : selectedIds.filter((selected) => selected !== id),
+        declinedIds: draft?.declinedIds?.filter((d) => d !== id) ?? [],
       }),
     sharing: selectedIds.length > 0,
     anonymous: draft?.anonymous ?? true,
@@ -109,6 +111,16 @@ export function useSubmissionSharing() {
       if (draft)
         setDraft({ ...draft, confirmedSignature: checked ? signature : null })
     },
-    decline: () => patch({ selectedIds: [] }),
+    /**
+     * Always offered while organizations are, also after every box is
+     * cleared. The decline is sent with the Sighting (send.ts), so each
+     * receipt names the Sighting it covers.
+     */
+    canDecline: !!draft && directory.organizations.length > 0,
+    decline: () =>
+      patch({
+        selectedIds: [],
+        declinedIds: directory.organizations.map((org) => org.id),
+      }),
   }
 }

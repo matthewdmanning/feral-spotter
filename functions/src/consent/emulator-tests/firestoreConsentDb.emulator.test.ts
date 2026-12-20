@@ -149,3 +149,43 @@ test('erasure leaves only the tombstone, with a TTL timestamp', async () => {
   expect(await db.snapshot(uid)).toEqual({ revision: 0, analyticsEpoch: 0 })
   expect((await db.tombstone(tombstoneKey(uid)))?.expireAt).toBeInstanceOf(Date)
 })
+
+test('device permission changes are versioned events, deduplicated and erased with the account', async () => {
+  const permissionUid = `${uid}-permissions`
+  const baseline: import('../consentRecords').ConsentEvent = {
+    ...event('analytics', '2026-11-25T11:00:00.000Z', true, 0),
+    kind: 'device_location',
+    version: 3,
+    observation: {
+      id: '00000000-0000-4000-8000-000000000001',
+      installationId: '00000000-0000-4000-8000-000000000010',
+      source: 'baseline',
+      status: 'granted:fine:askable',
+    },
+  }
+  const change = {
+    ...baseline,
+    observation: {
+      ...baseline.observation!,
+      id: '00000000-0000-4000-8000-000000000002',
+      source: 'change' as const,
+      status: 'granted:coarse:askable',
+    },
+  }
+
+  await db.append(permissionUid, baseline)
+  await db.append(permissionUid, change)
+  await db.append(permissionUid, change)
+  expect(await db.events(permissionUid)).toEqual(
+    expect.arrayContaining([baseline, change]),
+  )
+  expect(await db.events(permissionUid)).toHaveLength(2)
+  expect(await db.snapshot(permissionUid)).toEqual({
+    revision: 0,
+    analyticsEpoch: 0,
+  })
+
+  await retireConsentRecords(permissionUid, db)
+  expect(await db.events(permissionUid)).toEqual([])
+  expect(await db.append(permissionUid, change)).toBeNull()
+})

@@ -15,6 +15,7 @@ import feralspotter.camera.core.CaptureResultCallback
 import feralspotter.camera.core.CapturedPhoto
 import feralspotter.camera.core.FieldCondition
 import feralspotter.camera.core.SubjectRegion
+import feralspotter.camera.core.ViewZoom
 
 /**
  * The Android half of the camera seam. The CameraX session lives in
@@ -41,6 +42,16 @@ class NativeIdentificationCameraView(
    */
   val onCameraDiagnostic by EventDispatcher()
 
+  /** The conditions the camera can run changed after the last ready event. */
+  val onCameraFieldConditions by EventDispatcher()
+
+  /** The preview zoom crossed 1x: `zoomed` is true while it is magnified. */
+  val onCameraZoomChange by EventDispatcher()
+
+  // What the last zoom event said, so only a crossing of 1x is reported and not
+  // every step of a pinch.
+  private var reportedZoomed = false
+
   private val controller = CameraSessionController(
     context = context,
     listener = object : CameraSessionListener {
@@ -49,6 +60,15 @@ class NativeIdentificationCameraView(
       override fun onError(message: String) = onCameraError(mapOf("message" to message))
 
       override fun onDiagnostic(fields: Map<String, Any>) = onCameraDiagnostic(fields)
+
+      override fun onAvailableFieldConditions(names: List<String>) =
+        onCameraFieldConditions(mapOf("availableFieldConditions" to names))
+
+      override fun onViewZoomChanged(zoom: ViewZoom) {
+        if (zoom.isZoomed == reportedZoomed) return
+        reportedZoomed = zoom.isZoomed
+        onCameraZoomChange(mapOf("zoomed" to zoom.isZoomed))
+      }
     },
     lifecycleOwner = { appContext.currentActivity as? LifecycleOwner }
   )

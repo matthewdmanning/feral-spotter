@@ -35,6 +35,13 @@ deciding whether an `.env*` file, `google-services.json`, or
   `firebase.json`'s deploy-time bucket reference specifically, since the
   Firebase CLI reads that file directly with no built-in env-var
   interpolation.
+- Functions secrets in Secret Manager (`UPLOAD_IDENTITY_KEY`,
+  `EMAIL_API_KEY`, `POSTHOG_PERSONAL_API_KEY`) — never in a file or a log. Generate and set
+  `UPLOAD_IDENTITY_KEY` without printing it. Rotating it splits every person
+  from their upload history.
+- Per-project Functions param files (`functions/.env.*`, except the committed
+  `functions/.env`) and `firebase.dev.json` — they hold cloud resource
+  identifiers, so they stay git-ignored.
 - Any Expo/EAS **CI auth token** (`EXPO_TOKEN` or similarly named) — grants
   non-interactive publish/build access to the account.
 - Any **Google Maps Platform** key — not safe merely by being out of git,

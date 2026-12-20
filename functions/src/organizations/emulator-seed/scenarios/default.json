@@ -1,0 +1,122 @@
+{
+  "catalog": {
+    "version": "seed-1",
+    "organizations": [
+      {
+        "id": "riverside-rescue",
+        "name": "Riverside Cat Rescue",
+        "active": true,
+        "location": "Riverside",
+        "coverage": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-125, 25],
+              [-100, 25],
+              [-100, 50],
+              [-125, 50],
+              [-125, 25]
+            ]
+          ]
+        }
+      },
+      {
+        "id": "hillside-tnr",
+        "name": "Hillside TNR Volunteers",
+        "active": true,
+        "location": "Hillside",
+        "coverage": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-125, 25],
+              [-100, 25],
+              [-100, 50],
+              [-125, 50],
+              [-125, 25]
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  "accounts": [
+    {
+      "key": "me",
+      "email": "me@example.test",
+      "password": "password",
+      "displayName": "You",
+      "sightings": [
+        {
+          "id": "my-sighting",
+          "latitude": 34.0,
+          "longitude": -117.4,
+          "photos": 1
+        }
+      ],
+      "memberships": [
+        { "organizationId": "riverside-rescue", "status": "active" },
+        { "organizationId": "hillside-tnr", "status": "pending" }
+      ],
+      "shares": [
+        {
+          "organizationId": "riverside-rescue",
+          "submissionId": "my-sighting",
+          "fields": { "catDetails": true, "photos": true }
+        }
+      ]
+    },
+    {
+      "key": "sam",
+      "email": "sam@example.test",
+      "password": "password",
+      "displayName": "Sam",
+      "sightings": [
+        {
+          "id": "creek",
+          "latitude": 34.01,
+          "longitude": -117.41,
+          "injured": true,
+          "cats": [{ "health_label": "poor" }],
+          "photos": 2
+        }
+      ],
+      "memberships": [
+        { "organizationId": "riverside-rescue", "status": "active" }
+      ],
+      "shares": [
+        {
+          "organizationId": "riverside-rescue",
+          "submissionId": "creek",
+          "fields": {
+            "catDetails": true,
+            "photos": true,
+            "preciseLocation": true
+          }
+        }
+      ]
+    }
+  ],
+  "comments": [
+    {
+      "author": "sam",
+      "pin": {
+        "owner": "sam",
+        "organizationId": "riverside-rescue",
+        "submissionId": "creek"
+      },
+      "body": "Seen near the creek most mornings."
+    }
+  ],
+  "reactions": [
+    {
+      "author": "me",
+      "pin": {
+        "owner": "sam",
+        "organizationId": "riverside-rescue",
+        "submissionId": "creek"
+      },
+      "reaction": "eyes"
+    }
+  ]
+}

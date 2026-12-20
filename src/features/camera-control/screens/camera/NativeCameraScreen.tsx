@@ -1,9 +1,13 @@
-import { reportError } from '@/src/shared/analytics/analytics'
+import {
+  permissionOwner,
+  recordCameraRequest,
+} from '@/src/features/permissions/lib/permissionHistory'
 import { cameraCopy } from '@/src/shared/config/text'
 import { NativeIdentificationCameraView } from '@/modules/native-identification-camera'
 import { useNativeCameraCapture } from '@/src/features/camera-control/hooks/useNativeCameraCapture'
 import * as ImagePicker from 'expo-image-picker'
 import { Stack } from 'expo-router'
+import { swipeStep } from '@/src/features/camera-control/lib/cameraModes'
 import { useCallback, useMemo, useState } from 'react'
 import { View, type LayoutChangeEvent } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
@@ -14,10 +18,20 @@ import {
   CameraThumbnailStrip,
   CameraTopBar,
 } from './CameraChrome'
+import { CameraModeStrip } from './CameraModeStrip'
 import { styles } from './index.styles'
+
+/** Lets a test find the mode-swipe pan (react-native-gesture-handler's jest utils). */
+export const MODE_SWIPE_TEST_ID = 'camera-mode-swipe'
 
 export function NativeCameraScreen() {
   const [permission, requestPermission] = ImagePicker.useCameraPermissions()
+  const requestCameraAccess = useCallback(async () => {
+    const uid = permissionOwner()
+    const response = await requestPermission()
+    recordCameraRequest(uid, response.granted)
+    return response
+  }, [requestPermission])
   const {
     cameraRef,
     listRef,
@@ -26,14 +40,17 @@ export function NativeCameraScreen() {
     flashMode,
     isTakingPhoto,
     isCameraReady,
-    setIsCameraReady,
     handleCameraReady,
+    handleFieldConditions,
+    handleCameraZoomChange,
+    handleCameraError,
     handleCameraDiagnostic,
     diagnostics,
     isActive,
     maxDetail,
     motionPriority,
     fieldCondition,
+    cameraModes,
     disableLowLightBoost,
     subjectMetering,
     pinchZoom,
@@ -62,14 +79,32 @@ export function NativeCameraScreen() {
     )
   }, [])
 
-  // Tap to focus. The native view's pinch-to-zoom handling must keep working,
-  // so the two gestures run simultaneously — the same arrangement
-  // LegacyCameraScreen uses for tap-to-capture alongside VisionCamera's own
-  // zoom gesture.
-  const focusTapGesture = useMemo(
+  // `step` keeps its identity across mode updates, so the gesture is not
+  // rebuilt (and a drag in progress dropped) by a ready event.
+  const stepMode = cameraModes.step
+
+  // Tap to focus, swipe to change mode. The native view's pinch-to-zoom
+  // handling must keep working, so the gestures run simultaneously — the same
+  // arrangement LegacyCameraScreen uses for tap-to-capture alongside
+  // VisionCamera's own zoom gesture. The swipe takes one finger and a mostly
+  // horizontal drag, so a pinch (two fingers) never reaches it. Swiping left
+  // moves to the next mode, as on the Pixel camera.
+  const previewGesture = useMemo(
     () =>
       Gesture.Simultaneous(
         Gesture.Native(),
+        Gesture.Pan()
+          .withTestId(MODE_SWIPE_TEST_ID)
+          .runOnJS(true)
+          .maxPointers(1)
+          .activeOffsetX([-16, 16])
+          .failOffsetY([-16, 16])
+          .onEnd((event, success) => {
+            // A cancelled drag (a second finger landed) is not a swipe.
+            if (!success) return
+            const direction = swipeStep(event.translationX)
+            if (direction !== null) stepMode(direction)
+          }),
         Gesture.Tap()
           .runOnJS(true)
           .onEnd((event) => {
@@ -81,7 +116,7 @@ export function NativeCameraScreen() {
             })
           }),
       ),
-    [focus, previewSize],
+    [focus, previewSize, stepMode],
   )
 
   // Null until the OS reports; asking before then would guess.
@@ -97,7 +132,7 @@ export function NativeCameraScreen() {
             permission.status === ImagePicker.PermissionStatus.UNDETERMINED
           }
           canAsk={permission.canAskAgain}
-          onRequestPermission={requestPermission}
+          onRequestPermission={requestCameraAccess}
         />
       </>
     )
@@ -105,7 +140,7 @@ export function NativeCameraScreen() {
   return (
     <View style={styles.root} onLayout={handlePreviewLayout}>
       <Stack.Screen options={{ headerShown: false }} />
-      <GestureDetector gesture={focusTapGesture}>
+      <GestureDetector gesture={previewGesture}>
         <NativeIdentificationCameraView
           ref={cameraRef}
           style={styles.cameraFill}
@@ -120,13 +155,9 @@ export function NativeCameraScreen() {
           diagnostics={diagnostics}
           onCameraReady={handleCameraReady}
           onCameraDiagnostic={handleCameraDiagnostic}
-          onCameraError={(event) => {
-            setIsCameraReady(false)
-            reportError(
-              '[NativeCameraScreen]',
-              new Error(event.nativeEvent?.message ?? 'Native camera error'),
-            )
-          }}
+          onCameraFieldConditions={handleFieldConditions}
+          onCameraZoomChange={handleCameraZoomChange}
+          onCameraError={handleCameraError}
         />
       </GestureDetector>
       <CameraFlashOverlay style={flashOverlayStyle} />
@@ -146,6 +177,14 @@ export function NativeCameraScreen() {
           renderItem={renderItem}
           keyExtractor={keyExtractor}
         />
+        {cameraModes.supported && (
+          <CameraModeStrip
+            modes={cameraModes.modes}
+            selected={cameraModes.selected}
+            onSelect={cameraModes.select}
+            disabled={cameraModes.disabled}
+          />
+        )}
         <CameraShutterRow
           onFlip={flipCamera}
           onCapture={handleTakePhoto}

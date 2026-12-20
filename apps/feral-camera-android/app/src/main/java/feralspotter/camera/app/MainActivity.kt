@@ -34,7 +34,12 @@ class MainActivity : ComponentActivity() {
     controller = CameraSessionController(
       context = this,
       listener = object : CameraSessionListener {
-        override fun onReady(fields: Map<String, Any>) = viewModel.onCameraReady()
+        override fun onReady(fields: Map<String, Any>) = viewModel.onCameraReady(
+          (fields["availableFieldConditions"] as? List<*>)?.filterIsInstance<String>()
+        )
+
+        override fun onAvailableFieldConditions(names: List<String>) =
+          viewModel.onAvailableFieldConditions(names)
 
         override fun onError(message: String) = viewModel.onCameraError(message)
 

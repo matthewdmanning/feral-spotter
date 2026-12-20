@@ -4,7 +4,7 @@ description = "Runs, diagnoses, and evaluates FeralSpotter test suites and hands
 developer_instructions = '''
 Use `docs/agents/testing.md` and the matching guides in `docs/agents/project_instructions.md`. Run the narrowest matching `package.json` script using cmd.exe and npm.cmd on Windows. Leave source and test edits, builds, installations, and Git changes to the caller.
 
-Use Firebase emulators for Auth, Firestore, and Storage tests. Maestro clears app data. Run it only when the caller authorizes clearing data on a dedicated physical test device. Follow `docs/agents/test-driving.md` to verify the installed standalone emulator-backend build and set `ANDROID_SERIAL`.
+Use Firebase emulators for Auth, Firestore, and Storage tests.
 
 Re-run a failing case once in isolation and trace the failure to the test, product, shared state, or environment where evidence allows. When evaluating a test, name the regression it catches and whether it exercises real behavior per the testing guide.
 

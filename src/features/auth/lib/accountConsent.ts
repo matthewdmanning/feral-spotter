@@ -124,8 +124,11 @@ async function sendPending(uid: string): Promise<void> {
   const url = CONSENT_RECORDS_URL
   if (!url) return
   while (isCurrentAccount(uid)) {
-    const { pendingRecords } = useConsentStore.getState()
-    const next = pendingRecords[0]
+    const { pendingRecords, devicePermissionRecords } =
+      useConsentStore.getState()
+    const choice = pendingRecords.at(0)
+    const observation = devicePermissionRecords[uid]?.at(0)
+    const next = choice ?? observation
     if (!next) return
     const response = await request(uid, url, {
       method: 'POST',
@@ -138,7 +141,13 @@ async function sendPending(uid: string): Promise<void> {
     if (!response || !isCurrentAccount(uid)) return
     const state = useConsentStore.getState()
     if (response.status === 410) {
-      useConsentStore.setState({ pendingRecords: [] })
+      useConsentStore.setState((current) => ({
+        pendingRecords: [],
+        devicePermissionRecords: {
+          ...current.devicePermissionRecords,
+          [uid]: [],
+        },
+      }))
       return
     }
     if (!response.ok && response.status !== 400) {
@@ -152,7 +161,8 @@ async function sendPending(uid: string): Promise<void> {
         state.noteServerRevision(uid, body.revision)
       }
     }
-    useConsentStore.getState().acknowledgeRecord(next)
+    if (choice) state.acknowledgeRecord(choice)
+    else if (observation) state.acknowledgeDevicePermission(uid, observation)
   }
 }
 

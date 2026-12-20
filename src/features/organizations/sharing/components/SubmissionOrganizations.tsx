@@ -105,10 +105,10 @@ export function SubmissionOrganizations() {
             checked={sharing.confirmed}
             onChange={sharing.setConfirmed}
           />
-          <TextButton onPress={sharing.decline}>
-            {copy.declineSharing}
-          </TextButton>
         </>
+      )}
+      {sharing.canDecline && (
+        <TextButton onPress={sharing.decline}>{copy.declineSharing}</TextButton>
       )}
       <TextButton onPress={() => router.push('/organization-sharing')}>
         {copy.configureFields}

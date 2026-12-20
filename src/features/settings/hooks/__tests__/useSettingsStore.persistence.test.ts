@@ -48,3 +48,32 @@ describe('useSettingsStore migration', () => {
     expect(settings.camera_motion_priority).toBe(true)
   })
 })
+
+describe('useSettingsStore camera_field_condition', () => {
+  const withChoice = (choice: unknown) =>
+    JSON.stringify({
+      state: { settings: { camera_field_condition: choice } },
+      version: 1,
+    })
+
+  it('is absent until the user picks, so the build default is never saved as a pick', async () => {
+    const settings = await loadRehydrated(persisted(1))
+
+    expect(settings.camera_field_condition).toBeUndefined()
+  })
+
+  it('keeps a stored Standard (null) as a pick, and a stored condition', async () => {
+    expect(
+      (await loadRehydrated(withChoice(null))).camera_field_condition,
+    ).toBeNull()
+    expect(
+      (await loadRehydrated(withChoice('night'))).camera_field_condition,
+    ).toBe('night')
+  })
+
+  it('drops a stored value this build does not know, so telemetry never reports it', async () => {
+    const settings = await loadRehydrated(withChoice('renamed_condition'))
+
+    expect(settings.camera_field_condition).toBeUndefined()
+  })
+})

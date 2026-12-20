@@ -23,6 +23,7 @@
   <string name="field_condition_low_light">Low light</string>
   <string name="field_condition_distant_motion">Distant motion</string>
   <string name="field_condition_fine_detail">Fine detail</string>
+  <string name="field_condition_night">Night</string>
   <string name="max_detail">Max detail</string>
   <string name="motion_priority">Motion priority</string>
   <string name="subject_metering">Subject metering</string>

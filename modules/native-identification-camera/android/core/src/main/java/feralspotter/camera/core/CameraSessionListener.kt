@@ -19,6 +19,14 @@ interface CameraSessionListener {
    */
   fun onDiagnostic(fields: Map<String, Any>)
 
+  /**
+   * The conditions this camera can run changed after the last ready event: the
+   * extensions manager settled late, or a bind failed. [names] are
+   * `FieldCondition.telemetryName` values. Hosts that do not show a selector
+   * can ignore it.
+   */
+  fun onAvailableFieldConditions(names: List<String>) {}
+
   /** The view zoom changed, such as during a pinch. */
   fun onViewZoomChanged(zoom: ViewZoom) {}
 }

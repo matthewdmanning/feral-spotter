@@ -5,7 +5,9 @@ before you change any file under `modules/*/android/` or `modules/*/ios/`.
 
 The one fact that governs everything else: **no JavaScript check in this repo
 reads native code.** `npm run lint`, `npm test` and the prettier gate cannot
-fail on a Kotlin or Swift mistake. A compile is the only check you have.
+fail on a Kotlin or Swift mistake. A compile is the only check you have. A
+`PostToolUse` hook (`.claude/scripts/kotlin-compile-reminder.mjs`) repeats this
+after the first Kotlin or Gradle edit in a session.
 
 ---
 

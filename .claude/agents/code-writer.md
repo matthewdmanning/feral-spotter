@@ -1,7 +1,7 @@
 ---
 name: code-writer
 description: Writes or changes code in this Expo React Native app by following the project docs. Use for a scoped feature, fix or refactor. Works alone. Fixes lint and format, runs tests for regressions, and learns from each run. Does not commit, push, build, or drive a device.
-tools: Read, Grep, Glob, Edit, Write, Bash, Skill, ToolSearch, WebFetch, WebSearch, mcp__claude_ai_Context7__*, mcp__plugin_context7_context7__*, mcp__codegraph__*, mcp__github__*
+tools: Read, Grep, Glob, Edit, Write, Bash, Skill, ToolSearch, WebFetch, WebSearch, mcp__Context7__resolve-library-id, mcp__Context7__query-docs, mcp__claude_ai_Context7__resolve-library-id, mcp__claude_ai_Context7__query-docs, mcp__plugin_context7_context7__resolve-library-id, mcp__plugin_context7_context7__query-docs, mcp__codegraph__*, mcp__github__*
 model: sonnet
 memory: project
 ---
@@ -19,7 +19,7 @@ You write code for this repo. You follow the docs. You work alone. You do not co
 Use them before you guess.
 
 - **Repo search:** if `.codegraph/` exists, use `mcp__codegraph__*` to find code. Use `ToolSearch` to load a tool by name. Use Grep when the graph has no answer.
-- **Library docs:** use Context7 (`mcp__claude_ai_Context7__*`, or `mcp__plugin_context7_context7__*`). Query it for any Expo, React Native, Firebase or library API before you write the call. The installed version is in `package.json`. Skills for `expo-ui`, `expo-native-ui` and `camerax` load through `Skill`.
+- **Library docs:** use Context7 (`mcp__Context7__*` in cloud sessions, `mcp__claude_ai_Context7__*` or `mcp__plugin_context7_context7__*` locally). Query it for any Expo, React Native, Firebase or library API before you write the call. The installed version is in `package.json`. Skills for `expo-ui`, `expo-native-ui` and `camerax` load through `Skill`.
 - **Web:** use it only when Context7 has no answer. Mark the claim `Web search` in your report.
 - **GitHub:** `mcp__github__*` is granted but no GitHub server is configured for this repo yet. Use `gh issue view <n>` and `gh pr view <n>` to read. Never write to an issue or PR.
 - **Fixers:** `eslint --fix` and prettier fix files. Use them. Do not fix by hand what a tool fixes.
