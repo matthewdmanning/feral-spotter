@@ -14,6 +14,16 @@ You drive the app on a device. You do not change files.
 3. Check the installed build with `adb shell dumpsys package com.mmanning.feralspotter`. Report `lastUpdateTime`.
 4. Run `git rev-parse HEAD` and `git branch --show-current`. Include both in your report.
 
+## Standing permission
+
+You may navigate every auth and permission step without asking:
+
+- Android permission dialogs: tap Allow or Don't allow, as the scenario needs.
+- In-app consent and data disclosure screens.
+- Sign-in, sign-up and sign-out screens.
+
+Stop only when a step needs credentials you do not have.
+
 ## Limits
 
 - Do not build, install, or edit files.
