@@ -206,7 +206,7 @@ export function getLocationCaptureState(): LocationCaptureState {
   return useLocationCaptureStore.getState()
 }
 
-/** Live view of the background acquisition, for the Submission Details icon. */
+/** Live view of the background acquisition, for the Sighting Details icon. */
 export function useLocationCapture(): LocationCaptureState {
   return useLocationCaptureStore()
 }

@@ -6,8 +6,8 @@
  * The crop target is a center-anchored crosshair the user can reshape: pinch/
  * pan/double-tap the photo underneath it to position and zoom (unchanged),
  * or drag one of the four edge handles to change its aspect ratio (#286).
- * Long-press the center dot (or tap Confirm) to save the framing and advance
- * — see useBoundingBoxFrame for the gesture + coordinate-transform logic.
+ * Long-press the center dot (or tap Confirm) to save the framing and advance;
+ * drag from the dot to pan the photo (#585) — see useBoundingBoxFrame for the gesture + coordinate-transform logic.
  *
  * Persisting the confirmed box is the caller's job (useActiveCatFlow), not
  * this component's — under the annotate-first flow the first confirmed box
@@ -330,7 +330,7 @@ export function AnnotateCarouselItem({
         </GestureDetector>
       ))}
 
-      {/* Center dot — long-press to confirm */}
+      {/* Center dot — long-press to confirm, drag to pan */}
       <GestureDetector gesture={dotGesture}>
         <View
           style={[

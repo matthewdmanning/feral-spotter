@@ -30,7 +30,7 @@ interface PhotoState {
   // by itself. A new photo or a cleared draft ends it.
   done_adding_photos: boolean
   // Storage upload path key (submissions/{uid}/{submissionId}/...) — generated
-  // on the first photo, since the submission-cache ID (Submission Details
+  // on the first photo, since the submission-cache ID (Sighting Details
   // screen) doesn't exist yet at capture time. Distinct ID space from that
   // cache ID; see ADR-0005.
   submissionId: string | null

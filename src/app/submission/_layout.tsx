@@ -47,7 +47,7 @@ export default function SubmissionLayout() {
             options={{
               title: STEP_TITLES[step],
               headerBackTitle: '',
-              // Submission Details (#156) has its own bottom action instead
+              // Sighting Details (#156) has its own bottom action instead
               // of a back path — header back and swipe-back are disabled for
               // this screen only; the rest of the stack keeps its defaults.
               ...(step === 'create' && {

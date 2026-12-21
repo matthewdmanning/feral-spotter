@@ -245,7 +245,7 @@ const labelOf = (key: keyof ObservedCat, value: string): string =>
     ?.label.toLowerCase() ?? value
 
 /**
- * The preference order of the one-line summary on Submission Details, as
+ * The preference order of the one-line summary on Sighting Details, as
  * phrases that read alone: "Yes" means nothing in a title, "ear tipped" does.
  * Pattern and Color share one slot ("striped tabby"), so a cat with
  * both still has room for two more fields. A field that is Unknown or Unsure gives

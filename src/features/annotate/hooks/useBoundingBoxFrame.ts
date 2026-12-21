@@ -6,8 +6,9 @@
  * position and zoom (unchanged), and independently drags one of the four
  * edge handles to reshape the box's aspect ratio (#286) — each handle only
  * moves its own axis, mirrored around the center, so the opposite edge
- * follows automatically. Long-pressing the center dot (or calling
- * confirmNow() from a button) confirms. Confirming computes the box's
+ * follows automatically. Dragging from the center dot pans the photo too
+ * (#585). Long-pressing the dot (or calling confirmNow() from a button)
+ * confirms. Confirming computes the box's
  * projection onto the original image as a normalised BoundingBox and hands
  * it to onConfirm.
  *

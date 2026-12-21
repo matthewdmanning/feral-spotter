@@ -272,7 +272,7 @@ export function useCapturedPhotoWorkflow({
     setPosition((p) => (p === 'back' ? 'front' : 'back'))
   }, [onBeforeFlip])
 
-  // Pops back to the Submission Details that opened Camera for more photos,
+  // Pops back to the Sighting Details that opened Camera for more photos,
   // or takes Camera's place. navigate pushed another above Camera each time.
   // Opened from Cat Observations, Done goes back there: dismissing to
   // Sighting Details would drop its unsaved cat (#583).

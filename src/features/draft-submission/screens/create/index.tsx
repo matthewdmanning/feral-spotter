@@ -43,7 +43,7 @@ import {
 } from '@/src/features/draft-submission/lib/attributes'
 import { styles } from './index.styles'
 
-// #97's split: this screen is now the Cats List + Submission Details landing
+// #97's split: this screen is now the Cats List + Sighting Details landing
 // view. Location/Time have no editable fields anymore — a Live fix runs in
 // the background from camera-open (#128) and is only ever corrected through
 // the map picker, reached by tapping the location icon below.

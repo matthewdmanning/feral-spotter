@@ -16,7 +16,7 @@ derives_from: ['#168', '#174', '#186']
 ## Context
 
 - Inset-crop bubble ("bubble" / `InsetCropBubble`) — a static per-cat photo crop, shown on the annotate screen and persisted onto the Cat Form.
-- Cat Form title ("Observed Cat" title) — displayed at the top of Cat Form; must never be covered by the bubble.
+- Cat Form title ("Edit Cat" title) — displayed at the top of Cat Form when editing a saved cat; must never be covered by the bubble. A new cat has no title.
 - Cat Form header zone — the reserved space at the top of Cat Form the bubble occupies while expanded.
 
 ## Design Specifications

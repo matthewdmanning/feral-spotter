@@ -1,7 +1,7 @@
 /**
  * features/draft-submission/lib/status.ts
  * Which of a draft's location and time need the user's attention, for the
- * warning icons on Submission Details.
+ * warning icons on Sighting Details.
  */
 
 import { LOCATION_ACCURACY_THRESHOLD_M } from '@/src/core/location/location'

@@ -18,7 +18,7 @@ export const styles = StyleSheet.create((theme) => ({
     alignItems: 'center',
   },
   // The collapsed bubble docks at the right edge of this row. This space
-  // stops it from covering the title.
+  // stops it from covering the Edit Cat title. A new cat has no title (#586).
   // The bubble's dock inset is spacing.md / 2, so the gap is the same again.
   headerBesideBubble: { paddingRight: COLLAPSED_DIAMETER + theme.spacing.md },
   title: { ...theme.textVariants.title, color: theme.colors.text },

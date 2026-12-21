@@ -1,6 +1,6 @@
 /**
  * features/draft-submission/hooks/useDraftSync.ts
- * Background work Submission Details runs for the open draft: make sure it
+ * Background work Sighting Details runs for the open draft: make sure it
  * has a cache row, keep the row's cats and photos current for its Reports
  * card, re-queue photos left un-uploaded, and commit the Live location fix
  * when it resolves.

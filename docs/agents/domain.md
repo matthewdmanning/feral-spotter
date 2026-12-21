@@ -140,8 +140,8 @@ _Avoid_: sign-up (prefer Registration), onboarding (first-run explainer, not aut
 
 ### Cat observation
 
-**Observed Cat / Edit Cat**:
-Two titles for one screen and code path (`src/features/draft-submission/screens/cats/index.tsx`). Title depends on whether `existingCat` resolves (the opened `local_id` is already in the Submission's cat list). "Observed Cat": no record, `addCat` on save. "Edit Cat": record exists, `updateCat` on save. Shared `useCatForm`, `useCatSubmit`, `CatForm`.
+**New cat / Edit Cat**:
+Two modes of one screen and code path (`src/features/draft-submission/screens/cats/index.tsx`). Mode depends on whether `existingCat` resolves (the opened `local_id` is already in the Submission's cat list). New cat: no record, no title, `addCat` on save. "Edit Cat": record exists, title shown, `updateCat` on save. Shared `useCatForm`, `useCatSubmit`, `CatForm`.
 _Avoid_: treating these as separate screens/flows — one implementation, branched on `existingCat`.
 
 **Unknown / Unsure**:

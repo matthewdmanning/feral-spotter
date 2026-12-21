@@ -2,8 +2,8 @@
  * features/draft-submission/hooks/useCatSubmit.ts
  * Handles the save action for the cat observation screen. Owns the store
  * mutation and navigation for it — final submission ("Done") moved to
- * Submission Details (useSubmissionSubmit.ts, #130); Reset moved there too
- * (#153), since it clears the whole submission, not just this cat.
+ * Sighting Details (useSubmissionSubmit.ts, #130). Reset, which clears the
+ * whole submission, lives on Home (#582).
  *
  * Under the annotate-first flow (ADR 0004), a new cat's id was already
  * minted by useActiveCatFlow when its first box was confirmed — this hook
