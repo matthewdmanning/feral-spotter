@@ -19,10 +19,7 @@ import { useOrganizationsFlag } from '@/src/features/organizations/hooks/useOrga
 export function sharingSignature(
   draft: OrganizationSharingDraft,
   account: Pick<AccountSharing, 'settings' | 'ledger'>,
-  submission: Pick<
-    SubmissionDraft,
-    'latitude' | 'longitude' | 'report_injured'
-  >,
+  submission: Pick<SubmissionDraft, 'latitude' | 'longitude'>,
   email: string | null | undefined,
 ): string {
   const selectedIds = draft.selectedIds.slice().sort()
@@ -34,7 +31,6 @@ export function sharingSignature(
     settings: account.settings,
     latitude: submission.latitude,
     longitude: submission.longitude,
-    injured: submission.report_injured === true,
     email: email ?? null,
     epochs: selectedIds.map((id) => account.ledger.epochs[id] ?? 0),
   })

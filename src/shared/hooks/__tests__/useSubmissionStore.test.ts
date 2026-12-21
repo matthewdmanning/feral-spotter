@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import { observedCat } from '@/src/test-utils/catFixtures'
 
@@ -93,4 +94,27 @@ it('invalidates restored confirmation even for a legacy draft without a location
     selectedIds: ['rescue'],
     confirmedSignature: null,
   })
+})
+
+it('drops a saved report_injured flag, which no screen can clear (#582)', async () => {
+  await AsyncStorage.setItem(
+    'submission-store',
+    JSON.stringify({
+      state: {
+        submission: {
+          location_type: 'device',
+          time_type: 'device',
+          report_injured: true,
+        },
+        cats: [],
+      },
+      version: 0,
+    }),
+  )
+
+  await useSubmissionStore.persist.rehydrate()
+
+  expect(useSubmissionStore.getState().submission).not.toHaveProperty(
+    'report_injured',
+  )
 })

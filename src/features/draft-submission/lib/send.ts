@@ -167,9 +167,7 @@ export async function sendDraft(
     )
   }
   const payload = buildSubmissionPayload({
-    submission: useOrganizationsFlag.getState().enabled
-      ? submission
-      : { ...submission, report_injured: undefined },
+    submission,
     catsWithBoxes,
     uploadedPhotos,
   })
