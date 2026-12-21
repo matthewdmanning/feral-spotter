@@ -2,8 +2,8 @@ import {
   permissionOwner,
   recordCameraRequest,
 } from '@/src/features/permissions/lib/permissionHistory'
-import { reportError } from '@/src/shared/analytics/analytics'
-import { cameraCopy } from '@/src/shared/config/text'
+import { cameraCopy, formatCopy } from '@/src/shared/config/text'
+import { Text } from '@/src/shared/ui/atoms/Text'
 import { NativeIdentificationCameraView } from '@/modules/native-identification-camera'
 import { useNativeCameraCapture } from '@/src/features/camera-control/hooks/useNativeCameraCapture'
 import * as ImagePicker from 'expo-image-picker'
@@ -179,12 +179,21 @@ export function NativeCameraScreen() {
           keyExtractor={keyExtractor}
         />
         {cameraModes.supported && (
-          <CameraModeStrip
-            modes={cameraModes.modes}
-            selected={cameraModes.selected}
-            onSelect={cameraModes.select}
-            disabled={cameraModes.disabled}
-          />
+          <>
+            <View style={styles.fileTypeChip}>
+              <Text style={styles.fileTypeText}>
+                {formatCopy(cameraCopy.savesFileType, {
+                  type: cameraCopy.fileTypes[cameraModes.fileType],
+                })}
+              </Text>
+            </View>
+            <CameraModeStrip
+              modes={cameraModes.modes}
+              selected={cameraModes.selected}
+              onSelect={cameraModes.select}
+              disabled={cameraModes.disabled}
+            />
+          </>
         )}
         <CameraShutterRow
           onFlip={flipCamera}

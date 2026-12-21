@@ -1,37 +1,59 @@
 /** Bundled UI copy; changes take effect with the next application bundle. */
 export const settingsCopy = {
-  appearance: 'Appearance',
+  appearance: 'Look and Feel',
   theme: 'Theme',
   themeSystem: 'System',
   themeLight: 'Light',
   themeDark: 'Dark',
   hapticFeedback: 'Haptic Feedback',
+  themeSummary: {
+    system: 'System theme',
+    light: 'Light theme',
+    dark: 'Dark theme',
+  },
+  analyticsOnSummary: 'Usage Analytics on',
+  analyticsOffSummary: 'Usage Analytics off',
 
   communications: 'Communications',
   emailUpdates: 'Email Updates',
-  yourEmailTemplate: 'Your email: {email}',
+  subscribe: 'Subscribe',
+  verificationSentTemplate: 'Verification sent to {email}',
+  useDifferentEmail: 'Use a Different Email',
   photos: 'Photos',
+  keepPhotosOnDevice: 'Keep on Device',
+  improvedIphoneCapture: 'Improved iPhone Capture',
+  subjectMetering: 'Subject Metering',
+  cameraPerformanceChecks: 'Performance Checks',
   capturePriority: 'Capture Priority',
   capturePrioritySpeed: 'Speed',
   capturePriorityBalanced: 'Balanced',
   capturePriorityQuality: 'Quality',
-  developer: 'Developer Mode',
-  versionTemplate: 'Version {version}',
+  experimentalCamera: 'Experimental Camera',
+  versionFooterTemplate: '{app} version {version}',
   dataPolicy: 'Data Policy',
+  privacyPolicy: 'Privacy Policy',
+  policyOpenFailedTitle: 'Could not open the policy',
+  policyOpenFailedMessage: 'Check your connection and try again.',
+  usageAnalytics: 'Usage Analytics',
 
-  account: 'Account',
-  deleteAccount: 'Delete Account',
+  deleteAccount: 'Delete My Account',
 
   signIn: 'Sign-In',
   signedInWithEmail: 'Signed in with email',
   signedInWithTemplate: 'Signed in with {provider}',
   resetPassword: 'Reset Password',
-  disconnectHintTemplate: 'To disconnect {provider}, delete your account.',
   switchToEmail: 'Switch to Email Sign-In',
   finishSwitch: 'Finish Switch',
 
   yourData: 'Your Data',
+  downloadMyData: 'Download My Data',
   deleteMyData: 'Delete My Data',
+} as const
+
+/** Download My Data: a short-lived link to a JSON copy (ADR-0011). */
+export const userDataExportCopy = {
+  failedTitle: 'Could not download data',
+  failedMessage: 'Nothing was downloaded. Try again when you are online.',
 } as const
 
 /** The Delete My Data guard (#537). */
@@ -65,7 +87,7 @@ export const accountDeletionCopy = {
   pastUseBody:
     'Deletion stops further use of the data it erases. It does not recall data already exported, analyzed or used to train models.',
   alsoDeleteSightings: 'Also delete my Sightings',
-  confirm: 'Delete Account',
+  confirm: 'Delete My Account',
   sightingsTitle: 'Delete your Sightings too?',
   sightingsBody:
     'Your Sightings and their photos will be deleted from the research database. Photos saved on this device stay.',

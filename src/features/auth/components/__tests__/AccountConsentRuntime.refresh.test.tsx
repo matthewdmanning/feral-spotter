@@ -1,9 +1,7 @@
 import { render } from '@testing-library/react-native'
 import { AppState, type AppStateStatus } from 'react-native'
-import {
-  AccountConsentRuntime,
-  CHOICES_REFRESH_MS,
-} from '@/src/features/auth/components/AccountConsentRuntime'
+import { AccountConsentRuntime } from '@/src/features/auth/components/AccountConsentRuntime'
+import { CHOICES_REFRESH_MS } from '@/src/features/auth/hooks/useAccountConsentSync'
 import * as accountConsent from '@/src/features/auth/lib/accountConsent'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'

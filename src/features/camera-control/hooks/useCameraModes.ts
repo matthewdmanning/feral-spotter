@@ -18,6 +18,16 @@ import {
 } from '@/src/features/camera-control/lib/cameraModes'
 import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
 import { captureEvent, EVENTS } from '@/src/shared/analytics/analytics'
+import {
+  asSavedFileType,
+  requestsRaw,
+  savedFileType,
+  type SavedFileType,
+} from '@/src/features/settings/config/savedFileType'
+import {
+  recordRawJpegSupport,
+  useCameraCapabilityStore,
+} from '@/src/shared/hooks/useCameraCapabilityStore'
 import { CAMERA_FIELD_CONDITION } from '@/src/shared/config/constants'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { Platform } from 'react-native'
@@ -27,9 +37,18 @@ interface CameraModeReport {
   reported: NativeFieldCondition[] | null
   /** What the last ready event says ran; null for Standard or none yet. */
   ran: CameraMode
+  /** The file the running session saves; null until a ready event says. */
+  fileType: SavedFileType | null
+  /** The mode that session was asked for: Night when Low light stood in. */
+  asked: CameraMode
 }
 
-const NOTHING_REPORTED: CameraModeReport = { reported: null, ran: null }
+const NOTHING_REPORTED: CameraModeReport = {
+  reported: null,
+  ran: null,
+  fileType: null,
+  asked: null,
+}
 
 interface CameraModesOptions {
   /** Called when a pick changes the stored mode, which rebinds the camera. */
@@ -48,9 +67,11 @@ export function useCameraModes({
 }: CameraModesOptions = {}) {
   // Only the Android view runs field conditions; iOS ignores the prop.
   const supported = Platform.OS === 'android'
+  const picked = useSettingsStore((s) => s.settings.camera_field_condition)
   // Absent until the user picks: the build variable is a default, not a pick.
   // Null is a pick (Standard), so it must not fall through to the default.
-  const picked = useSettingsStore((s) => s.settings.camera_field_condition)
+  // Same rule as chosenFieldCondition (Settings), inline here: the React
+  // Compiler cannot keep this hook's callbacks memoized around that call.
   const chosen: CameraMode =
     picked === undefined ? CAMERA_FIELD_CONDITION : picked
   const updateSetting = useSettingsStore((s) => s.updateSetting)
@@ -58,6 +79,7 @@ export function useCameraModes({
   // The mode to go back to if the bind a pick triggered fails; null when no
   // pick is waiting for its ready event.
   const revertTo = useRef<{ mode: CameraMode } | null>(null)
+  const rawJpegSupported = useCameraCapabilityStore((s) => s.rawJpegSupported)
 
   const keepNight = chosen === 'night'
   const modes = useMemo(
@@ -72,6 +94,12 @@ export function useCameraModes({
       const payload = event?.nativeEvent
       revertTo.current = null
       const next = payload?.availableFieldConditions
+      const fileType = asSavedFileType(payload?.outputFormat)
+      const ran = payload?.fieldCondition ?? null
+      // A RAW mode's session is the truest check of RAW support: it ran
+      // the same device check the startup one did, on the live camera.
+      if (fileType && requestsRaw(ran))
+        recordRawJpegSupport(fileType === 'raw_jpeg')
       setReport((current) => ({
         // Absent means "not reported" (iOS, older view), not "none". An equal
         // list keeps its identity so the strip and gesture are not rebuilt.
@@ -79,7 +107,9 @@ export function useCameraModes({
           next === undefined || sameReport(next, current.reported)
             ? current.reported
             : next,
-        ran: payload?.fieldCondition ?? null,
+        ran,
+        fileType,
+        asked: payload?.requestedFieldCondition ?? ran,
       }))
     },
     [],
@@ -157,6 +187,15 @@ export function useCameraModes({
     fieldCondition: supported ? chosen : null,
     /** True while picks and swipes do nothing. */
     disabled,
+    /**
+     * The file a capture saves now: what the running session reported, or,
+     * before it does (or after a pick, until the rebind), the chosen mode's
+     * rule. iOS always saves JPEG.
+     */
+    fileType:
+      report.fileType && report.asked === chosen
+        ? report.fileType
+        : savedFileType(supported ? chosen : null, rawJpegSupported),
     select,
     step,
     handleReady,

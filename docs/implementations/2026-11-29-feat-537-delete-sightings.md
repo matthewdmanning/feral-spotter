@@ -103,3 +103,10 @@ Root typecheck, full jest, ESLint 0 errors. Not run: a device, real reset email 
 
 **Purpose:** The sweep guarded against a modified client stripping its own account's last sign-in method: only the account owner can do that, only with a modified app, and an account that keeps its email can already recover with Firebase's own password reset. Its recorded-email fallback added a stale-email risk that Firebase's reset avoids by using only the account's current email.
 **Change:** Removed `restoreSignInMethods`, the `signInMethods/{uid}` record (sign-in hook write, post-unlink write, erasure step), their rules test and docs. `gateTesterAllowlist` is the tester claim only again. The `unlinkSignInProvider` server check stays.
+
+## 2026-11-30 — fix (leave cleared Submission)
+
+**Purpose:** NAV-1 found that Delete My Data could discard a draft while leaving its Submission screens under Settings.
+**Change:** after a successful draft discard, the deletion hook returns Home, including when device-list cleanup reports a separate failure. A refused discard keeps the existing partial-cleanup message and does not navigate. See [Settings](2026-11-30-reorg-settings.md).
+
+**Test:** `flow.userDataDeletion.test.tsx` checks navigation on success and its absence after a refused discard; focused Jest passed. Stack behavior on a device remains unverified.

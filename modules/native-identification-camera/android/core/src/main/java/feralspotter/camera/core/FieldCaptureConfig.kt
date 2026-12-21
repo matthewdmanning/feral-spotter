@@ -197,8 +197,11 @@ enum class FieldCondition(
     val captureMode = spec.captureModes.firstOrNull { mode ->
       mode != ZERO_SHUTTER_LAG_MODE || device.zslSupported
     } ?: ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY
-    val outputFormat = spec.outputFormats.firstOrNull { it in device.outputFormats }
-      ?: ImageCapture.OUTPUT_FORMAT_JPEG
+    // RAW needs a sensor array size to filter the RAW stream to (keepSensorArraySizes).
+    val outputFormat = spec.outputFormats.firstOrNull { format ->
+      format in device.outputFormats &&
+        (format != ImageCapture.OUTPUT_FORMAT_RAW_JPEG || device.sensorArraySizes.isNotEmpty())
+    } ?: ImageCapture.OUTPUT_FORMAT_JPEG
     // CameraX's ZSL path reprocesses a buffered frame with its own request.
     // Overriding processing keys on it is untested, so they are left alone.
     val ownsProcessingKeys = captureMode != ZERO_SHUTTER_LAG_MODE
@@ -231,7 +234,8 @@ enum class FieldCondition(
         CameraMetadata.LENS_OPTICAL_STABILIZATION_MODE_ON
       } else {
         null
-      }
+      },
+      sensorArraySizes = device.sensorArraySizes
     )
   }
 
@@ -279,9 +283,38 @@ data class FieldCaptureDevice(
   val edgeModes: Set<Int>,
   val hotPixelModes: Set<Int>,
   val opticalStabilizationModes: Set<Int>,
+  /**
+   * The RAW_SENSOR output sizes equal to `SENSOR_INFO_PIXEL_ARRAY_SIZE` or to
+   * the size of `SENSOR_INFO_PRE_CORRECTION_ACTIVE_ARRAY_SIZE`, as width to
+   * height ([rawSizesAtSensorArray]). DngCreator accepts a RAW_SENSOR buffer
+   * of one of these sizes only. Empty means RAW falls back to JPEG.
+   */
+  val sensorArraySizes: Set<Pair<Int, Int>> = emptySet(),
   /** `ExtensionsManager.isExtensionAvailable(selector, ExtensionMode.NIGHT)`; false when unknown. */
   val nightExtensionAvailable: Boolean = false
 )
+
+/**
+ * The RAW sizes DngCreator can write: those equal to a sensor array size.
+ * CameraX otherwise picks a smaller RAW size when the full array cannot meet
+ * the session's frame-rate range, and DngCreator then throws an
+ * AssertionError that CameraX does not catch (#554).
+ */
+/**
+ * The RAW stream's sizes that equal a sensor array size. Empty when none
+ * does, so [FieldCondition.resolve] picks JPEG and the bind cannot fail on an
+ * empty resolution filter.
+ */
+fun rawSizesAtSensorArray(
+  rawSizes: List<Pair<Int, Int>>,
+  arraySizes: Set<Pair<Int, Int>>
+): Set<Pair<Int, Int>> = keepSensorArraySizes(rawSizes, arraySizes) { it }.toSet()
+
+internal fun <S> keepSensorArraySizes(
+  sizes: List<S>,
+  sensorArraySizes: Set<Pair<Int, Int>>,
+  dimensions: (S) -> Pair<Int, Int>
+): List<S> = sizes.filter { dimensions(it) in sensorArraySizes }
 
 /**
  * A condition resolved against one device: every value here is one the device
@@ -299,7 +332,9 @@ data class FieldCaptureConfig(
   val noiseReductionMode: Int?,
   val edgeMode: Int?,
   val hotPixelMode: Int?,
-  val opticalStabilizationMode: Int?
+  val opticalStabilizationMode: Int?,
+  /** From [FieldCaptureDevice.sensorArraySizes]; the RAW stream is filtered to these. */
+  val sensorArraySizes: Set<Pair<Int, Int>> = emptySet()
 ) {
   /** RAW+JPEG writes a DNG beside the JPEG, so a capture takes two files. */
   val writesRaw: Boolean

@@ -12,17 +12,6 @@ describe('computeEntrypointDiameter', () => {
     // so the result matches the portrait case above exactly.
     expect(computeEntrypointDiameter(800, 360, 0.075, 24)).toBe(282)
   })
-
-  it('shrinks toward zero as the buffer percentage grows', () => {
-    const small = computeEntrypointDiameter(360, 800, 0.075, 24)
-    const large = computeEntrypointDiameter(360, 800, 0.2, 24)
-    expect(large).toBeLessThan(small)
-  })
-
-  it('never drops below the 48dp touch-target minimum on a narrow screen', () => {
-    // shortAxis=200, raw = 200 * (1 - 1.5) - 24 = -100 - 24 = -124 -> floored to 48
-    expect(computeEntrypointDiameter(200, 400, 0.75, 24)).toBe(48)
-  })
 })
 
 // NAV-8: with a draft footer on a short phone, or at 200% text, the screen

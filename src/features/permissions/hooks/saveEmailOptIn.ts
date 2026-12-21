@@ -1,16 +1,22 @@
-import { reportError } from '@/src/shared/analytics/analytics'
 import { useConsentStore } from '@/src/shared/consent/useConsentStore'
-import { syncEmailSubscription } from '@/src/features/permissions/lib/syncEmailSubscription'
+import { enqueueEmailOptInSync } from '@/src/features/permissions/lib/emailOptInSync'
+import { showError } from '@/src/shared/hooks/useUIStore'
+import { permissionCopy } from '@/src/shared/config/text'
 
 /**
- * Record the choice locally, then sync it to the mailing list. A failed sync
- * is logged, not shown: the choice never blocks the app.
- * ponytail: no retry queue — a failed sync is not retried until the user
- * changes the choice again; add one if drift shows up.
+ * The person's own email choice: recorded locally, then synced. A failed
+ * unsubscribe is shown here, because the person just asked for it. The
+ * choice stays owed, and EmailSubscriptionRuntime retries it without a
+ * dialog.
  */
-export function saveEmailOptIn(enabled: boolean): void {
-  useConsentStore.getState().setEmailOptIn(enabled)
-  syncEmailSubscription(enabled).catch((err) =>
-    reportError('[email] subscription sync failed:', err),
-  )
+export async function saveEmailOptIn(enabled: boolean): Promise<void> {
+  const store = useConsentStore.getState()
+  store.setEmailOptIn(enabled)
+  const outcome = await enqueueEmailOptInSync(enabled, store.choicesUid)
+  if (typeof outcome === 'object' && outcome.revocationOwed) {
+    showError(
+      permissionCopy.emailSyncFailedTitle,
+      permissionCopy.emailSyncFailedMessage,
+    )
+  }
 }

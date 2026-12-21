@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react-native'
 import { Platform } from 'react-native'
 import { useCameraModes } from '@/src/features/camera-control/hooks/useCameraModes'
 import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
+import { useCameraCapabilityStore } from '@/src/shared/hooks/useCameraCapabilityStore'
 import { captureEvent, EVENTS } from '@/src/shared/analytics/analytics'
 
 jest.mock('@/src/shared/analytics/analytics', () => ({
@@ -203,5 +204,61 @@ describe('useCameraModes', () => {
     )
 
     expect(result.current.modes).toBe(first)
+  })
+})
+
+/**
+ * Catches: the camera naming the wrong file. Before a session reports, the
+ * chosen mode's rule and the startup RAW check decide; once one reports, its
+ * own output format wins and corrects the RAW check; a Night pick that ran as
+ * Low light still shows what Low light saved.
+ */
+describe('useCameraModes file type', () => {
+  it('follows the rule, then the session, and learns RAW support from it', async () => {
+    useSettingsStore
+      .getState()
+      .updateSetting('camera_field_condition', 'low_light')
+    useCameraCapabilityStore.getState().setRawJpegSupported(true)
+    const { result } = await renderHook(() => useCameraModes())
+    expect(result.current.fileType).toBe('raw_jpeg')
+
+    // The live camera could not run RAW after all.
+    await act(() =>
+      result.current.handleReady({
+        nativeEvent: { fieldCondition: 'low_light', outputFormat: 'jpeg' },
+      }),
+    )
+    expect(result.current.fileType).toBe('jpeg')
+    expect(useCameraCapabilityStore.getState().rawJpegSupported).toBe(false)
+
+    // A pick waits for its rebind: the rule answers meanwhile.
+    await act(() => result.current.select('distant_motion'))
+    expect(result.current.fileType).toBe('jpeg')
+  })
+
+  it('shows what Low light saved when it ran for a Night pick', async () => {
+    useSettingsStore.getState().updateSetting('camera_field_condition', 'night')
+    const { result } = await renderHook(() => useCameraModes())
+
+    await act(() =>
+      result.current.handleReady({
+        nativeEvent: {
+          fieldCondition: 'low_light',
+          requestedFieldCondition: 'night',
+          outputFormat: 'raw_jpeg',
+        },
+      }),
+    )
+    expect(result.current.fileType).toBe('raw_jpeg')
+  })
+
+  it('reads JPEG on iOS whatever the stored mode', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
+    useSettingsStore
+      .getState()
+      .updateSetting('camera_field_condition', 'fine_detail')
+    useCameraCapabilityStore.getState().setRawJpegSupported(true)
+    const { result } = await renderHook(() => useCameraModes())
+    expect(result.current.fileType).toBe('jpeg')
   })
 })

@@ -34,7 +34,6 @@ const buildCat = (localId: string) =>
 
 describe('useRemoveCat (#299)', () => {
   beforeEach(() => {
-    jest.spyOn(ui, 'showAlert')
     ui.useUIStore.setState({ dialog: null })
     useBoundingBoxStore.setState({ boxes: {}, lastBoxes: {}, absences: {} })
     useActiveCatFlowStore.getState().setActiveCatId(null)
@@ -48,19 +47,12 @@ describe('useRemoveCat (#299)', () => {
     usePhotoStore.getState().addPhoto(submissionPhoto({ local_id: PHOTO_ID }))
   })
 
-  it('confirms before removing anything', async () => {
+  it('confirms before removing anything, and cancelling removes nothing', async () => {
     const { result } = await renderHook(() => useRemoveCat())
     await act(() => result.current(CAT_ID))
 
-    expect(ui.showAlert).toHaveBeenCalled()
     // Nothing gone until the destructive button is actually pressed.
     expect(useSubmissionStore.getState().cats).toHaveLength(2)
-  })
-
-  it('cancelling removes nothing', async () => {
-    const { result } = await renderHook(() => useRemoveCat())
-    await act(() => result.current(CAT_ID))
-
     await pressDialogButton('Cancel')
 
     expect(useSubmissionStore.getState().cats).toHaveLength(2)

@@ -12,6 +12,14 @@
  * variants of the same names.
  */
 import { AppButton, type ButtonVariant } from '@/src/shared/ui/atoms/AppButton'
+import { useEffect } from 'react'
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated'
+import { styles } from './BottomButtonColumn.styles'
 
 /** One button in a BottomButtonColumn. */
 export interface ColumnButton {
@@ -22,14 +30,6 @@ export interface ColumnButton {
   disabled?: boolean
   accessibilityLabel?: string
 }
-import { useEffect } from 'react'
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated'
-import { styles } from './BottomButtonColumn.styles'
 
 interface BottomButtonColumnProps {
   buttons: ColumnButton[]

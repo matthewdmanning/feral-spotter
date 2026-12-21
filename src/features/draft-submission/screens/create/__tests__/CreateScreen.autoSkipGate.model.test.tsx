@@ -13,7 +13,7 @@ import { observedCat } from '@/src/test-utils/catFixtures'
  * Model of the Cat List zero-friction on-ramp gate (#173): with no cats
  * recorded, Cat List renders nothing and redirects straight into annotate;
  * with at least one cat, it renders normally. Mirrors
- * HomeScreen.photoSourceGate.model.test.tsx's pattern — render the real
+ * flow.homePhotoSourceGate.model.test.tsx's pattern — render the real
  * screen against the real submission store, gate on a small machine.
  */
 

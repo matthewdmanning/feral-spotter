@@ -110,6 +110,7 @@ export function useNativeCameraCapture(
     modes,
     selected: selectedMode,
     disabled: modesDisabled,
+    fileType: savedFileType,
     select: selectMode,
     step: stepModes,
   } = useCameraModes({
@@ -144,6 +145,8 @@ export function useNativeCameraCapture(
     select: selectMode,
     step: stepMode,
     disabled: modesDisabled,
+    /** The file a capture saves now (useCameraModes). */
+    fileType: savedFileType,
   }
 
   // The tuning the settings requested, reported once per bind. Held in a ref so

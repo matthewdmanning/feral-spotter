@@ -1,55 +1,73 @@
 import { reportError } from '@/src/shared/analytics/analytics'
 import { useState } from 'react'
-import { authCopy, commonCopy, formatCopy } from '@/src/shared/config/text'
+import { authCopy, formatCopy } from '@/src/shared/config/text'
 import { showError, showSuccess } from '@/src/shared/hooks/useUIStore'
+import { emailAddressProblem } from '@/src/shared/utils/validation'
 import { authProvider } from '@/src/features/auth/lib'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 
-const LOOKS_LIKE_EMAIL = /^\S+@\S+\.\S+$/
-
-/** Settings' change-email form: the address takes effect after the emailed link. */
+/**
+ * Settings' inline email field for an account without an address. The
+ * address takes effect after the emailed link.
+ *
+ * Validation follows the usual form pattern: no error while the user first
+ * types; a non-empty invalid value shows one on blur; a submit shows one for
+ * any invalid value; once shown, it updates on every keystroke, so it clears
+ * the moment the address is valid.
+ */
 export function useChangeEmail() {
   const user = useAuthStore((s) => s.user)
-  const [emailOwnerUid, setEmailOwnerUid] = useState<string | null>(null)
-  const [emailDraft, setEmailDraft] = useState('')
+  // The draft and its error state belong to one account: another account
+  // signing in starts from an empty, unvalidated field.
+  const [draft, setDraft] = useState({
+    uid: null as string | null,
+    value: '',
+    checked: false,
+  })
   const [busy, setBusy] = useState(false)
-  const [dismissedUid, setDismissedUid] = useState<string | null>(null)
-  const newEmail = user?.uid === emailOwnerUid ? emailDraft : ''
-  const promptOpen = Boolean(user && !user.email && dismissedUid !== user.uid)
+  // The address the last link went to, so the card can say so instead of
+  // showing an empty field. Scoped to its account like the draft.
+  const [sent, setSent] = useState<{ uid: string; email: string } | null>(null)
+  const sentTo = user && sent?.uid === user.uid ? sent.email : null
+  /** Show the field again, e.g. to fix a mistyped address. */
+  const clearSent = () => setSent(null)
+  const own = user !== null && draft.uid === user.uid
+  const newEmail = own ? draft.value : ''
+  const checked = own && draft.checked
+  const error = checked ? emailAddressProblem(newEmail) : null
 
-  /** Use this function to keep the typed address value scoped to the current account uid. */
   const setNewEmail = (value: string) => {
     if (!user) return
-    setEmailOwnerUid(user.uid)
-    setEmailDraft(value)
+    setDraft({ uid: user.uid, value, checked })
   }
 
-  /** Use this function to open the prompt; it depends on the current account and request state. */
-  const openPrompt = () => {
-    if (!user || user.email || busy) return
-    setDismissedUid(null)
+  /** On blur, check a typed value; an untouched empty field stays quiet. */
+  const onBlur = () => {
+    if (!user || !newEmail.trim()) return
+    setDraft({ uid: user.uid, value: newEmail, checked: true })
   }
 
-  /** Use this function to close the prompt; it depends on the current account. */
-  const closePrompt = () => {
-    if (user) setDismissedUid(user.uid)
-  }
-
-  const submit = async () => {
+  /**
+   * Send the verification link. Resolves the address it was sent to, or
+   * null when the value is invalid (the error shows) or sending failed.
+   */
+  const submit = async (): Promise<string | null> => {
+    if (!user || busy) return null
     const address = newEmail.trim()
-    if (!LOOKS_LIKE_EMAIL.test(address)) {
-      showError(commonCopy.error, authCopy.validEmailMessage)
-      return
+    if (emailAddressProblem(address)) {
+      setDraft({ uid: user.uid, value: newEmail, checked: true })
+      return null
     }
     setBusy(true)
     try {
       await authProvider.changeEmail(address)
-      setEmailDraft('')
-      closePrompt()
+      setDraft({ uid: user.uid, value: '', checked: false })
+      setSent({ uid: user.uid, email: address })
       showSuccess(
         authCopy.checkYourEmailTitle,
         formatCopy(authCopy.emailChangeSentMessage, { email: address }),
       )
+      return address
     } catch (err) {
       reportError('[settings] change email failed:', err)
       const needsSignIn =
@@ -60,6 +78,7 @@ export function useChangeEmail() {
           ? authCopy.recentSignInRequiredMessage
           : authCopy.retryMessage,
       )
+      return null
     } finally {
       setBusy(false)
     }
@@ -68,10 +87,11 @@ export function useChangeEmail() {
   return {
     newEmail,
     setNewEmail,
+    onBlur,
+    error,
     busy,
     submit,
-    promptOpen,
-    openPrompt,
-    closePrompt,
+    sentTo,
+    clearSent,
   }
 }

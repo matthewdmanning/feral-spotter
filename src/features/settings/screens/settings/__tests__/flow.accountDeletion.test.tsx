@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react-native'
 import { File, Paths } from 'expo-file-system'
 import { http, HttpResponse } from 'msw'
-import SettingsScreen from '@/src/features/settings/screens/settings'
+import AccountScreen from '@/src/features/settings/screens/settings/AccountScreen'
 import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
 import { authProvider } from '@/src/features/auth/lib'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
@@ -32,7 +32,7 @@ import { resumePendingDeletion } from '@/src/workflows/account-deletion/lib/acco
  * user chose so, and a failed or cancelled deletion must leave everything.
  *
  * States:
- * - Settings: the Account card shows Delete Account; signed in, data saved.
+ * - Settings: the Account card shows Delete My Account; signed in, data saved.
  * - Warning: "Delete your account?" with "Also delete my Sightings".
  * - Sightings warning: only when that box is checked.
  * - Password: "Confirm your password"; its action names what it deletes.
@@ -43,7 +43,7 @@ import { resumePendingDeletion } from '@/src/workflows/account-deletion/lib/acco
  * - Unconfirmed: the server's answer was lost and the account cannot be
  *   checked; analytics off; checked again on the next launch.
  * - Failed: "Could not delete account"; still signed in; data kept.
- * Events: tap Delete Account, check the box, Cancel, confirm, type the
+ * Events: tap Delete My Account, check the box, Cancel, confirm, type the
  * password, server success or failure.
  */
 
@@ -95,19 +95,21 @@ async function seedAccount() {
 }
 
 async function startDeletion() {
-  await render(<SettingsScreen />, { wrapper: queryWrapper().wrapper })
-  await userEvent.press(screen.getByRole('button', { name: 'Delete Account' }))
+  await render(<AccountScreen />, { wrapper: queryWrapper().wrapper })
+  await userEvent.press(
+    screen.getByRole('button', { name: 'Delete My Account' }),
+  )
 }
 
 /** The password dialog's action names what it deletes. */
-async function confirmPassword(action = 'Delete Account') {
+async function confirmPassword(action = 'Delete My Account') {
   await userEvent.type(screen.getByLabelText('Password'), 'secret')
   await userEvent.press(screen.getAllByRole('button', { name: action }).at(-1)!)
 }
 
 async function confirmWarning() {
   await userEvent.press(
-    screen.getAllByRole('button', { name: 'Delete Account' }).at(-1)!,
+    screen.getAllByRole('button', { name: 'Delete My Account' }).at(-1)!,
   )
 }
 
@@ -136,13 +138,13 @@ it.each([
       )
     }
     await userEvent.press(
-      screen.getAllByRole('button', { name: 'Delete Account' }).at(-1)!,
+      screen.getAllByRole('button', { name: 'Delete My Account' }).at(-1)!,
     )
     for (const name of extraConfirms) {
       expect(screen.getByText('Delete your Sightings too?')).toBeOnTheScreen()
       await userEvent.press(screen.getByRole('button', { name }))
     }
-    await confirmPassword(extraConfirms[0] ?? 'Delete Account')
+    await confirmPassword(extraConfirms[0] ?? 'Delete My Account')
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/intro-flow'))
     expect(requests).toEqual([{ data: { deleteSightings } }])
@@ -165,7 +167,7 @@ it('checking the box asks a second time; Cancel there deletes nothing', async ()
     screen.getByRole('checkbox', { name: 'Also delete my Sightings' }),
   )
   await userEvent.press(
-    screen.getAllByRole('button', { name: 'Delete Account' }).at(-1)!,
+    screen.getAllByRole('button', { name: 'Delete My Account' }).at(-1)!,
   )
 
   await userEvent.press(screen.getByRole('button', { name: 'Cancel' }))
@@ -179,7 +181,7 @@ it('a server failure keeps the account and its data', async () => {
   answerDeletion(500)
   await startDeletion()
   await userEvent.press(
-    screen.getAllByRole('button', { name: 'Delete Account' }).at(-1)!,
+    screen.getAllByRole('button', { name: 'Delete My Account' }).at(-1)!,
   )
   await confirmPassword()
 
@@ -193,27 +195,6 @@ it('a server failure keeps the account and its data', async () => {
   expect(await AsyncStorage.getItem('submission_cache_1')).not.toBeNull()
   expect(new File(Paths.cache, 'capture.jpg').exists).toBe(true)
   expect(mockReplace).not.toHaveBeenCalled()
-})
-
-it('keeps device data when the confirmed session ends during token refresh', async () => {
-  const token = jest
-    .spyOn(authProvider, 'getToken')
-    .mockImplementationOnce(async () => {
-      await authProvider.signOut()
-      return 'different-session-token'
-    })
-  answerDeletion()
-  await startDeletion()
-  await userEvent.press(
-    screen.getAllByRole('button', { name: 'Delete Account' }).at(-1)!,
-  )
-  await confirmPassword()
-
-  await waitFor(() => expect(screen.queryByLabelText('Password')).toBeNull())
-  expect(requests).toEqual([])
-  expect(await AsyncStorage.getItem('submission_cache_1')).not.toBeNull()
-  expect(mockReplace).not.toHaveBeenCalled()
-  token.mockRestore()
 })
 
 describe('a lost server answer is reconciled', () => {

@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.graphics.ImageFormat
 import android.graphics.drawable.GradientDrawable
 import android.hardware.camera2.CameraCaptureSession
-import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.TotalCaptureResult
 import android.media.ExifInterface
@@ -22,7 +21,6 @@ import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.camera.camera2.interop.ExperimentalCamera2Interop
 import androidx.camera.camera2.interop.camera2Interop
-import androidx.camera.camera2.interop.cameraCharacteristics
 import androidx.camera.camera2.interop.cameraId
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraInfo
@@ -520,33 +518,6 @@ class CameraSessionController(
   }
 
   /**
-   * What the selected camera advertises for a field capture config, read
-   * before binding so the use case is built with values the device accepts.
-   */
-  @OptIn(ExperimentalZeroShutterLag::class)
-  private fun readFieldCaptureDevice(
-    cameraInfo: CameraInfo,
-    nightExtensionAvailable: Boolean
-  ): FieldCaptureDevice {
-    val characteristics = cameraInfo.cameraCharacteristics
-    fun modes(key: CameraCharacteristics.Key<IntArray>): Set<Int> =
-      characteristics.get(key)?.toSet().orEmpty()
-    return FieldCaptureDevice(
-      zslSupported = cameraInfo.isZslSupported,
-      outputFormats = ImageCapture.getImageCaptureCapabilities(cameraInfo).supportedOutputFormats,
-      noiseReductionModes = modes(
-        CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES
-      ),
-      edgeModes = modes(CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES),
-      hotPixelModes = modes(CameraCharacteristics.HOT_PIXEL_AVAILABLE_HOT_PIXEL_MODES),
-      opticalStabilizationModes = modes(
-        CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION
-      ),
-      nightExtensionAvailable = nightExtensionAvailable
-    )
-  }
-
-  /**
    * The ImageCapture use case for a field capture config. Builder options set
    * the mode, size pool, output format and JPEG quality; the Camera2 keys go
    * through the CameraX 1.7 still-capture interop, so they apply to the still
@@ -558,15 +529,21 @@ class CameraSessionController(
       .setOutputFormat(config.outputFormat)
       .setJpegQuality(config.jpegQuality)
 
-    if (config.highResolutionPool) {
-      builder.setResolutionSelector(
-        ResolutionSelector.Builder()
+    if (config.highResolutionPool || config.writesRaw) {
+      val selector = ResolutionSelector.Builder()
+      if (config.highResolutionPool) {
+        selector
           .setAllowedResolutionMode(
             ResolutionSelector.PREFER_HIGHER_RESOLUTION_OVER_CAPTURE_RATE
           )
           .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
-          .build()
-      )
+      }
+      if (config.writesRaw) {
+        selector.setResolutionFilter { sizes, _ ->
+          keepSensorArraySizes(sizes, config.sensorArraySizes) { it.width to it.height }
+        }
+      }
+      builder.setResolutionSelector(selector.build())
     }
 
     builder.camera2Interop {

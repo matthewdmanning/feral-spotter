@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native-unistyles'
 export const styles = StyleSheet.create((theme, rt) => ({
   screen: { flex: 1 },
+  scroll: { flex: 1 },
   content: {
     padding: theme.layout.gutter,
     paddingBottom: theme.layout.sectionGap + rt.insets.bottom,

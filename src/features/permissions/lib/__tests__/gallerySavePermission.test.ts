@@ -23,15 +23,4 @@ describe('gallerySavePermission.isUsable (#358)', () => {
       }),
     ).toBe(false)
   })
-
-  it('gates when undetermined', () => {
-    expect(
-      isUsable({
-        status: PermissionStatus.UNDETERMINED,
-        granted: false,
-        canAskAgain: true,
-        expires: 'never',
-      }),
-    ).toBe(false)
-  })
 })

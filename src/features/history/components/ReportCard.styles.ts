@@ -4,6 +4,11 @@ export const styles = StyleSheet.create((theme) => ({
   card: {
     borderRadius: theme.radius.xl,
   },
+  plainCard: {
+    borderWidth: theme.borderWidth.control,
+    borderColor: theme.colors.borderStrong,
+    borderRadius: theme.radius.xl,
+  },
   pressed: { opacity: theme.opacity.pressed },
   row: {
     padding: theme.layout.cardPadding,
@@ -11,6 +16,9 @@ export const styles = StyleSheet.create((theme) => ({
     alignItems: 'center',
     gap: theme.spacing.md,
   },
+  rowStacked: { flexDirection: 'column', alignItems: 'flex-start' },
+  leftStacked: { flexDirection: 'row' },
+  rightStacked: { flexDirection: 'row', alignItems: 'center' },
   left: {
     alignItems: 'center',
     gap: theme.spacing.xs,

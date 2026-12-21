@@ -8,12 +8,6 @@ import type { SharedSighting } from '@/src/shared/types/Organizations'
 
 const copy = organizationCopy.sharedSightings
 
-export function catCountLabel(count: number): string {
-  return count === 1
-    ? copy.catCount.one
-    : formatCopy(copy.catCount.other, { count })
-}
-
 const number = (digits: number) =>
   new Intl.NumberFormat(undefined, { maximumFractionDigits: digits })
 

@@ -40,6 +40,7 @@ export function OrganizationQueryStatus({
       )}
       {children}
       <AppButton
+        variant="secondary"
         disabled={!query.online || refreshDisabled}
         loading={query.busy}
         onPress={onRefresh}

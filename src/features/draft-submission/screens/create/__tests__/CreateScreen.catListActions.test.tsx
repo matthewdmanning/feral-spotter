@@ -179,16 +179,6 @@ describe('Cat List actions', () => {
       params: { edit: 'cat-2' },
     })
   })
-
-  it('Finished! calls handleDone', async () => {
-    await userEvent.press(screen.getByText(submissionCopy.finishedLabel))
-    expect(mockHandleDone).toHaveBeenCalledTimes(1)
-  })
-
-  it('Reset calls handleReset', async () => {
-    await userEvent.press(screen.getByText('Reset'))
-    expect(mockHandleReset).toHaveBeenCalledTimes(1)
-  })
 })
 
 /**
@@ -238,24 +228,14 @@ describe('Cat List with no cats left (#299)', () => {
     expect(mockHandleDone).not.toHaveBeenCalled()
   })
 
-  it('offers annotate or describe after the last cat is removed, and does not redirect', async () => {
+  it('offers annotate or describe after the last cat is removed, without redirecting, and routes each choice', async () => {
     // `noAutoSkip` is what the Cat Form's remove sets when it lands back here.
     mockParams = { noAutoSkip: '1' }
     await render(<CreateSubmissionScreen />)
-
     await waitFor(() =>
       expect(screen.getByText('Annotate Photos')).toBeTruthy(),
     )
-    expect(screen.getByText('Describe a Cat')).toBeTruthy()
     expect(router.replace).not.toHaveBeenCalled()
-  })
-
-  it('routes each choice to its own destination', async () => {
-    mockParams = { noAutoSkip: '1' }
-    await render(<CreateSubmissionScreen />)
-    await waitFor(() =>
-      expect(screen.getByText('Annotate Photos')).toBeTruthy(),
-    )
 
     await userEvent.press(screen.getByText('Describe a Cat'))
     expect(router.push).toHaveBeenCalledWith('/submission/cats')

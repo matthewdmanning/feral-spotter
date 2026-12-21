@@ -87,6 +87,17 @@ export const styles = StyleSheet.create((theme, rt) => {
       ...cameraChip,
     },
 
+    // What the chosen mode saves, centred above the mode strip. A solid
+    // chip like the other camera controls, so it reads over any preview.
+    fileTypeChip: {
+      alignSelf: 'center',
+      marginBottom: theme.spacing.xs,
+      paddingHorizontal: theme.spacing.sm,
+      paddingVertical: theme.spacing.xs,
+      borderRadius: theme.radius.full,
+      ...cameraChip,
+    },
+    fileTypeText: { ...theme.textVariants.caption, color: theme.colors.text },
     // Same solid chip as the other camera controls, never glass (see above).
     modeStrip: { marginBottom: theme.spacing.md },
     modeStripContent: {

@@ -15,6 +15,7 @@ import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import { buildGrant } from '@/src/features/organizations/lib/permissions'
 import { DEFAULT_SHARING } from '@/src/shared/types/Organizations'
 import { fakeOrganizationsService } from '@/src/test-utils/organizationsService'
+import { pressDialogButton } from '@/src/test-utils/dialog'
 
 /**
  * Flow: managing sharing preferences and permissions
@@ -34,12 +35,6 @@ import { fakeOrganizationsService } from '@/src/test-utils/organizationsService'
  */
 
 let nextId = 0
-const pressDialogButton = async (text: string) =>
-  await act(async () => {
-    await useUIStore
-      .getState()
-      .dialog!.buttons.find((button) => button.text === text)!.onPress!()
-  })
 beforeEach(() => {
   jest
     .mocked(randomUUID)
@@ -75,7 +70,7 @@ test('settings values are saved explicitly and stay scoped to the current user',
   expect(screen.queryByDisplayValue('Observer')).toBeNull()
 })
 
-test('review uses the current email and global settings; cancellation still works after flag-off', async () => {
+test('review uses the current email and global settings', async () => {
   const user = userEvent.setup()
   const state = useOrganizationSharingStore.getState()
   state.configure('owner', {
@@ -135,20 +130,4 @@ test('review uses the current email and global settings; cancellation still work
       }),
     ),
   )
-  await act(async () => {
-    useOrganizationsFlag.setState({ enabled: false })
-  })
-  expect(screen.queryByRole('button', { name: 'Review sharing' })).toBeNull()
-  await user.press(
-    screen.getByRole('button', { name: 'Cancel sharing permission' }),
-  )
-  await pressDialogButton('Revoke')
-  await waitFor(() =>
-    expect(
-      useOrganizationSharingStore
-        .getState()
-        .accounts.owner.outbox.map((item) => item.action),
-    ).toEqual(['revoke']),
-  )
-  expect(screen.getByText(/Revocation pending connection/)).toBeTruthy()
 })

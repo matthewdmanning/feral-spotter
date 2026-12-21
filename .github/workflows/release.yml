@@ -39,6 +39,11 @@ jobs:
       EXPO_PUBLIC_DELETE_ACCOUNT_URL: ${{ vars.EXPO_PUBLIC_DELETE_ACCOUNT_URL }}
       # Delete My Data in Settings (#537). Unset hides it.
       EXPO_PUBLIC_DELETE_USER_DATA_URL: ${{ vars.EXPO_PUBLIC_DELETE_USER_DATA_URL }}
+      # Download My Data in Settings. Unset hides it.
+      EXPO_PUBLIC_EXPORT_USER_DATA_URL: ${{ vars.EXPO_PUBLIC_EXPORT_USER_DATA_URL }}
+      # Published policy links in Settings; shown only once publishedPolicies is on.
+      EXPO_PUBLIC_PRIVACY_POLICY_URL: ${{ vars.EXPO_PUBLIC_PRIVACY_POLICY_URL }}
+      EXPO_PUBLIC_DATA_POLICY_URL: ${{ vars.EXPO_PUBLIC_DATA_POLICY_URL }}
       # Switch to email sign-in in Settings (#400). Unset hides it.
       EXPO_PUBLIC_UNLINK_PROVIDER_URL: ${{ vars.EXPO_PUBLIC_UNLINK_PROVIDER_URL }}
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: ${{ vars.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID }}

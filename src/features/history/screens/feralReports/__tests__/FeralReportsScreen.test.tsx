@@ -1,4 +1,5 @@
 import '@shopify/flash-list/jestSetup'
+import type { SightingSpot } from '@/src/features/history/lib/history'
 import type { SubmissionCacheFile } from '@/src/shared/lib/submissionCache'
 import { useFeralReports } from '@/src/features/history/hooks/useFeralReports'
 import { SightingsMap } from '@/src/features/history/components/SightingsMap'
@@ -14,7 +15,7 @@ jest.mock('expo-router', () => ({
 }))
 // Focus this check on list/card wiring; the history rules have their own suite.
 jest.mock('@/src/features/history/hooks/useFeralReports')
-// Native map gestures and markers are driven through the map's screen contract.
+// The component contract and Retry press are covered by SightingsMap tests.
 jest.mock('@/src/features/history/components/SightingsMap', () => ({
   SightingsMap: jest.fn(() => null),
 }))
@@ -37,15 +38,17 @@ const showCaches = (
   caches: SubmissionCacheFile[],
   resumableId?: string,
   status: 'loading' | 'failed' | 'ready' = 'ready',
+  onRefresh = jest.fn(),
+  spots: SightingSpot[] = [],
 ) =>
   jest.mocked(useFeralReports).mockReturnValue({
     caches,
-    spots: [],
+    spots,
     resumableId,
     status,
     refreshing: false,
     load: jest.fn(),
-    onRefresh: jest.fn(),
+    onRefresh,
   })
 
 // The failure this guards: the title row, legend and empty state now live in
@@ -62,15 +65,17 @@ describe('Feral Reports screen', () => {
     expect(screen.queryByText('No sightings yet')).not.toBeOnTheScreen()
   })
 
-  it('offers Retry over the map when the read failed', async () => {
-    showCaches([], undefined, 'failed')
-    await render(<FeralReportsScreen />)
+  it('passes the history retry action to the map only when the read failed', async () => {
+    const onRefresh = jest.fn()
+    showCaches([], undefined, 'failed', onRefresh)
+    const { rerender } = await render(<FeralReportsScreen />)
 
-    expect(screen.queryByText('No sightings yet')).not.toBeOnTheScreen()
-    const props = jest.mocked(SightingsMap).mock.lastCall?.[0]
-    expect(props?.onRetry).toBe(
-      jest.mocked(useFeralReports).mock.results.at(-1)?.value.onRefresh,
-    )
+    const failedProps = jest.mocked(SightingsMap).mock.lastCall?.[0]
+    expect(failedProps?.onRetry).toBe(onRefresh)
+
+    showCaches([], undefined, 'ready', onRefresh)
+    await rerender(<FeralReportsScreen />)
+    expect(jest.mocked(SightingsMap).mock.lastCall?.[0].onRetry).toBeUndefined()
   })
 
   it('shows the empty state and no legend before any report exists', async () => {
@@ -87,8 +92,8 @@ describe('Feral Reports screen', () => {
     await render(<FeralReportsScreen />)
 
     expect(await screen.findByText('2 total')).toBeOnTheScreen()
-    expect(screen.getByText('Cats: 2')).toBeOnTheScreen()
-    expect(screen.getByText('None')).toBeOnTheScreen()
+    expect(screen.getByText('2 cats')).toBeOnTheScreen()
+    expect(screen.getByText('No cats')).toBeOnTheScreen()
     // Legend labels plus each card's own status text.
     expect(screen.getAllByText('Submitted').length).toBeGreaterThanOrEqual(2)
     expect(screen.getAllByText('Failed').length).toBeGreaterThanOrEqual(2)
@@ -102,7 +107,23 @@ describe('Feral Reports screen', () => {
       cache('sent', 'Submitted', 2),
       cache('draft', 'In Progress', 1),
     ]
-    showCaches(caches, 'draft')
+    const draftSpot: SightingSpot = {
+      id: 'draft',
+      latitude: 34,
+      longitude: -82,
+      catCount: 1,
+      sightingIds: ['draft'],
+    }
+    // The chooser reads its spot from the hook's current pins.
+    const sharedSpot: SightingSpot = {
+      id: 'spot',
+      latitude: 34,
+      longitude: -82,
+      catCount: 3,
+      sightingIds: ['draft', 'sent'],
+    }
+    const spots = [draftSpot, sharedSpot]
+    showCaches(caches, 'draft', 'ready', jest.fn(), spots)
     const { rerender } = await render(<FeralReportsScreen />)
 
     await user.press(
@@ -117,16 +138,19 @@ describe('Feral Reports screen', () => {
     )
     expect(router.navigate).toHaveBeenLastCalledWith('/submission/create')
 
+    const mapProps = () => jest.mocked(SightingsMap).mock.calls.at(-1)![0]
+    await act(() => mapProps().onSpotPress(draftSpot))
+    expect(router.navigate).toHaveBeenLastCalledWith('/submission/create')
+
     // The cache array stays identical: only the resume target changes.
     // A memoized card/list must still stop offering the abandoned draft.
-    showCaches(caches)
+    showCaches(caches, undefined, 'ready', jest.fn(), spots)
     await rerender(<FeralReportsScreen />)
     expect(
       screen.queryByRole('button', { name: /Sighting, In Progress/ }),
     ).toBeNull()
-    expect(screen.getByText('Cats: 1')).toBeOnTheScreen()
+    expect(screen.getByText('1 cat')).toBeOnTheScreen()
 
-    const mapProps = () => jest.mocked(SightingsMap).mock.calls.at(-1)![0]
     await act(() => mapProps().onTouchActiveChange?.(true))
     expect(
       screen.container.queryAll(
@@ -139,18 +163,17 @@ describe('Feral Reports screen', () => {
         (node) => node.props.scrollEnabled !== undefined,
       )[0].props.scrollEnabled,
     ).toBe(true)
-    await act(() =>
-      mapProps().onSpotPress({
-        id: 'spot',
-        latitude: 34,
-        longitude: -82,
-        catCount: 3,
-        sightingIds: ['newest', 'older'],
-      }),
+    await act(() => mapProps().onSpotPress(sharedSpot))
+    expect(screen.getByText(historyCopy.spotSightings)).toBeOnTheScreen()
+    // The previously abandoned draft stays non-interactive in the chooser.
+    expect(screen.getAllByText('1 cat')).toHaveLength(2)
+    await user.press(
+      screen.getAllByRole('button', { name: /Sighting, Submitted/ }).at(0)!,
     )
     expect(router.push).toHaveBeenLastCalledWith({
       pathname: '/sighting/[id]',
-      params: { id: 'newest' },
+      params: { id: 'sent' },
     })
+    expect(screen.queryByText(historyCopy.spotSightings)).toBeNull()
   })
 })

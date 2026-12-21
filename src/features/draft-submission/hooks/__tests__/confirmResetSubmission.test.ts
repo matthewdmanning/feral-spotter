@@ -11,7 +11,7 @@ import { submissionPhoto } from '@/src/test-utils/photoFixtures'
 
 /**
  * Reset never deletes camera-roll copies, so its dialog must say they stay
- * exactly when "Keep Photos on Device" saved some. Real stores.
+ * exactly when "Keep on Device" saved some. Real stores.
  */
 
 jest.mock('expo-router', () => ({

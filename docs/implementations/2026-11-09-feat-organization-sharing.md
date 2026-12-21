@@ -126,3 +126,17 @@ note, which queued declines from the draft screen.
 **Purpose:** Keep one immutable decline decision for each Submission and organization when a send is retried after a later failure.
 
 **Change:** The durable outbox now recognizes declined Submission and organization pairs while pending and after acknowledgment. A retry keeps the original mutation ID or skips an already acknowledged decision. `organizationOutbox.test.ts` covers a failed request, a successful retry, and a repeated enqueue after acknowledgment.
+
+## 2026-12-20 — fix (PR 577 review)
+
+**Purpose:** fix the PR 577 review findings in shared Sightings and submission sharing.
+**Change:**
+
+- `useSharedPhoto` reports its settle once. A failed photo retried and failed again no longer starts a later photo early.
+- `useSubmissionSharing` passes the saved directory time straight to `formatDate`. The date formatters now take a string, a number or a `Date`, so a corrupt time shows "unknown" instead of throwing in `toISOString()`. `DateTimePicker` does the same.
+- History and shared Sightings use one cat-count label, `src/shared/utils/catCountLabel.ts`, with its copy in `commonCopy`.
+- Map areas take a per-theme colour (`theme.mapArea`), since map tiles follow the app theme.
+
+See [reorg settings](2026-11-30-reorg-settings.md#2026-12-20--fix-pr-577-review) for the rest of the review.
+
+**Tests:** `flow.sharedSightingsScreen.test.tsx` adds a retried failed photo that must not start the third photo. `formatDateTime.test.ts` adds invalid dates.

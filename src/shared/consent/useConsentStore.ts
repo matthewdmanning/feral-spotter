@@ -95,6 +95,11 @@ interface ConsentState {
   acceptedAt: string | null
   analyticsAccepted: boolean | null
   emailOptIn: boolean | null
+  /**
+   * The email choice has not reached the mailing list yet (failed sync, or
+   * no address on the account then). Persisted, so a restart still retries.
+   */
+  emailSyncOwed: boolean
   /** The account the analytics and email choices belong to. */
   choicesUid: string | null
   activeUid: string | null
@@ -125,6 +130,8 @@ interface ConsentState {
   markAccepted: () => void
   setAnalyticsAccepted: (enabled: boolean) => void
   setEmailOptIn: (enabled: boolean) => void
+  /** The mailing list now holds `enabled` for `uid`: clear the debt if still current. */
+  settleEmailSync: (uid: string, enabled: boolean) => void
   /** Scope account choices to `uid` (null: signed out). */
   bindChoicesTo: (uid: string | null) => void
   /**
@@ -184,6 +191,7 @@ export const useConsentStore = create<ConsentState>()(
       acceptedAt: null,
       analyticsAccepted: null,
       emailOptIn: null,
+      emailSyncOwed: false,
       choicesUid: null,
       activeUid: null,
       pendingRecords: [],
@@ -271,6 +279,7 @@ export const useConsentStore = create<ConsentState>()(
       setEmailOptIn: (enabled) =>
         set((s) => ({
           emailOptIn: enabled,
+          emailSyncOwed: true,
           pendingRecords: bound(s.choicesUid)
             ? queue(
                 s.pendingRecords,
@@ -278,6 +287,12 @@ export const useConsentStore = create<ConsentState>()(
               )
             : s.pendingRecords,
         })),
+      settleEmailSync: (uid, enabled) =>
+        set((s) =>
+          s.choicesUid === uid && s.emailOptIn === enabled
+            ? { emailSyncOwed: false }
+            : {},
+        ),
       bindChoicesTo: (uid) => {
         const s = get()
         if (s.choicesUid === uid) {
@@ -294,6 +309,7 @@ export const useConsentStore = create<ConsentState>()(
           activeUid: uid,
           analyticsAccepted: null,
           emailOptIn: null,
+          emailSyncOwed: false,
           serverRevision: 0,
           analyticsEpoch: 0,
           verifiedUid: null,
@@ -376,6 +392,7 @@ export const useConsentStore = create<ConsentState>()(
           acceptedAt: state.acceptedAt ?? null,
           analyticsAccepted: null,
           emailOptIn: null,
+          emailSyncOwed: false,
           choicesUid: null,
           pendingRecords: [],
           serverRevision: 0,
@@ -398,6 +415,7 @@ export const useConsentStore = create<ConsentState>()(
         acceptedAt: s.acceptedAt,
         analyticsAccepted: s.analyticsAccepted,
         emailOptIn: s.emailOptIn,
+        emailSyncOwed: s.emailSyncOwed,
         choicesUid: s.choicesUid,
         pendingRecords: s.pendingRecords,
         permissionInstallationIds: s.permissionInstallationIds,

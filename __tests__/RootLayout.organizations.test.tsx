@@ -3,6 +3,7 @@ import { renderRouter } from 'expo-router/testing-library'
 import { router } from 'expo-router'
 import { Text } from 'react-native'
 import RootLayout from '@/src/app/_layout'
+import OrganizationsLayout from '@/src/app/(home-tabs)/organizations/_layout'
 import { useOrganizationsFlag } from '@/src/features/organizations/hooks/useOrganizationsFlag'
 
 jest.mock('@/src/shared/config/unistyles', () => ({}))
@@ -19,7 +20,9 @@ jest.mock('@expo-google-fonts/nunito/useFonts', () => ({
 const routes = {
   _layout: RootLayout,
   index: () => <Text>Home route</Text>,
-  'organizations/index': () => <Text>Organizations route</Text>,
+  // The tab's own Stack holds the guard; the tab bar is not needed here.
+  '(home-tabs)/organizations/_layout': OrganizationsLayout,
+  '(home-tabs)/organizations/index': () => <Text>Organizations route</Text>,
 }
 
 it.each([false, true])(

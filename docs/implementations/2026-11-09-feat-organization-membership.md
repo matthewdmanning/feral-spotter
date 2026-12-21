@@ -84,3 +84,10 @@ Type checking, targeted ESLint, Prettier and whitespace checks passed.
 - `api.emulator.test.ts`: the Auth name is required and the client name ignored; count and fallback location; a profile rename reaches every roster.
 
 **Verification:** `npm run typecheck`, ESLint (0 errors), Prettier, `npx jest` (136 suites, 611 tests), functions unit tests (65) and `npm run test:organizations:emulator` (4 suites, 44 tests) passed. Drag feel, native layout, both themes and glass remain unverified: no emulator or adb here.
+
+## 2026-12-20 — refactor (PR 577 review)
+
+**Purpose:** the Organizations tab screen still held its own rules, and its invite-code field could sit under the keyboard.
+**Change:** `useMembershipsScreen` owns the invite code, when a join may be sent, Arrange mode and navigation. `MembershipsScreen` only renders, inside `KeyboardScreen`, which gains `footer` and `scrollEnabled`. See [reorg settings](2026-11-30-reorg-settings.md#2026-12-20--fix-pr-577-review).
+
+**Tests:** the existing `flow.memberships.test.tsx` and `flow.organizationsTab.test.tsx` cover the screen unchanged.

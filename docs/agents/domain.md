@@ -148,3 +148,28 @@ _Avoid_: treating these as separate screens/flows — one implementation, branch
 Persisted value for a cat attribute (age, sex, ear tipped, owned/domesticated, pattern, hair length, color, health) the observer can't determine — a first-class value, not an absence, and every attribute's default. Same concept, two labels by attribute. Saved on `ObservedCat` and sent to the backend, converted from frontend form state at save.
 _Avoid_: unanswered, not-yet-selected, undefined, Touched — _at the persisted layer_, leaving the default and choosing Unknown/Unsure are identical.
 Frontend form state is a separate, transient layer: every attribute starts `undefined`. Only 3 of 8 (sex, ear tipped, owned/domesticated) have an explicit Unknown/Unsure button, so only they distinguish "left blank" from "confirmed Unknown" before save (for the missing-field warning). The other 5 (age, hair length, pattern, color, health) have no button, so their frontend state collapses to the persisted meaning. These frontend values also set the selected state when reopening a saved cat.
+
+### Organizations (concept stage, not released)
+
+See `docs/planning/organizations.md`.
+
+**Organization**:
+A rescue or research group in the catalog, with a coverage area. A Sighting can be shared with it.
+
+**Membership**:
+A signed-in user's tie to one Organization: invite code, display name, then operator approval. States: Joined, Pending, Not joined. Joining shares nothing.
+
+**Share**:
+The user's explicit, revocable choice to give one Sighting's chosen fields to one Organization. Copies already received cannot be recalled.
+
+**Shared Sighting / Pin**:
+A Sighting with a current Share. Members see it as a Pin on the Organization map. The sharing spec and code say "shared pin".
+
+**Pin interaction**:
+A member's comment or reaction on a Pin. Code calls its writer the "author" (`authorUid`).
+
+**Interaction archive**:
+When a Share of a Pin ends, its Pin interactions are hidden from members. They are kept 30 days for review of Terms of Service violations, then deleted. A member who leaves keeps their comments on other people's Pins. Not built (`docs/planning/organizations-rc-build-spec.md`).
+
+**Undo unshare**:
+A short, configurable window (about 60 seconds) after a Share ends. Undo restores the Share, its interactions and its comments. Once it closes, the Interaction archive applies and a new Share restores nothing.

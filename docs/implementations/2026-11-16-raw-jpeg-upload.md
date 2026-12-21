@@ -116,3 +116,19 @@ silently deleting the sensor-original DNG when a submission needs retrying.
 - [ ] A future external ML pipeline must consume `photo_pairs` if it needs DNGs.
 - [Known limitation] No device evidence exists for DNG byte size on every
   supported sensor; the 64 MiB rule is the documented bounded envelope.
+
+## 2026-12-20 — fix (PR 577 review)
+
+**Purpose:** a camera could report a sensor array size that its RAW stream does not offer. The RAW resolution filter then kept no size, and the bind could fail instead of falling back to JPEG.
+**Change:** `FieldCaptureDevice.sensorArraySizes` now holds only the RAW_SENSOR output sizes equal to an array size (`rawSizesAtSensorArray`). Empty means `resolve()` picks JPEG. See [reorg settings](2026-11-30-reorg-settings.md#2026-12-20--fix-pr-577-review).
+
+**Tests:** `FieldCaptureConfigTest.rawWithNoArraySizedStreamFallsBackToJpeg`.
+
+**Verification:** the Kotlin is not compiled here. CI `android-unit` is its first check. No device drive.
+
+## 2026-12-20 — fix (CI compile error)
+
+**Purpose:** CI `android-unit` and `build` failed to compile the 2026-12-20 change. Kotlin's `+` cannot join two `Array<out Size>` values.
+**Change:** `readFieldCaptureDevice` now flattens both RAW_SENSOR size arrays as lists (`listOfNotNull(...).flatMap { it.asList() }`).
+
+**Verification:** the Kotlin is not compiled here. CI `android-unit` and `build` are its check.

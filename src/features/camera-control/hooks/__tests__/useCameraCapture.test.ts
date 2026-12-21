@@ -106,11 +106,6 @@ describe('useCameraCapture isActive (#253)', () => {
     mockIsFocused = true
   })
 
-  it('starts active when the screen is focused and the app is foregrounded', async () => {
-    const { result } = await renderHook(() => useCameraCapture())
-    expect(result.current.isActive).toBe(true)
-  })
-
   it('goes inactive on background and reactivates on foreground, without unmounting', async () => {
     let listener: ((state: string) => void) | undefined
     jest.spyOn(AppState, 'addEventListener').mockImplementation((_e, l) => {

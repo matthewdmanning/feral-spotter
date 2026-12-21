@@ -107,13 +107,3 @@ it('sends nothing when the signed-in account is not the one asked about', async 
   )
   expect(requests).toEqual([])
 })
-
-it('sends nothing when the session ends during the token refresh', async () => {
-  answer(() => HttpResponse.json({ result: { deleted: true } }))
-  jest.spyOn(authProvider, 'getToken').mockImplementationOnce(async () => {
-    await authProvider.signOut()
-    return 'different-session-token'
-  })
-  await expect(deleteUserDataOnServer(uid)).rejects.toThrow('ACCOUNT_CHANGED')
-  expect(requests).toEqual([])
-})

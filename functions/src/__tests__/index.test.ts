@@ -1,5 +1,7 @@
 import type { AuthBlockingEvent } from 'firebase-functions/v2/identity'
 
+import { resolveTesterClaim, sweepPhotosWithoutMetadata } from '../index'
+
 jest.mock('firebase-admin/app', () => ({
   initializeApp: jest.fn(),
 }))
@@ -22,8 +24,6 @@ const mockBucket = jest.fn(() => ({
 jest.mock('firebase-admin/storage', () => ({
   getStorage: () => ({ bucket: mockBucket }),
 }))
-
-import { resolveTesterClaim, sweepPhotosWithoutMetadata } from '../index'
 
 function authEvent(
   data: Partial<AuthBlockingEvent['data']>,
