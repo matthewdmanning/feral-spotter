@@ -50,7 +50,7 @@ export const navigationCopy = {
   createAccount: 'Create account',
   consent: 'Before You Start',
   agreement: 'Data Usage Agreement',
-  submissionDetails: 'Submission Details',
+  sightingDetails: 'Sighting Details',
   catObservations: 'Cat Observations',
   locateCat: 'Locate Cat',
   pickLocation: 'Pick Location',
@@ -520,9 +520,6 @@ export const organizationCopy = {
   },
   submission: {
     title: 'Share with organizations',
-    injuredCat: 'Report an injured cat',
-    noContactNotice:
-      'This does not contact or notify an organization. No rescue response is requested.',
     locationNeeded:
       'Set this sighting’s location to find organizations that cover the area.',
     updatingCoverage: 'Updating organizations…',
@@ -624,7 +621,7 @@ export const submissionCopy = {
     accuracyUncertainAccessibility: 'Location accuracy is low or unavailable',
     manualAccessibility: 'Edit Location',
     acquiredAccessibility: 'Location acquired',
-    label: 'Recorded Location',
+    label: 'Location Recorded',
     enter: 'Enter Location',
     edit: 'Edit Location',
   },
@@ -634,7 +631,6 @@ export const submissionCopy = {
   },
   /** Create screen (the Sighting summary). */
   create: {
-    title: 'Sighting',
     catsRecorded: 'Cats Recorded',
     cat: 'Cat: {label}',
     noCats:

@@ -29,7 +29,6 @@ jest.mock('@/src/shared/lib/submissionCache', () => ({
 jest.mock('@/src/features/draft-submission/hooks/useSubmissionSubmit', () => ({
   useSubmissionSubmit: () => ({
     handleDone: jest.fn(),
-    handleReset: jest.fn(),
   }),
 }))
 
@@ -43,7 +42,7 @@ jest.mock('@/src/core/location/liveFix', () => ({
 
 // emptiedAfterHavingCats is a distinct state from emptyList, not a return
 // to it: both have cats.length === 0, but the expected behavior differs by
-// history. #189 found that assumption wrong — handleReset's clearDraft()
+// history. #189 found that assumption wrong — Reset's clearDraft()
 // can leave this screen mounted with cats.length dropping to 0 while
 // still here (its own router.replace('/') racing this effect's
 // replace('/submission/annotate'), a race ordering can't fix since

@@ -19,7 +19,7 @@ const STEPS = ['create', 'cats'] as const
 type Step = (typeof STEPS)[number]
 
 const STEP_TITLES: Record<Step, string> = {
-  create: navigationCopy.submissionDetails,
+  create: navigationCopy.sightingDetails,
   cats: navigationCopy.catObservations,
 }
 

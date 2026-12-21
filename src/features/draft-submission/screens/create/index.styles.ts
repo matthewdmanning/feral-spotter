@@ -12,13 +12,6 @@ export const styles = StyleSheet.create((theme, rt) => ({
   },
   scroll: { flex: 1 },
   scrollContent: { gap: theme.spacing.lg },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: theme.spacing.md,
-  },
-  title: { ...theme.textVariants.title, color: theme.colors.text },
   statusRow: {
     flexDirection: 'row',
     gap: theme.spacing.lg,
