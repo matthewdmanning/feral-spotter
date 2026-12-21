@@ -76,8 +76,8 @@ interface UseBoundingBoxFrameParams {
 export interface BoundingBoxFrameResult {
   /** Attach to the full-canvas GestureDetector wrapping the photo */
   photoGesture: ReturnType<typeof Gesture.Simultaneous>
-  /** Attach to the small centered dot's own GestureDetector — render it on top */
-  dotGesture: ReturnType<typeof Gesture.LongPress>
+  /** Long-press to confirm plus photo pan; attach to the centered dot's own GestureDetector — render it on top */
+  dotGesture: ReturnType<typeof Gesture.Simultaneous>
   /** Attach one each to the left/right/top/bottom edge-handle GestureDetectors */
   leftHandleGesture: ReturnType<typeof Gesture.Pan>
   rightHandleGesture: ReturnType<typeof Gesture.Pan>
@@ -254,47 +254,50 @@ export function useBoundingBoxFrame({
       }
     })
 
-  const pan = Gesture.Pan()
-    .onStart(() => {
-      'worklet'
-      savedTranslateX.value = userTranslateX.value
-      savedTranslateY.value = userTranslateY.value
-    })
-    .onUpdate((e) => {
-      'worklet'
-      const nextX = savedTranslateX.value + e.translationX
-      const nextY = savedTranslateY.value + e.translationY
-      if (halfExtentX > 0 && halfExtentY > 0) {
-        userTranslateX.value = clampTranslate(
-          nextX,
-          maxTranslateForScale(halfExtentX, userScale.value),
-        )
-        userTranslateY.value = clampTranslate(
-          nextY,
-          maxTranslateForScale(halfExtentY, userScale.value),
-        )
-      } else {
-        userTranslateX.value = nextX
-        userTranslateY.value = nextY
-      }
-    })
-    .onEnd((e) => {
-      'worklet'
-      // #204: fast upward flick, not zoomed in, skips this photo — velocity-
-      // gated so it doesn't compete with a slow deliberate drag. The
-      // translationY floor rules out a fast double-tap's small pan updates
-      // (photoGesture runs pan and doubleTap Simultaneous, so a tap's
-      // release can carry nonzero velocity without the finger having
-      // actually moved far).
-      if (
-        onNotInPhoto &&
-        userScale.value <= ZOOM_REACTIVE_THRESHOLD &&
-        e.translationY < -NOT_IN_PHOTO_SWIPE_MIN_DISTANCE &&
-        e.velocityY < -NOT_IN_PHOTO_SWIPE_VELOCITY
-      ) {
-        runOnJS(onNotInPhoto)()
-      }
-    })
+  // A factory: the photo and the center dot each need their own Pan instance,
+  // because one gesture object can only be attached to one GestureDetector.
+  const createPhotoPan = () =>
+    Gesture.Pan()
+      .onStart(() => {
+        'worklet'
+        savedTranslateX.value = userTranslateX.value
+        savedTranslateY.value = userTranslateY.value
+      })
+      .onUpdate((e) => {
+        'worklet'
+        const nextX = savedTranslateX.value + e.translationX
+        const nextY = savedTranslateY.value + e.translationY
+        if (halfExtentX > 0 && halfExtentY > 0) {
+          userTranslateX.value = clampTranslate(
+            nextX,
+            maxTranslateForScale(halfExtentX, userScale.value),
+          )
+          userTranslateY.value = clampTranslate(
+            nextY,
+            maxTranslateForScale(halfExtentY, userScale.value),
+          )
+        } else {
+          userTranslateX.value = nextX
+          userTranslateY.value = nextY
+        }
+      })
+      .onEnd((e) => {
+        'worklet'
+        // #204: fast upward flick, not zoomed in, skips this photo — velocity-
+        // gated so it doesn't compete with a slow deliberate drag. The
+        // translationY floor rules out a fast double-tap's small pan updates
+        // (photoGesture runs pan and doubleTap Simultaneous, so a tap's
+        // release can carry nonzero velocity without the finger having
+        // actually moved far).
+        if (
+          onNotInPhoto &&
+          userScale.value <= ZOOM_REACTIVE_THRESHOLD &&
+          e.translationY < -NOT_IN_PHOTO_SWIPE_MIN_DISTANCE &&
+          e.velocityY < -NOT_IN_PHOTO_SWIPE_VELOCITY
+        ) {
+          runOnJS(onNotInPhoto)()
+        }
+      })
 
   const doubleTap = Gesture.Tap()
     .numberOfTaps(2)
@@ -346,12 +349,26 @@ export function useBoundingBoxFrame({
 
   // A handle drag must win over the photo's own pan — otherwise the photo
   // slides underneath the finger at the same time the box reshapes.
-  pan.blocksExternalGesture(leftHandle, rightHandle, topHandle, bottomHandle)
+  const pan = createPhotoPan().blocksExternalGesture(
+    leftHandle,
+    rightHandle,
+    topHandle,
+    bottomHandle,
+  )
+  const dotPan = createPhotoPan().blocksExternalGesture(
+    leftHandle,
+    rightHandle,
+    topHandle,
+    bottomHandle,
+  )
 
   const photoGesture = Gesture.Simultaneous(pinch, pan, doubleTap)
 
   // ── Long-press the center dot to confirm ────────────────────────────────────
-  const dotGesture = Gesture.LongPress()
+  // The dot also starts the photo pan: dragging from the dot moves the photo
+  // like anywhere else. Moving past the long-press's maxDistance cancels the
+  // hold, so a drag never confirms; a still hold never activates the pan.
+  const dotHold = Gesture.LongPress()
     .minDuration(HOLD_DURATION_MS)
     .onStart(() => {
       'worklet'
@@ -369,6 +386,7 @@ export function useBoundingBoxFrame({
         })
       }
     })
+  const dotGesture = Gesture.Simultaneous(dotHold, dotPan)
 
   const resizeBy = (axis: 'width' | 'height', deltaHalf: number) => {
     const isWidth = axis === 'width'
