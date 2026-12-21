@@ -6,7 +6,7 @@ import { organizationCopy } from '@/src/shared/config/text'
 import { useOrganizationPager } from '@/src/features/organizations/hooks/useOrganizationPager'
 import { OrganizationQueryStatus } from '@/src/features/organizations/components/OrganizationQueryStatus'
 import { styles } from '@/src/features/organizations/components/styles'
-import { styles as layout } from '@/src/features/organizations/membership/components/styles'
+import { styles as layout } from '@/src/features/organizations/components/screenLayout.styles'
 
 const copy = organizationCopy.members
 

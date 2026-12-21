@@ -4,6 +4,7 @@ import {
   PRECISE_LOCATION_FRACTION_DIGITS,
 } from '@/src/shared/config/constants'
 import type { MapPoint } from '@/src/shared/lib/mapView'
+import { catCountLabel } from '@/src/shared/utils/catCountLabel'
 import type { SharedSighting } from '@/src/shared/types/Organizations'
 
 const copy = organizationCopy.sharedSightings
@@ -48,4 +49,18 @@ export function sightingMapPoints(sightings: readonly SharedSighting[]) {
   return sightings.flatMap((s) =>
     s.preciseLocation ? [s.preciseLocation] : areaCorners(s.generalLocation),
   )
+}
+
+/** One list row: its position, cat count and how exactly the spot is shared. */
+export function sightingItemLabel(
+  sighting: SharedSighting,
+  index: number,
+): string {
+  return formatCopy(copy.item, {
+    number: index + 1,
+    cats: catCountLabel(sighting.catCount),
+    location: sighting.preciseLocation
+      ? copy.preciseLocation
+      : copy.approximateArea,
+  })
 }

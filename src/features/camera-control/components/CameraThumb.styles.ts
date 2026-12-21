@@ -21,7 +21,7 @@ export const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.colors.onCameraScrim,
     borderRadius: theme.radius.full,
     paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: theme.spacing.xxs,
   },
   badgeText: {
     ...theme.textVariants.caption,

@@ -169,10 +169,10 @@ export const styles = StyleSheet.create((theme, rt) => {
     // Ring and core both use the on-camera color: they sit on the live feed,
     // where a dark core in light mode would vanish against a dark scene.
     shutter: {
-      width: 78,
-      height: 78,
+      width: theme.shutter.outer,
+      height: theme.shutter.outer,
       borderRadius: theme.radius.full,
-      borderWidth: 4,
+      borderWidth: theme.shutter.ringWidth,
       borderColor: theme.colors.onCamera,
       backgroundColor: 'transparent',
       alignItems: 'center',
@@ -181,8 +181,8 @@ export const styles = StyleSheet.create((theme, rt) => {
     },
     shutterBusy: { opacity: theme.opacity.busy },
     shutterInner: {
-      width: 62,
-      height: 62,
+      width: theme.shutter.core,
+      height: theme.shutter.core,
       borderRadius: theme.radius.full,
       backgroundColor: theme.colors.onCamera,
     },

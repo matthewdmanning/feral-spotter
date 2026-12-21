@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { ScrollView } from 'react-native'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { Text } from '@/src/shared/ui/atoms/Text'
+import { KeyboardScreen } from '@/src/shared/ui/organisms/KeyboardScreen'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { TextButton } from '@/src/shared/ui/atoms/TextButton'
 import { organizationCopy } from '@/src/shared/config/text'
 import { OrganizationQueryStatus } from '@/src/features/organizations/components/OrganizationQueryStatus'
 import { styles } from '@/src/features/organizations/components/styles'
-import { styles as layout } from '@/src/features/organizations/membership/components/styles'
+import { styles as layout } from '@/src/features/organizations/components/screenLayout.styles'
 import { OrganizationPermissions } from '@/src/features/organizations/sharing/components/OrganizationPermissions'
 import { MemberCard } from '@/src/features/organizations/membership/components/MemberCard'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
@@ -28,9 +28,10 @@ function OrganizationContent() {
   const member = query.memberships.find((item) => item.organizationId === id)
   const copy = organizationCopy.overview
   return (
-    <ScrollView
+    <KeyboardScreen
+      style={layout.screen}
+      scrollStyle={layout.scroll}
       contentContainerStyle={layout.content}
-      keyboardShouldPersistTaps="handled"
     >
       <Stack.Screen
         options={{ title: member?.organizationName ?? copy.title }}
@@ -90,6 +91,6 @@ function OrganizationContent() {
           )}
         </>
       )}
-    </ScrollView>
+    </KeyboardScreen>
   )
 }

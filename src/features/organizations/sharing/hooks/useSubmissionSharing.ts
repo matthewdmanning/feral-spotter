@@ -6,6 +6,7 @@
  * organizations; any change to it clears the confirmation.
  */
 
+import { applySharingConstants } from '@/src/features/organizations/config/sharingFields'
 import { useEffect } from 'react'
 import { useAuth } from '@/src/features/auth/lib/useAuth'
 import { useOrganizationDirectory } from '@/src/features/organizations/hooks/useOrganizationDirectory'
@@ -76,7 +77,7 @@ export function useSubmissionSharing() {
 
   const selectedIds = draft?.selectedIds ?? []
   const contactShown = !!draft && !draft.anonymous
-  const { settings } = account
+  const settings = applySharingConstants(account.settings)
 
   return {
     visible: enabled && !!user && hydrated,

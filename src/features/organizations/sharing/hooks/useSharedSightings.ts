@@ -11,8 +11,18 @@ export function useSharedSightings(organizationId: string) {
     itemsKey: 'sightings',
     enabled,
   })
+  const sightings = [...new Map(query.items.map((s) => [s.id, s])).values()]
   return {
     ...query,
-    sightings: [...new Map(query.items.map((s) => [s.id, s])).values()],
+    sightings,
+    /** Loaded and online with nothing to show: the "no sightings" state. */
+    isEmpty:
+      query.enabled &&
+      !!query.uid &&
+      query.loaded &&
+      !query.busy &&
+      !query.error &&
+      query.online &&
+      !sightings.length,
   }
 }

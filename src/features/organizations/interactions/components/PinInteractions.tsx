@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
@@ -8,6 +7,7 @@ import { OrganizationLoading } from '@/src/features/organizations/components/Org
 import { usePinInteractionsFlag } from '@/src/features/organizations/hooks/useOrganizationsFlag'
 import { styles as common } from '@/src/features/organizations/components/styles'
 import { usePinInteractions } from '@/src/features/organizations/interactions/hooks/usePinInteractions'
+import { usePinCommentComposer } from '@/src/features/organizations/interactions/hooks/usePinCommentComposer'
 import { formatCopy, organizationCopy } from '@/src/shared/config/text'
 import {
   COMMENT_MAX_LENGTH,
@@ -34,8 +34,8 @@ function EnabledPinInteractions({
   pinId,
 }: PinInteractionsProps) {
   const pin = usePinInteractions(organizationId, pinId)
-  const [text, setText] = useState('')
-  const counts = new Map(pin.reactions.map((r) => [r.key, r]))
+  const composer = usePinCommentComposer(pin)
+
   const renderComment = (comment: PinComment) => (
     <View key={comment.id} style={styles.comment}>
       <Text style={styles.author}>
@@ -70,7 +70,7 @@ function EnabledPinInteractions({
         {pin.reactionsKnown && (
           <View style={styles.reactions}>
             {REACTIONS.map(({ key, emoji, label }) => {
-              const reaction = counts.get(key)
+              const reaction = pin.reactionByKey.get(key)
               const mine = !!reaction?.mine
               const count = reaction?.count ?? 0
               return (
@@ -167,8 +167,8 @@ function EnabledPinInteractions({
       <View style={styles.section} testID="pin-comment-composer">
         <TextField
           label={copy.addComment}
-          value={text}
-          onChangeText={setText}
+          value={composer.text}
+          onChangeText={composer.setText}
           editable={!pin.posting}
           multiline
           maxLength={COMMENT_MAX_LENGTH}
@@ -180,12 +180,10 @@ function EnabledPinInteractions({
           </Text>
         )}
         <AppButton
-          disabled={!pin.ready || !text.trim()}
+          disabled={!composer.canPost}
           loading={pin.posting}
           onPress={() => {
-            void pin.addComment(text).then((posted) => {
-              if (posted) setText('')
-            })
+            void composer.post()
           }}
         >
           {copy.postComment}

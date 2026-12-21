@@ -163,7 +163,7 @@ export function InsetCropBubble({
   // drag moves only its height.
   const centeringOffset =
     edge === 'top-center'
-      ? theme.spacing.md / 2 - (window.width - diameter) / 2
+      ? theme.layout.bubbleDockInset - (window.width - diameter) / 2
       : 0
   const snapX = collapsed ? 0 : -centeringOffset
   const maxDropY = Math.max(0, window.height - DROP_BOTTOM_MARGIN)

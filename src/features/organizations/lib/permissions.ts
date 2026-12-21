@@ -1,3 +1,4 @@
+import { applySharingConstants } from '@/src/features/organizations/config/sharingFields'
 import {
   effectiveSharingSettings,
   type GrantRequest,
@@ -16,7 +17,10 @@ export function buildGrant(input: {
   settings: SharingSettings
   email: string | null | undefined
 }): GrantRequest {
-  const settings = effectiveSharingSettings(input.settings, input.anonymous)
+  const settings = effectiveSharingSettings(
+    applySharingConstants(input.settings),
+    input.anonymous,
+  )
   return {
     submissionId: input.submissionId,
     organizationId: input.organizationId,
