@@ -1,3 +1,7 @@
+import {
+  RETURN_TO_OPENER,
+  RETURN_TO_OPENER_PARAM,
+} from '@/src/shared/lib/navigation'
 import { useCapturedPhotoWorkflow } from '@/src/features/camera-control/hooks/useCapturedPhotoWorkflow'
 import { useDraftStartupStore } from '@/src/features/draft-submission/hooks/useDraftStartupStore'
 import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
@@ -95,4 +99,27 @@ it('Done after Take More Photos returns to the open Submission Details', async (
   })
   await pressDone()
   expect(stackHolding('submission')).toEqual(['index', 'submission'])
+})
+
+it('Done from a Camera opened by Cat Observations returns to it, not to Submission Details', async () => {
+  view = await renderRouter(
+    {
+      ...routes,
+      'submission/cats': () => <Text>Cat Observations</Text>,
+    },
+    { initialUrl: '/submission/cats' },
+  )
+  await act(async () => {
+    router.navigate({
+      pathname: '/camera',
+      params: { [RETURN_TO_OPENER_PARAM]: RETURN_TO_OPENER },
+    })
+  })
+  await userEvent.setup().press(screen.getByText('Done'))
+  await waitFor(() =>
+    expect(screen.getByText('Cat Observations')).toBeOnTheScreen(),
+  )
+  expect(view.getRouterState()?.routes.map((r) => r.name)).not.toContain(
+    'camera',
+  )
 })

@@ -54,9 +54,7 @@ export function ProfilePicPicker({
   return (
     <GlassSurface kind="card" style={styles.root}>
       <Text style={styles.label}>{catCopy.profilePic}</Text>
-      <Text style={styles.hint}>
-        {canChoose ? catCopy.profilePicChoose : catCopy.profilePicSingle}
-      </Text>
+      <Text style={styles.hint}>{catCopy.profilePicHint}</Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

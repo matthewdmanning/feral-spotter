@@ -20,6 +20,7 @@ let mockIsFocused = true
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), navigate: jest.fn(), dismissTo: jest.fn() },
   useIsFocused: () => mockIsFocused,
+  useLocalSearchParams: () => ({}),
 }))
 
 const mockCapturePhoto = jest.fn()

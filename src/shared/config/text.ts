@@ -679,13 +679,11 @@ export const submissionCopy = {
   /** Cat form screen and its dialogs. */
   cat: {
     editTitle: 'Edit Cat',
-    newTitle: 'Observed Cat',
     removeThisCat: 'Remove this Cat',
     coat: 'Coat and color',
     healthAccessibility: 'Cat health rating',
-    profilePic: 'Profile Pic',
-    profilePicChoose: 'Choose the photo that shows this cat best.',
-    profilePicSingle: 'Box this cat in another photo to choose between them.',
+    profilePic: 'Pictures',
+    profilePicHint: 'Pictures this cat is in.',
     useProfilePic: 'Use photo {number} of {count} as Profile Pic',
     photo: 'Photo {number}',
     clearTitle: 'Clear form?',

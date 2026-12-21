@@ -1,7 +1,7 @@
 import { commonCopy, submissionCopy } from '@/src/shared/config/text'
 import { AmbientBackground } from '@/src/shared/ui/atoms/AmbientBackground'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
-import { TextButton } from '@/src/shared/ui/atoms/TextButton'
+import { usePhotoEntrypoints } from '@/src/workflows/photo-entry/hooks/usePhotoEntrypoints'
 import { ProfilePicPicker } from '@/src/features/draft-submission/components/ProfilePicPicker'
 import { CatForm } from '@/src/features/draft-submission/components/CatForm'
 import {
@@ -47,6 +47,9 @@ export default function CatObservationScreen() {
   const form = useCatForm(existingCat)
   const submit = useCatSubmit({ form, existingCat })
   const catId = existingCat?.local_id ?? activeCatId
+  // Back to the source that started the draft without leaving this screen's
+  // unsaved cat behind (#583).
+  const { addMore, addMoreAndReturn } = usePhotoEntrypoints()
 
   // Backing out of an unsaved cat would otherwise leave it in progress, and
   // the next "Add a Cat" would silently resume it (#304).
@@ -99,21 +102,16 @@ export default function CatObservationScreen() {
             <View
               style={[styles.header, catId ? styles.headerBesideBubble : null]}
             >
-              <Text
-                style={[
-                  styles.title,
-                  catId && !bubbleSettledCollapsed ? styles.titleFaded : null,
-                ]}
-              >
-                {existingCat
-                  ? submissionCopy.cat.editTitle
-                  : submissionCopy.cat.newTitle}
-              </Text>
-              <View style={styles.headerActions}>
-                <TextButton onPress={form.handleClear} tone="danger">
-                  {commonCopy.clear}
-                </TextButton>
-              </View>
+              {existingCat && (
+                <Text
+                  style={[
+                    styles.title,
+                    catId && !bubbleSettledCollapsed ? styles.titleFaded : null,
+                  ]}
+                >
+                  {submissionCopy.cat.editTitle}
+                </Text>
+              )}
             </View>
             {catId && (
               <InsetCropBubble
@@ -134,6 +132,10 @@ export default function CatObservationScreen() {
           <CatForm form={form} />
           <View style={styles.actions}>
             <AppButton onPress={submit.handleSave}>{commonCopy.save}</AppButton>
+            <AppButton onPress={form.handleClear}>{commonCopy.clear}</AppButton>
+            <AppButton variant="secondary" onPress={addMoreAndReturn}>
+              {addMore.label}
+            </AppButton>
             {handleRemove && (
               <AppButton onPress={handleRemove} variant="danger">
                 {submissionCopy.cat.removeThisCat}
