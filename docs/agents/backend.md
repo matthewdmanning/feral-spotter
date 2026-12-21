@@ -5,7 +5,7 @@ and which Firebase MCP resources and skills are approved to use. Ratified
 design decisions live in `docs/adr/`; this file is the map to them plus the
 bits not yet ratified.
 
-Organization data and consent records use server-only Firestore (ADR-0008, ADR-0009). Submission metadata and photos remain in Cloud Storage; upload counts and limits retain their existing implementation.
+Organization data and consent records use server-only Firestore (ADR-0008, ADR-0009). The full-size images uploaded with a Sighting, and their metadata (`metadata.json`), live in Cloud Storage. A Sighting without its full-size images is also kept in Firestore: `submissionBackupAccounts/{uid}/submissionBackups/{submissionId}` holds the `metadata.json` text and a pointer to a cropped cat thumbnail in the backup bucket. That copy exists only while `SUBMISSION_BACKUP_BUCKET` is set. Upload counts and limits retain their existing implementation.
 
 ## Current architecture
 
