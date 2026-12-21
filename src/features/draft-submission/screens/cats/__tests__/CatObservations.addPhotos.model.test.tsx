@@ -19,11 +19,13 @@ import { submissionPhoto } from '@/src/test-utils/photoFixtures'
  *
  * States: which screen the user is on, and which source started the draft.
  * - cameraCats / libraryCats: Cat Observations with an unsaved Age pick.
+ * - *WithNewPhoto: the same, after one more photo arrived.
  * - camera: Camera opened by the add-photos button (returns to the opener).
  * - plainCamera: Camera opened the normal way (no return param).
  * - picker: the system image picker is open.
  * - details: Sighting Details.
- * Events: START_*, ADD_PHOTOS, DONE, CLOSE, PICK, CANCEL, OPEN_PLAIN_CAMERA.
+ * Events: START_*, ADD_PHOTOS, CAPTURE, DONE, CLOSE, PICK, CANCEL,
+ * OPEN_PLAIN_CAMERA. PICK and CANCEL settle the picker ADD_PHOTOS opened.
  * App stores and the router are real; the image picker and upload are mocked.
  */
 
@@ -75,15 +77,20 @@ const machine = createMachine({
     cameraCats: {
       on: { ADD_PHOTOS: 'camera', OPEN_PLAIN_CAMERA: 'plainCamera' },
     },
-    camera: { on: { DONE: 'cameraCats', CLOSE: 'cameraCats' } },
+    camera: { on: { CAPTURE: 'cameraWithNewPhoto', CLOSE: 'cameraCats' } },
+    cameraWithNewPhoto: { on: { DONE: 'cameraCatsWithNewPhoto' } },
+    cameraCatsWithNewPhoto: {},
     plainCamera: { on: { DONE: 'details' } },
     details: {},
     libraryCats: { on: { ADD_PHOTOS: 'picker' } },
-    picker: { on: { PICK: 'libraryCats', CANCEL: 'libraryCats' } },
+    picker: { on: { PICK: 'libraryCatsWithNewPhoto', CANCEL: 'libraryCats' } },
+    libraryCatsWithNewPhoto: {},
   },
 })
 
 let launchPicker: jest.SpyInstance
+// Settles the one picker ADD_PHOTOS opened, as the user's pick or cancel.
+let settlePicker: (result: ImagePicker.ImagePickerResult) => void
 const pickedPhotoCount = () => usePhotoStore.getState().photos.length
 
 async function seedDraft(source: 'camera' | 'library') {
@@ -99,10 +106,10 @@ async function seedDraft(source: 'camera' | 'library') {
 }
 
 /** On Cat Observations with the unsaved Age pick and the Sighting intact. */
-function expectCatObservations(label: string) {
+function expectCatObservations(label: string, photoCount = 1) {
   expect(screen.getByText(label)).toBeOnTheScreen()
   expect(screen.getByLabelText('Adult')).toBeSelected()
-  expect(pickedPhotoCount()).toBeGreaterThan(0)
+  expect(pickedPhotoCount()).toBe(photoCount)
 }
 
 const user = () => userEvent.setup()
@@ -111,15 +118,23 @@ const testParams = {
   states: {
     start: () => {},
     cameraCats: () => expectCatObservations('Take More Photos'),
+    cameraCatsWithNewPhoto: () => expectCatObservations('Take More Photos', 2),
     libraryCats: () => expectCatObservations('Select More Photos'),
+    libraryCatsWithNewPhoto: () =>
+      expectCatObservations('Select More Photos', 2),
     camera: () => {
       expect(screen.getByText('Camera')).toBeOnTheScreen()
+    },
+    cameraWithNewPhoto: () => {
+      expect(screen.getByText('Camera')).toBeOnTheScreen()
+      expect(pickedPhotoCount()).toBe(2)
     },
     plainCamera: () => {
       expect(screen.getByText('Camera')).toBeOnTheScreen()
     },
     picker: () => {
       expect(launchPicker).toHaveBeenCalledTimes(1)
+      expect(pickedPhotoCount()).toBe(1)
     },
     details: () => {
       expect(screen.getByText('Sighting Details')).toBeOnTheScreen()
@@ -129,15 +144,33 @@ const testParams = {
     START_CAMERA: () => seedDraft('camera'),
     START_LIBRARY: () => seedDraft('library'),
     ADD_PHOTOS: async () => {
-      const label = usePhotoStore.getState().source === 'camera'
+      const fromCamera = usePhotoStore.getState().source === 'camera'
+      if (!fromCamera) {
+        // The picker stays open until PICK or CANCEL settles it.
+        launchPicker.mockReturnValueOnce(
+          new Promise((resolve) => {
+            settlePicker = resolve
+          }),
+        )
+      }
       await user().press(
-        screen.getByText(label ? 'Take More Photos' : 'Select More Photos'),
+        screen.getByText(
+          fromCamera ? 'Take More Photos' : 'Select More Photos',
+        ),
       )
       await waitFor(() =>
-        label
+        fromCamera
           ? expect(screen.getByText('Camera')).toBeOnTheScreen()
           : expect(launchPicker).toHaveBeenCalled(),
       )
+    },
+    // The Camera stub has no shutter: a capture lands in the photo store.
+    CAPTURE: async () => {
+      await act(async () => {
+        usePhotoStore
+          .getState()
+          .addPhoto(submissionPhoto({ local_id: 'captured' }))
+      })
     },
     OPEN_PLAIN_CAMERA: async () => {
       await act(async () => {
@@ -153,17 +186,18 @@ const testParams = {
       await waitFor(() => expect(screen.queryByText('Close')).toBeNull())
     },
     PICK: async () => {
-      launchPicker.mockResolvedValueOnce({
-        canceled: false,
-        assets: [{ uri: 'file:///picked.jpg', width: 800, height: 600 }],
+      await act(async () => {
+        settlePicker({
+          canceled: false,
+          assets: [{ uri: 'file:///picked.jpg', width: 800, height: 600 }],
+        } as ImagePicker.ImagePickerResult)
       })
-      await user().press(screen.getByText('Select More Photos'))
       await waitFor(() => expect(pickedPhotoCount()).toBe(2))
     },
     CANCEL: async () => {
-      launchPicker.mockResolvedValueOnce({ canceled: true, assets: null })
-      await user().press(screen.getByText('Select More Photos'))
-      await waitFor(() => expect(launchPicker).toHaveBeenCalled())
+      await act(async () => {
+        settlePicker({ canceled: true, assets: null })
+      })
     },
   },
 }
@@ -185,10 +219,11 @@ describe('Cat Observations add-photos button — model-based test', () => {
   const model = createTestModel(machine)
   const journeys = [
     {
-      name: 'Camera draft: Take More Photos, Done returns to Cat Observations',
+      name: 'Camera draft: Take More Photos, capture, Done returns to Cat Observations',
       events: [
         { type: 'START_CAMERA' },
         { type: 'ADD_PHOTOS' },
+        { type: 'CAPTURE' },
         { type: 'DONE' },
       ],
     },
