@@ -20,7 +20,7 @@ import { MemberCard } from '@/src/features/organizations/membership/components/M
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { OrganizationQueryStatus } from '@/src/features/organizations/components/OrganizationQueryStatus'
 import { styles } from '@/src/features/organizations/components/styles'
-import { styles as layout } from '@/src/features/organizations/membership/components/styles'
+import { styles as layout } from '@/src/features/organizations/components/screenLayout.styles'
 import { useMembershipsScreen } from '@/src/features/organizations/membership/hooks/useMembershipsScreen'
 import { INVITE_CODE_LENGTH } from '@/src/shared/types/Organizations'
 

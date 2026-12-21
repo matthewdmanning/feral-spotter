@@ -140,3 +140,8 @@ note, which queued declines from the draft screen.
 See [reorg settings](2026-11-30-reorg-settings.md#2026-12-20--fix-pr-577-review) for the rest of the review.
 
 **Tests:** `flow.sharedSightingsScreen.test.tsx` adds a retried failed photo that must not start the third photo. `formatDateTime.test.ts` adds invalid dates.
+
+## 2026-12-21 — refactor: UI review fixes
+
+**Purpose:** UI review found keyboard, token and view-logic gaps.
+**Change:** Organization and Shared Sightings screens use `KeyboardScreen`, so the pin comment box stays clear of the keyboard. The shared screen layout moved to `organizations/components/screenLayout.styles.ts`. Sighting list label, empty state, comment composer and reaction lookup moved from views into hooks and lib. `SightingDetails` moved to its own file. The shutter, thumb badge and bubble dock inset use theme tokens. Verified: tsc, eslint, jest on touched features. Not verified: device keyboard behavior.

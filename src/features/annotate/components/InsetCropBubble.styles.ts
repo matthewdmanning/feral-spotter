@@ -12,7 +12,7 @@ export const styles = StyleSheet.create((theme) => ({
     top: 0,
     // Half the standard edge inset: the Cat Form bubble docks tight to the
     // screen edge. The component's centering offset uses the same value.
-    right: theme.spacing.md / 2,
+    right: theme.layout.bubbleDockInset,
   },
   wrapTopRight: {
     // Annotate's expanded dock position (#202 fix — was bottom-right,

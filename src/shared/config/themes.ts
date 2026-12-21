@@ -44,6 +44,7 @@
 
 /** 4pt grid. */
 const spacing = {
+  xxs: 2,
   xs: 4,
   sm: 8,
   md: 12,
@@ -173,6 +174,8 @@ const layout = {
   mapHeight: 220,
   /** A shared photo preview: tall enough to judge the cat, not the page. */
   photoPreviewHeight: 240,
+  /** The cat-form bubble docks tight to the screen edge: half a stack gap. */
+  bubbleDockInset: spacing.md / 2,
 } as const
 
 /**
@@ -277,10 +280,17 @@ const opacity = {
 } as const
 
 /** Minimum cell widths. `compact` fits three compact buttons on a 360dp phone (NAV-4). */
+/**
+ * The camera shutter: an outer ring and a filled core. Larger than any other
+ * control, so a thumb finds it over the live preview.
+ */
+const shutter = { outer: 78, core: 62, ringWidth: 4 } as const
+
 const controlWidth = { choice: 112, action: 128, compact: 96 } as const
 
 const sharedTokens = {
   controlWidth,
+  shutter,
   interaction,
   catPalette,
   reticle,

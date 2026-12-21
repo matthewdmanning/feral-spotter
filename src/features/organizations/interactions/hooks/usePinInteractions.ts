@@ -216,6 +216,9 @@ export function usePinInteractions(organizationId: string, pinId: string) {
       comments.error ||
       (accessError ? organizationErrorMessage(accessError) : ''),
     reactions: active ? (reactions.data ?? []) : [],
+    reactionByKey: new Map(
+      (active ? (reactions.data ?? []) : []).map((r) => [r.key, r]),
+    ),
     reactionsKnown: active && reactions.data !== undefined,
     reactionsLoading:
       !accessLost && reactions.data === undefined && !reactions.isError,
