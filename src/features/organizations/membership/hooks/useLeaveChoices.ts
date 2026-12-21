@@ -5,6 +5,7 @@
  * drops the review. Leaving the screen cancels a review in flight.
  */
 
+import { applySharingConstants } from '@/src/features/organizations/config/sharingFields'
 import { randomUUID } from 'expo-crypto'
 import { useEffect, useRef, useState } from 'react'
 import type { LeaveChoice } from '@/functions/src/organizations/membership/domain'
@@ -43,7 +44,7 @@ export function useLeaveChoices({
     const saved =
       useOrganizationSharingStore.getState().accounts[uid]?.settings ??
       DEFAULT_SHARING
-    return { ...saved, fields: { ...saved.fields } }
+    return applySharingConstants({ ...saved, fields: { ...saved.fields } })
   })
   const [keep, setKeepState] = useState(false)
   const [anonymous, setAnonymousState] = useState(true)

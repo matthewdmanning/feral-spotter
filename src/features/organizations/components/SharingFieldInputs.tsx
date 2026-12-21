@@ -4,6 +4,11 @@
  * keep-sharing choice when leaving an organization.
  */
 
+import {
+  isSharingFieldLocked,
+  isSharingFieldVisible,
+  sharingFieldValue,
+} from '@/src/features/organizations/config/sharingFields'
 import { View } from 'react-native'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { TextField } from '@/src/shared/ui/atoms/TextField'
@@ -33,15 +38,15 @@ export function SharingFieldInputs({
 }) {
   const copy = organizationCopy.sharingSettings
   const showContact = (key: 'name' | 'email' | 'phone') =>
-    !hideContact && settings.fields[key]
+    !hideContact && sharingFieldValue(key, settings.fields[key])
   return (
     <>
-      {SHARING_FIELD_KEYS.map((key) => (
+      {SHARING_FIELD_KEYS.filter(isSharingFieldVisible).map((key) => (
         <View key={key} style={styles.fieldGroup}>
           <CheckboxRow
             label={copy.shareFieldLabels[key]}
-            checked={settings.fields[key]}
-            disabled={disabled}
+            checked={sharingFieldValue(key, settings.fields[key])}
+            disabled={disabled || isSharingFieldLocked(key)}
             onChange={(value) =>
               onChange({
                 ...settings,

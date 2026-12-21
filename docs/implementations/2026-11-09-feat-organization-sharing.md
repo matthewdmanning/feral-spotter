@@ -145,3 +145,8 @@ See [reorg settings](2026-11-30-reorg-settings.md#2026-12-20--fix-pr-577-review)
 
 **Purpose:** UI review found keyboard, token and view-logic gaps.
 **Change:** Organization and Shared Sightings screens use `KeyboardScreen`, so the pin comment box stays clear of the keyboard. The shared screen layout moved to `organizations/components/screenLayout.styles.ts`. Sighting list label, empty state, comment composer and reaction lookup moved from views into hooks and lib. `SightingDetails` moved to its own file. The shutter, thumb badge and bubble dock inset use theme tokens. Verified: tsc, eslint, jest on touched features. Not verified: device keyboard behavior.
+
+## 2026-12-21 — extension: sharing detail options dictionary
+
+**Purpose:** Let a build or the app fix which sharing details users may choose.
+**Change:** `organizations/config/sharingFields.ts` holds one entry per detail with `default` and `constant` ('yes', 'no' or null). A constant overrides the default and any saved choice. Constant yes shows the detail checked and locked. Constant no hides it and never shares it. Compile time: edit the dictionary. Runtime: `setRuntimeSharingConstants`, which beats the compile-time value. Applied in the settings form, leave choices, saving, the submission summary and `buildGrant`. The Functions side is unchanged and still accepts any boolean. Verified: tsc, eslint, jest on organizations. Not verified: on device.

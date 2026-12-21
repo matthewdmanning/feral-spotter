@@ -1,3 +1,7 @@
+import {
+  applySharingConstants,
+  defaultSharingFields,
+} from '@/src/features/organizations/config/sharingFields'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { randomUUID } from 'expo-crypto'
@@ -50,7 +54,7 @@ export interface ReviewedGrant {
   organizationName: string
 }
 const emptyAccount = (): AccountSharing => ({
-  settings: { ...DEFAULT_SHARING, fields: { ...DEFAULT_SHARING.fields } },
+  settings: { ...DEFAULT_SHARING, fields: defaultSharingFields() },
   preferredIds: [],
   ledger: { epochs: {}, permissions: [] },
   outbox: [],
@@ -171,7 +175,10 @@ export const useOrganizationSharingStore = create<SharingState>()(
               (id) => id !== organizationId,
             ),
           })),
-        configure: (uid, settings) => updateAccount(uid, () => ({ settings })),
+        configure: (uid, settings) =>
+          updateAccount(uid, () => ({
+            settings: applySharingConstants(settings),
+          })),
         remember: (uid, preferredIds) =>
           updateAccount(uid, () => ({ preferredIds })),
         enqueue: (uid, action) =>
