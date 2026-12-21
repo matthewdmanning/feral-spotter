@@ -27,10 +27,9 @@ jest.mock('@/src/features/permissions/lib/gallerySavePermission', () => ({
   },
 }))
 
-jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), navigate: jest.fn() },
-  useIsFocused: () => true,
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 jest.mock('@shopify/flash-list', () => ({ FlashList: 'FlashList' }))
 jest.mock('@/src/features/camera-control/components/CameraThumb', () => ({
   CameraThumb: 'CameraThumb',

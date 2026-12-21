@@ -22,9 +22,9 @@ import type { TestInstance } from 'test-renderer'
  * here (TutorialOverlay).
  */
 
-jest.mock('expo-router', () => ({
-  router: { back: jest.fn() },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 
 jest.mock('@/src/features/annotate/hooks/useAnnotatePass', () => ({
   useAnnotatePass: jest.fn(),

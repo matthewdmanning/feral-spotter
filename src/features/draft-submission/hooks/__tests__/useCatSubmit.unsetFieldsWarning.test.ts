@@ -17,9 +17,9 @@ import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
  * them.
  */
 
-jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), replace: jest.fn(), dismissTo: jest.fn() },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 jest.mock('@/src/shared/analytics/analytics', () => ({
   ...jest.requireActual('@/src/shared/analytics/analytics'),
   captureEvent: jest.fn(),

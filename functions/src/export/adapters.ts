@@ -5,7 +5,7 @@
  */
 
 import { getAuth } from 'firebase-admin/auth'
-import { forEachLimit } from '../concurrency'
+import pLimit from 'p-limit'
 import { getStorage } from 'firebase-admin/storage'
 import { firestoreConsentDb } from '../consent/firestoreConsentDb'
 import { db, readLedger } from '../organizations/store'
@@ -66,7 +66,8 @@ async function exportSubmissions(
       })
     }
   }
-  await forEachLimit(metadataReads, METADATA_READ_CONCURRENCY, (read) => read())
+  const limit = pLimit(METADATA_READ_CONCURRENCY)
+  await Promise.all(metadataReads.map((read) => limit(read)))
   return [...byId.values()]
 }
 

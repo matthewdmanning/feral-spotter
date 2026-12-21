@@ -17,11 +17,9 @@ import { submissionCopy } from '@/src/shared/config/text'
  * screen itself is separately modeled in LocationPicker.model.test.tsx.
  */
 
-jest.mock('expo-router', () => ({
-  useIsFocused: () => true,
-  useLocalSearchParams: () => ({}),
-  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 
 jest.mock('@/src/shared/lib/submissionCache', () => ({
   createSubmissionCache: jest.fn().mockResolvedValue({}),

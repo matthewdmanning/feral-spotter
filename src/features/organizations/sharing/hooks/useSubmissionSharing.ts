@@ -93,7 +93,7 @@ export function useSubmissionSharing() {
     setSelected: (id: string, checked: boolean) =>
       patch({
         selectedIds: checked
-          ? [...selectedIds, id]
+          ? [...new Set([...selectedIds, id])]
           : selectedIds.filter((selected) => selected !== id),
         declinedIds: draft?.declinedIds?.filter((d) => d !== id) ?? [],
       }),

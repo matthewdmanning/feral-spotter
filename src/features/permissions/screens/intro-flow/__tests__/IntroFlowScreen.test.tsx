@@ -15,9 +15,9 @@ import { pressDialogButton } from '@/src/test-utils/dialog'
 
 const { slides } = introFlowCopy
 
-jest.mock('expo-router', () => ({
-  router: { replace: jest.fn(), push: jest.fn() },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 
 let backHandler: (() => boolean) | undefined
 jest.mock('@/src/shared/hooks/useBackHandler', () => ({

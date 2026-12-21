@@ -44,7 +44,9 @@ import { fakeOrganizationsService } from '@/src/test-utils/organizationsService'
  * Sighting, revoke, switch account, flag off, refresh fails.
  */
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 const square = (x: number): [number, number][][] => [
   [
     [x, x],

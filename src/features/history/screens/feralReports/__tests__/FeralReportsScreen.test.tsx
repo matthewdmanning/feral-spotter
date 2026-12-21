@@ -9,10 +9,9 @@ import FeralReportsScreen from '@/src/features/history/screens/feralReports/inde
 import { historyCopy } from '@/src/shared/config/text'
 
 // Stack.Screen needs a navigator; only the header options live there.
-jest.mock('expo-router', () => ({
-  Stack: { Screen: () => null },
-  router: { push: jest.fn(), navigate: jest.fn() },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 // Focus this check on list/card wiring; the history rules have their own suite.
 jest.mock('@/src/features/history/hooks/useFeralReports')
 // The component contract and Retry press are covered by SightingsMap tests.

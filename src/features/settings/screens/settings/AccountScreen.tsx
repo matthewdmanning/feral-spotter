@@ -1,7 +1,6 @@
 import { settingsCopy } from '@/src/features/settings/copy/settingsCopy'
 import { useCommunications } from '@/src/features/settings/hooks/useCommunications'
-import { usePasswordReset } from '@/src/features/auth/hooks/usePasswordReset'
-import { useProviderSwitch } from '@/src/features/auth/hooks/useProviderSwitch'
+import { useAccountSignIn } from '@/src/features/settings/hooks/useAccountSignIn'
 import { authCopy, formatCopy } from '@/src/shared/config/text'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
@@ -22,8 +21,8 @@ export default function AccountScreen() {
   // at once.
   const communications = useCommunications()
   const { accountEmail, emailField } = communications
-  const passwordReset = usePasswordReset()
-  const providerSwitch = useProviderSwitch()
+  const { passwordReset, providerSwitch, showCard, switchLabel } =
+    useAccountSignIn()
   const deletion = useAccountDeletion()
 
   return (
@@ -36,7 +35,7 @@ export default function AccountScreen() {
         </>
       }
     >
-      {passwordReset.method && (
+      {showCard && (
         <GlassSurface kind="card" style={styles.card}>
           <Text accessibilityRole="header" style={styles.cardTitle}>
             {settingsCopy.signIn}
@@ -50,9 +49,7 @@ export default function AccountScreen() {
               </Text>
               {providerSwitch.available && (
                 <AppButton variant="secondary" onPress={providerSwitch.open}>
-                  {providerSwitch.canFinish
-                    ? settingsCopy.finishSwitch
-                    : settingsCopy.switchToEmail}
+                  {switchLabel}
                 </AppButton>
               )}
             </>
@@ -121,9 +118,7 @@ export default function AccountScreen() {
               onPress={() => void communications.submitField()}
               loading={communications.pending !== null}
             >
-              {communications.fieldAction === 'subscribe'
-                ? settingsCopy.subscribe
-                : authCopy.addEmail}
+              {communications.fieldLabel}
             </AppButton>
           </>
         )}

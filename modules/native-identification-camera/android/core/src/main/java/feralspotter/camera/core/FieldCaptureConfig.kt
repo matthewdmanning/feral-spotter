@@ -295,15 +295,12 @@ data class FieldCaptureDevice(
 )
 
 /**
- * The RAW sizes DngCreator can write: those equal to a sensor array size.
- * CameraX otherwise picks a smaller RAW size when the full array cannot meet
- * the session's frame-rate range, and DngCreator then throws an
- * AssertionError that CameraX does not catch (#554).
- */
-/**
- * The RAW stream's sizes that equal a sensor array size. Empty when none
- * does, so [FieldCondition.resolve] picks JPEG and the bind cannot fail on an
- * empty resolution filter.
+ * The RAW stream's sizes that DngCreator can write: those equal to a sensor
+ * array size. CameraX otherwise picks a smaller RAW size when the full array
+ * cannot meet the session's frame-rate range, and DngCreator then throws an
+ * AssertionError that CameraX does not catch (#554). Empty when none
+ * matches, so [FieldCondition.resolve] picks JPEG and the bind cannot fail on
+ * an empty resolution filter.
  */
 fun rawSizesAtSensorArray(
   rawSizes: List<Pair<Int, Int>>,

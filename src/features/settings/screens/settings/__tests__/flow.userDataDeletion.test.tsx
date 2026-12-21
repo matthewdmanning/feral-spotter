@@ -73,14 +73,9 @@ jest.mock('@/src/shared/config/constants', () => {
   })
 })
 
-jest.mock('expo-router', () => ({
-  router: {
-    back: jest.fn(),
-    push: jest.fn(),
-    replace: jest.fn(),
-    dismissTo: jest.fn(),
-  },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 
 let requests: unknown[]
 

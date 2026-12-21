@@ -47,9 +47,9 @@ import { queryWrapper } from '@/src/test-utils/queryClient'
 const SYNC_URL = 'https://sync.example/fn'
 const INVALID = 'Enter a valid email address.'
 
-jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), push: jest.fn() },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 jest.mock('@/src/shared/config/constants', () => ({
   ...jest.requireActual('@/src/shared/config/constants'),
   EMAIL_SYNC_URL: 'https://sync.example/fn',

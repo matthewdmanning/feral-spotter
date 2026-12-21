@@ -38,9 +38,9 @@ const INITIAL_SUBMISSION: SubmissionDraft = {
   accuracy: 120,
 }
 
-jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), push: jest.fn(), replace: jest.fn() },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 
 // Mock the native map: a pressable that fires onCameraMove with a fixed centre.
 // Jest runs as iOS, where expo-maps draws Apple Maps only; Google Maps draws

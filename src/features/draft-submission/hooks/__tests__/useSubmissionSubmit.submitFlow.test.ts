@@ -25,15 +25,9 @@ import { pressDialogButton } from '@/src/test-utils/dialog'
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
 import { submissionCopy } from '@/src/shared/config/text'
 
-jest.mock('expo-router', () => ({
-  router: {
-    back: jest.fn(),
-    push: jest.fn(),
-    replace: jest.fn(),
-    dismissTo: jest.fn(),
-    navigate: jest.fn(),
-  },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 
 jest.mock('posthog-react-native', () => ({
   usePostHog: () => null,

@@ -7,6 +7,7 @@
  */
 import { getAuth } from '@react-native-firebase/auth'
 import { UPLOAD_ADMISSION_URL } from '@/src/shared/config/constants'
+import { postJson } from '@/src/shared/lib/callable'
 
 /** A refused admission. `reason` is the server's, e.g. `quota_exceeded`. */
 export class UploadAdmissionError extends Error {
@@ -66,14 +67,11 @@ async function requestGrant(
   }
   const user = getAuth().currentUser
   if (!user) throw new Error('NOT_SIGNED_IN')
-  const response = await fetch(UPLOAD_ADMISSION_URL, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${await user.getIdToken(false)}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(request),
-  })
+  const response = await postJson(
+    UPLOAD_ADMISSION_URL,
+    await user.getIdToken(false),
+    request,
+  )
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as {
       error?: string

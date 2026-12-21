@@ -2,6 +2,8 @@ import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { authProvider } from '@/src/features/auth/lib'
 import { ORGANIZATION_REQUEST_TIMEOUT_MS } from '@/src/shared/config/constants'
 import { organizationCopy } from '@/src/shared/config/text'
+import { postJson } from '@/src/shared/lib/callable'
+import { withDeadline } from '@/src/shared/lib/deadline'
 import {
   ORGANIZATIONS_MOCK_URL,
   organizationsMockEnabled,
@@ -76,51 +78,30 @@ export async function organizationRequest<T>(
   const send = mock ?? fetch
   if (!apiUrl) throw new OrganizationSyncError(503)
   assertAccount(expectedUid)
-  const controller = new AbortController()
-  let timedOut = false
-  const abort = () => controller.abort()
-  if (options.signal?.aborted) throw cancelled()
-  options.signal?.addEventListener('abort', abort)
-  const timer = setTimeout(() => {
-    timedOut = true
-    controller.abort()
-  }, ORGANIZATION_REQUEST_TIMEOUT_MS)
-  let rejectInterrupted: () => void = () => {}
-  const interrupted = new Promise<never>((_resolve, reject) => {
-    rejectInterrupted = () => reject(cancelled())
-    controller.signal.addEventListener('abort', rejectInterrupted)
-  })
-  const perform = async (): Promise<T> => {
-    const token = await authProvider.getToken()
-    assertAccount(expectedUid)
-    if (controller.signal.aborted) throw cancelled()
-    const response = await send(apiUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    })
-    assertAccount(expectedUid)
-    if (!response.ok) throw new OrganizationSyncError(response.status)
-    const result = (await response.json()) as T
-    assertAccount(expectedUid)
-    if (controller.signal.aborted) throw cancelled()
-    return result
-  }
+  const signal = options.signal
+  if (signal?.aborted) throw cancelled()
   try {
-    return await Promise.race([perform(), interrupted])
+    // One deadline for the token lookup and the request together.
+    return await withDeadline(
+      ORGANIZATION_REQUEST_TIMEOUT_MS,
+      () => new OrganizationSyncError(408),
+      async (aborted) => {
+        const token = await authProvider.getToken()
+        assertAccount(expectedUid)
+        if (aborted.aborted) throw cancelled()
+        const response = await postJson(apiUrl, token, body, aborted, send)
+        assertAccount(expectedUid)
+        if (!response.ok) throw new OrganizationSyncError(response.status)
+        const result = (await response.json()) as T
+        assertAccount(expectedUid)
+        if (aborted.aborted) throw cancelled()
+        return result
+      },
+      { signal },
+    )
   } catch (error) {
-    if (timedOut) throw new OrganizationSyncError(408)
-    if (controller.signal.aborted || isRequestCancelled(error))
-      throw cancelled()
     if (error instanceof OrganizationSyncError) throw error
+    if (signal?.aborted || isRequestCancelled(error)) throw cancelled()
     throw new OrganizationSyncError(0)
-  } finally {
-    clearTimeout(timer)
-    controller.signal.removeEventListener('abort', rejectInterrupted)
-    options.signal?.removeEventListener('abort', abort)
   }
 }

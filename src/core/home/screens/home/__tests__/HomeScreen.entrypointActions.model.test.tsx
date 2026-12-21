@@ -26,11 +26,9 @@ import { setConsent } from '@/src/test-utils/consent'
  * on focus rather than mount, so it *can* now change mid-session —
  * HomeScreen.resumeEntry.test.tsx owns that behavior.
  */
-jest.mock('expo-router', () => ({
-  useIsFocused: () => true,
-  router: { replace: jest.fn(), navigate: jest.fn(), push: jest.fn() },
-  Stack: { Screen: () => null },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 
 jest.mock('@/src/features/auth/lib/useAuth', () => ({
   useAuth: () => ({ isReady: true, isAuthenticated: true }),

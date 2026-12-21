@@ -21,11 +21,9 @@ import { observedCat } from '@/src/test-utils/catFixtures'
  * the network boundary.
  */
 
-jest.mock('expo-router', () => ({
-  useIsFocused: () => true,
-  useLocalSearchParams: () => ({}),
-  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 jest.mock('@/src/shared/lib/submissionCache', () => ({
   createSubmissionCache: jest.fn().mockResolvedValue({}),
   getCurrentCacheId: jest.fn().mockResolvedValue('cache-1'),

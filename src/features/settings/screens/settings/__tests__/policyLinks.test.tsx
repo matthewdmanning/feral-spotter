@@ -20,9 +20,9 @@ jest.mock('@/src/shared/config/constants', () => {
   }
 })
 
-jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), push: jest.fn(), navigate: jest.fn() },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 
 it.each([
   ['Privacy Policy', 'https://feralspotter.example/privacy'],

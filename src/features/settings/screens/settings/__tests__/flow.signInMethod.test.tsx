@@ -37,9 +37,9 @@ jest.mock('@/src/shared/config/constants', () => {
   })
 })
 
-jest.mock('expo-router', () => ({
-  router: { back: jest.fn(), push: jest.fn(), replace: jest.fn() },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 
 const sendReset = jest.fn()
 const dialog = () => useUIStore.getState().dialog

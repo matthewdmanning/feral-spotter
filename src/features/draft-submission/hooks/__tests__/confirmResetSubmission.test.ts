@@ -14,9 +14,9 @@ import { submissionPhoto } from '@/src/test-utils/photoFixtures'
  * exactly when "Keep on Device" saved some. Real stores.
  */
 
-jest.mock('expo-router', () => ({
-  router: { replace: jest.fn(), dismissTo: jest.fn() },
-}))
+jest.mock('expo-router', () =>
+  jest.requireActual('@/src/test-utils/routerMock').createRouterMock(),
+)
 jest.mock('@/src/features/draft-submission/lib/draft', () => ({
   discardDraft: jest.fn(),
   discardUnsurvivingDraft: jest.fn().mockResolvedValue(undefined),
