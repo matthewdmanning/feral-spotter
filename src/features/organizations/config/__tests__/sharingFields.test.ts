@@ -6,7 +6,7 @@ import {
   isSharingFieldLocked,
   isSharingFieldVisible,
   setRuntimeSharingConstants,
-} from '../sharingFields'
+} from '@/src/features/organizations/config/sharingFields'
 
 /**
  * A constant beats the default and a saved choice: "no" is never shared and
