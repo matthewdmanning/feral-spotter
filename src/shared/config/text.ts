@@ -1,3 +1,8 @@
+import {
+  sharingFieldLabels,
+  sharingFieldShareLabels,
+} from '@/src/shared/config/sharingFieldCopy'
+
 /** One runtime ceiling for all app-owned text; OS-owned UI keeps its own policy. */
 export const MAX_FONT_SIZE_MULTIPLIER = 2
 
@@ -506,14 +511,7 @@ export const organizationCopy = {
       'Choose what to offer every organization you select. Each sighting still needs your confirmation.',
     includedNotice:
       'Cat count and an approximate area are always included when you share.',
-    shareFieldLabels: {
-      name: 'Share name',
-      email: 'Share email',
-      phone: 'Share phone',
-      catDetails: 'Share cat details',
-      preciseLocation: 'Share precise location',
-      photos: 'Share photos',
-    },
+    shareFieldLabels: sharingFieldShareLabels,
     nameField: 'Name to share',
     emailValue: 'Email to share: {email}',
     emailUnavailable: 'No email available',
@@ -594,14 +592,7 @@ export const organizationCopy = {
       'Revocation pending connection. Access is revoked when the server acknowledges it.',
     retrySync: 'Retry permission sync',
   },
-  fieldLabels: {
-    name: 'Name',
-    email: 'Email',
-    phone: 'Phone',
-    catDetails: 'Cat details',
-    preciseLocation: 'Precise location',
-    photos: 'Photos',
-  },
+  fieldLabels: sharingFieldLabels,
   includedSummary: {
     catCount: 'cat count',
     approximateArea: 'approximate area',
