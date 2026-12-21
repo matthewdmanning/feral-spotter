@@ -3,7 +3,6 @@ import { SubmissionOrganizations } from '@/src/features/organizations/sharing/co
 import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { AmbientBackground } from '@/src/shared/ui/atoms/AmbientBackground'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
-import { TextButton } from '@/src/shared/ui/atoms/TextButton'
 import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
 import { FieldRow } from '@/src/shared/ui/molecules/FieldRow'
 import { DateTimePickerButton } from '@/src/features/draft-submission/components/DateTimePicker'
@@ -61,8 +60,7 @@ export default function CreateSubmissionScreen() {
   const photos = usePhotoStore((s) => s.photos)
 
   useDraftSync()
-  const { handleDone, handleReset, handleDiscard, isSubmitting } =
-    useSubmissionSubmit()
+  const { handleDone, handleDiscard, isSubmitting } = useSubmissionSubmit()
 
   // No back path off this screen (#156): a bottom action reopens the
   // source that started the draft, and Back asks what to do.
@@ -117,20 +115,6 @@ export default function CreateSubmissionScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Reset is rare and destructive, so it stays out of the thumb zone
-            beside Finished!. Same header text-button pattern as Cat Form's
-            Clear. It still confirms first (handleReset). */}
-        <View style={styles.header}>
-          <Text style={styles.title}>{submissionCopy.create.title}</Text>
-          <TextButton
-            onPress={handleReset}
-            tone="danger"
-            disabled={isSubmitting}
-          >
-            {commonCopy.reset}
-          </TextButton>
-        </View>
-
         <GlassSurface kind="card" style={styles.statusRow}>
           <Pressable
             onPress={handleLocationIconPress}

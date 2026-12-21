@@ -31,7 +31,6 @@ jest.mock('@/src/shared/lib/submissionCache', () => ({
 jest.mock('@/src/features/draft-submission/hooks/useSubmissionSubmit', () => ({
   useSubmissionSubmit: () => ({
     handleDone: jest.fn(),
-    handleReset: jest.fn(),
   }),
 }))
 jest.mock('@/src/core/location/liveFix', () => ({

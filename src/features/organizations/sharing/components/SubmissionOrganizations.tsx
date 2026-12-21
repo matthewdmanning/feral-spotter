@@ -20,12 +20,6 @@ export function SubmissionOrganizations() {
   return (
     <GlassSurface kind="card" style={styles.card}>
       <Text style={styles.title}>{copy.title}</Text>
-      <CheckboxRow
-        label={copy.injuredCat}
-        checked={sharing.reportInjured}
-        onChange={sharing.setReportInjured}
-      />
-      <Text style={styles.hint}>{copy.noContactNotice}</Text>
       {!sharing.hasLocation ? (
         <Text style={styles.body}>{copy.locationNeeded}</Text>
       ) : (

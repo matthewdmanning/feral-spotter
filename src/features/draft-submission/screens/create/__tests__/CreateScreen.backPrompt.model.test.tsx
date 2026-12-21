@@ -46,7 +46,6 @@ const mockDiscard = jest.fn()
 jest.mock('@/src/features/draft-submission/hooks/useSubmissionSubmit', () => ({
   useSubmissionSubmit: () => ({
     handleDone: jest.fn(),
-    handleReset: jest.fn(),
     handleDiscard: mockDiscard,
   }),
 }))

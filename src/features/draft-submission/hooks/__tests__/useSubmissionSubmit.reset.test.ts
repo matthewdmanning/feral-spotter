@@ -1,9 +1,9 @@
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
-import { act, renderHook } from '@testing-library/react-native'
+import { act } from '@testing-library/react-native'
 import { pressDialogButton } from '@/src/test-utils/dialog'
 
 import { stopLocationCapture } from '@/src/core/location/liveFix'
-import { useSubmissionSubmit } from '@/src/features/draft-submission/hooks/useSubmissionSubmit'
+import { confirmResetSubmission } from '@/src/features/draft-submission/hooks/confirmResetSubmission'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
 import { observedCat } from '@/src/test-utils/catFixtures'
@@ -11,7 +11,7 @@ import { submissionPhoto } from '@/src/test-utils/photoFixtures'
 
 /**
  * Regression check for #189 (Reset button reported not to clear the
- * submission live on-device): drives the real handleReset callback
+ * submission live on-device): drives the real confirmResetSubmission
  * against the real, persisted useSubmissionStore/usePhotoStore — not
  * mocks of them — since the reported symptom is that cleared state
  * doesn't stick, which a mocked store could hide.
@@ -54,7 +54,7 @@ const cat = (id: string) =>
 
 const photo = (id: string) => submissionPhoto({ local_id: id })
 
-describe('useSubmissionSubmit — handleReset (#189)', () => {
+describe('confirmResetSubmission (#189)', () => {
   beforeEach(() => {
     useAuthStore.setState({
       user: { uid: 'uid-owner' } as never,
@@ -70,9 +70,7 @@ describe('useSubmissionSubmit — handleReset (#189)', () => {
     expect(useSubmissionStore.getState().cats).toHaveLength(1)
     expect(usePhotoStore.getState().photos).toHaveLength(1)
 
-    const { result } = await renderHook(() => useSubmissionSubmit())
-
-    await act(() => result.current.handleReset())
+    await act(() => confirmResetSubmission())
     await pressDialogButton('Reset')
 
     expect(useSubmissionStore.getState().cats).toEqual([])

@@ -49,11 +49,9 @@ jest.mock('@/src/shared/lib/submissionCache', () => ({
 }))
 
 const mockHandleDone = jest.fn()
-const mockHandleReset = jest.fn()
 jest.mock('@/src/features/draft-submission/hooks/useSubmissionSubmit', () => ({
   useSubmissionSubmit: () => ({
     handleDone: mockHandleDone,
-    handleReset: mockHandleReset,
   }),
 }))
 

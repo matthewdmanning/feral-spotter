@@ -10,10 +10,7 @@
  * (#265), reported by submitDraft as 'incomplete'.
  */
 
-import {
-  confirmResetSubmission,
-  discardDraftAndGoHome,
-} from '@/src/features/draft-submission/hooks/confirmResetSubmission'
+import { discardDraftAndGoHome } from '@/src/features/draft-submission/hooks/confirmResetSubmission'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import { showAlert, showError } from '@/src/shared/hooks/useUIStore'
@@ -34,7 +31,6 @@ import { useCallback } from 'react'
 
 export interface SubmissionSubmitResult {
   handleDone: () => void
-  handleReset: () => void
   /** Clears the draft and returns Home with no confirmation of its own. */
   handleDiscard: () => Promise<void>
   isSubmitting: boolean
@@ -162,7 +158,6 @@ export function useSubmissionSubmit(): SubmissionSubmitResult {
 
   return {
     handleDone,
-    handleReset: confirmResetSubmission,
     handleDiscard: discardDraftAndGoHome,
     isSubmitting,
   }
