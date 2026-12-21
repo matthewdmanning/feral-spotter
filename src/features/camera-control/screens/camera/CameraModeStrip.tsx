@@ -33,6 +33,7 @@ interface CameraModeStripProps {
 const modeLabel = (mode: CameraMode) =>
   cameraCopy.fieldModes[mode ?? 'standard']
 
+// Photo capture mode selection is for research use only. This will be automatically selected after photo mode has been optimized.
 export function CameraModeStrip({
   modes,
   selected,
