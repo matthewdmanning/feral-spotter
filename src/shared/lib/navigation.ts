@@ -20,3 +20,10 @@ export function startOver(href: Href): void {
   if (router.canDismiss()) router.dismissAll()
   router.replace(href)
 }
+
+/**
+ * Route param on Camera: Done goes back to the screen that opened Camera,
+ * instead of to Sighting Details (#583).
+ */
+export const RETURN_TO_OPENER_PARAM = 'returnTo'
+export const RETURN_TO_OPENER = 'opener'

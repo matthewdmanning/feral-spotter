@@ -18,7 +18,7 @@ export const styles = StyleSheet.create((theme) => ({
     alignItems: 'center',
   },
   // The collapsed bubble docks at the right edge of this row. This space
-  // stops it from covering the Clear button.
+  // stops it from covering the title.
   // The bubble's dock inset is spacing.md / 2, so the gap is the same again.
   headerBesideBubble: { paddingRight: COLLAPSED_DIAMETER + theme.spacing.md },
   title: { ...theme.textVariants.title, color: theme.colors.text },
@@ -29,9 +29,4 @@ export const styles = StyleSheet.create((theme) => ({
   // Groups sit further apart than the items inside them: 16 + 8 = 24dp
   // (layout.sectionGap) above the actions, 12dp between them.
   actions: { gap: theme.layout.stackGap, marginTop: theme.spacing.sm },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.sm,
-  },
 }))
