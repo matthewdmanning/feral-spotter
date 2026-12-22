@@ -249,9 +249,10 @@ export const useSubmissionStore = create<SubmissionState>()(
       migrate: (persisted) => {
         const state = persisted as Partial<SubmissionState>
         if (!state.submission) return state as SubmissionState
-        const { report_injured: _dropped, ...submission } =
-          state.submission as SubmissionDraft & { report_injured?: boolean }
-        return { ...state, submission } as SubmissionState
+        const saved: SubmissionDraft & { report_injured?: boolean } =
+          state.submission
+        const { report_injured: _dropped, ...submission } = saved
+        return Object.assign(state, { submission }) as SubmissionState
       },
       onRehydrateStorage: () => (state) => {
         // Legacy choices may have no location. Invalidate their confirmation

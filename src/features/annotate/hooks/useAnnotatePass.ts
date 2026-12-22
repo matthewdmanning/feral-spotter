@@ -34,8 +34,9 @@ export interface AnnotatePass {
   currentIndex: number
   carouselRef: React.RefObject<ICarouselInstance | null>
   // Handlers
-  handleConfirmBox: (box: BoxInput) => void
-  handleNotInPhoto: () => void
+  /** `photoId`: the photo marked. Ignored once the pass has moved past it. */
+  handleConfirmBox: (box: BoxInput, photoId?: string) => void
+  handleNotInPhoto: (photoId?: string) => void
   handleBoxingComplete: () => void
   clearActiveCat: () => void
   handleAbandonPass: () => void
@@ -88,9 +89,10 @@ export function useAnnotatePass(): AnnotatePass {
   // that the confirm landed before leaving (#282) — add a popup confirming
   // the user is done annotating. handleNotInPhoto below shares this gap.
   const handleConfirmBox = useCallback(
-    (box: BoxInput) => {
+    (box: BoxInput, photoId?: string) => {
       const photo = photos[currentIndex]
-      if (!photo) return
+      // A second tap lands on the photo still sliding out.
+      if (!photo || (photoId && photoId !== photo.local_id)) return
       handleBoxConfirmed(photo.local_id, box)
 
       if (currentIndex < photos.length - 1) {
@@ -106,19 +108,22 @@ export function useAnnotatePass(): AnnotatePass {
 
   // ── "Not in this photo" — record explicit absence, advance same as a
   //    confirmed box does (including last-photo -> Boxing Complete) ────────
-  const handleNotInPhoto = useCallback(() => {
-    const photo = photos[currentIndex]
-    if (!photo) return
-    markNotInPhoto(photo.local_id)
+  const handleNotInPhoto = useCallback(
+    (photoId?: string) => {
+      const photo = photos[currentIndex]
+      if (!photo || (photoId && photoId !== photo.local_id)) return
+      markNotInPhoto(photo.local_id)
 
-    if (currentIndex < photos.length - 1) {
-      const next = currentIndex + 1
-      carouselRef.current?.scrollTo({ index: next, animated: true })
-      setCurrentIndex(next)
-    } else {
-      handleBoxingComplete()
-    }
-  }, [currentIndex, photos, markNotInPhoto, handleBoxingComplete])
+      if (currentIndex < photos.length - 1) {
+        const next = currentIndex + 1
+        carouselRef.current?.scrollTo({ index: next, animated: true })
+        setCurrentIndex(next)
+      } else {
+        handleBoxingComplete()
+      }
+    },
+    [currentIndex, photos, markNotInPhoto, handleBoxingComplete],
+  )
 
   // ── Prev — go to previous photo ───────────────────────────────────────────
   const handlePrevPhoto = useCallback(() => {

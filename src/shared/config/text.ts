@@ -160,7 +160,40 @@ export const errorCopy = {
   tryAgain: 'Try Again',
 } as const
 
-// Annotate copy owner. Tutorial steps stay in annotate/config/tutorial.ts.
+// Annotate tutorial copy owner; annotate/config/tutorial.ts orders the steps.
+export const tutorialCopy = {
+  welcome: {
+    title: 'Quick annotation walkthrough',
+    body: 'Annotations teach the system what a cat looks like. This takes about a minute.',
+    primaryLabel: 'Start',
+  },
+  frame: {
+    title: 'Frame the cat',
+    body: 'Drag and pinch the photo until the cat sits in the box.',
+    primaryLabel: 'Next',
+  },
+  adjust: {
+    title: 'Tighten it up',
+    body: 'Drag an edge handle to fit the box to the cat.',
+    primaryLabel: 'Next',
+  },
+  confirm: {
+    title: 'Confirm the box',
+    body: 'Press and hold the center dot. Then tap Done With This Cat to add details.',
+    primaryLabel: 'Next',
+  },
+  done: {
+    title: "That's it",
+    body: 'Annotations save automatically with your sighting.',
+    primaryLabel: 'Finish',
+  },
+} as const
+
+export const emailOptInCopy = {
+  footnote: 'Updates go to {email}.',
+} as const
+
+// Annotate copy owner.
 export const annotateCopy = {
   counter: '{current} / {total}',
   removePhoto: 'Remove photo',
@@ -198,6 +231,7 @@ export const cameraCopy = {
   permissionBlockedBody:
     'Camera access is off. Turn it on in Settings to take photos.',
   noCamera: 'No Camera Found',
+  cameraError: 'Camera problem. Close the camera and open it again.',
   unavailableTitle: 'Camera Unavailable',
   unavailableBody:
     'This sighting uses library photos. Finish or reset it on Home to take photos.',

@@ -58,10 +58,6 @@ public final class NativeIdentificationCameraModule: Module {
         view.motionPriority = value
       }
 
-      Prop("disableLowLightBoost") { (view: NativeIdentificationCameraView, value: Bool) in
-        view.disableLowLightBoost = value
-      }
-
       Prop("pinchZoom") { (view: NativeIdentificationCameraView, value: Bool) in
         view.pinchZoom = value
       }

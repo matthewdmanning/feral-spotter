@@ -76,7 +76,6 @@ function permissionFor(
     confirmedAt: new Date().toISOString(),
     anonymous: grant.anonymous,
     fields: grant.settings.fields,
-    injured: false,
     disclosureVersion: SHARING_DISCLOSURE_VERSION,
     data: {
       catCount: 1,

@@ -29,7 +29,10 @@ import {
   FIELD_LABELS,
   CAT_DEFAULTS,
 } from '@/src/features/draft-submission/lib/attributes'
-import { returnToCatList } from '@/src/features/draft-submission/hooks/catPass'
+import {
+  returnToCatList,
+  startFreshPass,
+} from '@/src/features/draft-submission/hooks/catPass'
 import { randomUUID } from 'expo-crypto'
 import { useCallback, useRef } from 'react'
 
@@ -62,7 +65,7 @@ export function useCatSubmit({
 }: UseCatSubmitParams): CatSubmitResult {
   const addCat = useSubmissionStore((s) => s.addCat)
   const updateCat = useSubmissionStore((s) => s.updateCat)
-  const { activeCatId, clearActiveCat } = useActiveCatFlow()
+  const { activeCatId } = useActiveCatFlow()
   const getBoxedPhotoIds = useBoundingBoxStore((s) => s.getBoxedPhotoIds)
 
   // ── Build ObservedCat from current form values ─────────────────────────────
@@ -112,9 +115,9 @@ export function useCatSubmit({
         health_label: cat.health_label,
       })
 
-      // The cat is saved, not "in-progress" anymore — a later "Add a Cat"
-      // must mint a fresh id, not resume this one.
-      clearActiveCat()
+      // No cat is "in-progress" anymore. Editing a saved cat can find an
+      // unfinished pass left from before a restart: its boxes go too.
+      startFreshPass()
       // Explicit destination, not router.back() (#203): for the very first
       // cat of a submission, Cat Form was reached via a chain of `replace`s
       // (create's zero-cats auto-skip -> annotate -> here), which strips
@@ -142,15 +145,7 @@ export function useCatSubmit({
     } else {
       commit()
     }
-  }, [
-    buildCat,
-    existingCat,
-    addCat,
-    updateCat,
-    activeCatId,
-    clearActiveCat,
-    form,
-  ])
+  }, [buildCat, existingCat, addCat, updateCat, activeCatId, form])
 
   return { handleSave }
 }

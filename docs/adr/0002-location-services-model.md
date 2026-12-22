@@ -85,3 +85,11 @@ Location permission is asked by the camera when capture becomes possible
 disclosure. The stale-fix retry never prompts. A denial uses the Map picker
 fallback above. Reason: Apple asks apps to request access when the feature is
 used and not to require location to use the app.
+
+## Amendment (2026-12-22): coarse readings and restarts
+
+A reading is stored mid-watch only when the draft has none, or a worse one.
+An early Submit then sends coordinates, and a reacquire cannot replace a good
+fix with a worse one. Reopening a camera draft with no location restarts
+capture only while its photos are newer than the stale window. A later reading
+could record another place as a trusted Live fix.

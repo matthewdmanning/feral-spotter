@@ -123,8 +123,8 @@ export default function AnnotateScreen() {
                 activeCatId={activeCatId}
                 width={screenWidth}
                 height={carouselHeight}
-                onConfirm={handleConfirmBox}
-                onNotInPhoto={handleNotInPhoto}
+                onConfirm={(box) => handleConfirmBox(box, item.local_id)}
+                onNotInPhoto={() => handleNotInPhoto(item.local_id)}
               />
             )}
           />
@@ -168,7 +168,7 @@ export default function AnnotateScreen() {
           <AppButton
             variant="secondary"
             size="compact"
-            onPress={handleNotInPhoto}
+            onPress={() => handleNotInPhoto()}
             accessibilityLabel={annotateCopy.notInPhotoAccessibility}
           >
             {annotateCopy.notInPhoto}

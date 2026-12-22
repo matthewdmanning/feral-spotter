@@ -4,6 +4,7 @@ import CreateSubmissionScreen from '@/src/features/draft-submission/screens/crea
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import { observedCat } from '@/src/test-utils/catFixtures'
 import { submissionCopy } from '@/src/shared/config/text'
+import { formatDateTime } from '@/src/shared/utils/formatDateTime'
 
 // LOGIC-1: a manual-time draft with no time chosen used to show today's date
 // in the picker, so an unset time read as set and was submitted as "now".
@@ -34,6 +35,25 @@ jest.mock('@/src/core/location/liveFix', () => ({
 }))
 
 describe('Submission Details manual time', () => {
+  // Only Reset could fix a wrong time: the row turned into plain text.
+  it('keeps a chosen time editable', async () => {
+    const chosen = new Date('2026-01-02T03:04:00Z')
+    useSubmissionStore.setState({
+      cats: [observedCat()],
+      submission: {
+        location_type: 'pin',
+        time_type: 'manual',
+        manual_time: chosen.toISOString(),
+      },
+    })
+
+    await render(<CreateSubmissionScreen />)
+
+    expect(
+      screen.getByRole('button', { name: formatDateTime(chosen) }),
+    ).toBeTruthy()
+  })
+
   it('reads "Time unknown" until the user picks a time', async () => {
     useSubmissionStore.setState({
       cats: [observedCat()],

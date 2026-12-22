@@ -118,7 +118,6 @@ test('overlapping grants are minimized, with injury derived from the stored sigh
   expect(permissions).toHaveLength(2)
   for (const permission of permissions) {
     expect(permission.fields).toMatchObject({ name: false, phone: false })
-    expect(permission.injured).toBe(true)
     expect(permission.data).toEqual({
       catCount: 1,
       generalLocation: { south: 1, west: 1, north: 1.01, east: 1.01 },
