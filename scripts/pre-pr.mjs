@@ -19,20 +19,43 @@
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
+  closeSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parse } from 'yaml'
 import { passMarker, mergedTree, git } from './pre-pr-shared.mjs'
 
 const base = process.env.PR_BASE || 'main'
 const cloud = process.env.CLAUDE_CODE_REMOTE === 'true'
+const quiet = Boolean(process.env.CLAUDECODE)
+const logDir = join(
+  resolve(git('rev-parse', '--git-common-dir')),
+  'pre-pr',
+  'logs',
+)
+mkdirSync(logDir, { recursive: true })
+
+/** Runs a command; in quiet mode its output goes to the log instead. */
+function run(log, command, args, options = {}) {
+  if (!quiet)
+    return spawnSync(command, args, { ...options, stdio: 'inherit' }).status
+  const fd = openSync(log, 'a')
+  try {
+    return spawnSync(command, args, { ...options, stdio: ['ignore', fd, fd] })
+      .status
+  } finally {
+    closeSync(fd)
+  }
+}
+const say = (line) => quiet || console.log(line)
 // Jobs that cannot run here, with the reason shown in the summary.
 const UNAVAILABLE = cloud
   ? { 'rules-test': 'emulator tests do not run in cloud sessions' }
@@ -74,6 +97,10 @@ const env = Object.fromEntries(
   ),
 )
 env.CI = 'true'
+// Files a runner gives each step to write to.
+const runnerFile = join(logDir, 'runner-vars')
+for (const name of ['OUTPUT', 'ENV', 'PATH', 'STEP_SUMMARY'])
+  env[`GITHUB_${name}`] = runnerFile
 
 /** CI's `run:` steps for a cold cache, without GitHub-only lines. */
 function steps(job) {
@@ -105,20 +132,18 @@ const results = []
 
 function runJob(name, jobSteps) {
   const dir = mkdtempSync(join(tmpdir(), `pre-pr-${name}-`))
+  const log = join(logDir, `${name}.log`)
+  rmSync(log, { force: true })
   git('worktree', 'add', '--quiet', '--detach', dir, merge)
   try {
     for (const step of jobSteps) {
-      console.log(`\n=== ${name}: ${step.name}`)
-      const { status } = spawnSync(
-        'bash',
-        ['-eo', 'pipefail', '-c', step.script],
-        {
-          cwd: join(dir, step.cwd),
-          env: { ...env, ...step.env },
-          stdio: 'inherit',
-        },
-      )
-      if (status !== 0) return `FAILED at "${step.name}"`
+      say(`\n=== ${name}: ${step.name}`)
+      const status = run(log, 'bash', ['-eo', 'pipefail', '-c', step.script], {
+        cwd: join(dir, step.cwd),
+        env: { ...env, ...step.env },
+      })
+      if (status !== 0)
+        return `FAILED at "${step.name}"${quiet ? ` (log: ${log})` : ''}`
     }
     return 'passed'
   } finally {
@@ -137,24 +162,38 @@ for (const [name, job] of Object.entries(jobs)) {
   ])
 }
 const cli = join(root, 'node_modules/@commitlint/cli/cli.js')
-const commitlint = spawnSync(
-  process.execPath,
-  [cli, '--from', `origin/${base}`, '--to', 'HEAD'],
-  {
-    stdio: 'inherit',
-  },
-)
-results.push(['commitlint', commitlint.status === 0 ? 'passed' : 'FAILED'])
+const commitLog = join(logDir, 'commitlint.log')
+rmSync(commitLog, { force: true })
+const commitStatus = run(commitLog, process.execPath, [
+  cli,
+  '--from',
+  `origin/${base}`,
+  '--to',
+  'HEAD',
+])
+results.push([
+  'commitlint',
+  commitStatus === 0
+    ? 'passed'
+    : `FAILED${quiet ? ` (log: ${commitLog})` : ''}`,
+])
 
-console.log(`\npre-pr: HEAD merged into origin/${base}`)
-for (const [name, result] of results) console.log(`  ${name}: ${result}`)
-console.log('  not replayed: CodeQL and the Android Gradle workflows')
+const failed = results.filter(([, result]) => result.startsWith('FAILED'))
+say(`\npre-pr: HEAD merged into origin/${base}`)
+for (const [name, result] of quiet ? failed : results)
+  console.log(`  ${name}: ${result}`)
+say('  not replayed: CodeQL and the Android Gradle workflows')
 
-if (results.some(([, result]) => result.startsWith('FAILED'))) process.exit(1)
+if (failed.length > 0) process.exit(1)
 const marker = passMarker(tree)
 mkdirSync(dirname(marker), { recursive: true })
 writeFileSync(
   marker,
   `${new Date().toISOString()} ${fileURLToPath(import.meta.url)}\n`,
 )
-console.log('pre-pr: passed. A pull request can be opened.')
+const skipped = results
+  .filter(([, result]) => result.startsWith('skipped'))
+  .map(([name]) => name)
+console.log(
+  `pre-pr: passed${skipped.length ? ` (skipped: ${skipped.join(', ')})` : ''}`,
+)
