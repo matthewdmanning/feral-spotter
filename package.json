@@ -100,6 +100,7 @@
     "@xstate/graph": "^3.0.4",
     "eslint": "^9.9.0",
     "eslint-config-expo": "~58.0.4",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-import-resolver-typescript": "^3.6.3",
     "expo-doctor": "~1.19.10",
     "firebase": "^12.17.1",
