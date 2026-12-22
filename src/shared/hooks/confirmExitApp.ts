@@ -10,18 +10,16 @@ import { showAlert } from './useUIStore'
 
 /**
  * Asks before leaving the app. Back closes the dialog. Exit closes the app on
- * Android; iOS has no supported way to self-terminate, so there Exit only
- * closes the dialog.
+ * Android; iOS has no supported way to self-terminate, so it shows no Exit.
  */
 export function confirmExitApp(title: string, body: string): void {
+  const exit = {
+    text: commonCopy.exit,
+    style: 'destructive' as const,
+    onPress: () => BackHandler.exitApp(),
+  }
   showAlert(title, body, [
     { text: commonCopy.back, style: 'cancel' },
-    {
-      text: commonCopy.exit,
-      style: 'destructive',
-      onPress: () => {
-        if (Platform.OS === 'android') BackHandler.exitApp()
-      },
-    },
+    ...(Platform.OS === 'android' ? [exit] : []),
   ])
 }

@@ -159,9 +159,11 @@ export function uploadNewPhoto(
           return
         }
         // LOGIC-5: keep the server's reason so Submit can say why.
-        if (error instanceof UploadAdmissionError && error.reason) {
-          updatePhoto(photo.local_id, { upload_refusal: error.reason })
-        }
+        // An earlier attempt's reason must not explain a different failure.
+        const reason =
+          error instanceof UploadAdmissionError ? error.reason : undefined
+        if (reason || photo.upload_refusal)
+          updatePhoto(photo.local_id, { upload_refusal: reason })
         console.error('[uploadNewPhoto]', photo.local_id, error)
         captureHandledError(
           '[uploadNewPhoto]',

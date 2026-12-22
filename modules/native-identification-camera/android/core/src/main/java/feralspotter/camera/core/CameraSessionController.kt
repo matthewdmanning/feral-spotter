@@ -262,12 +262,6 @@ class CameraSessionController(
       needsRebind = true
     }
 
-  var disableLowLightBoost: Boolean = false
-    set(value) {
-      if (field == value) return
-      field = value
-    }
-
   var subjectMetering: Boolean = false
     set(value) {
       if (field == value) return
@@ -721,7 +715,6 @@ class CameraSessionController(
           "max_detail" to maxDetail,
           "motion_priority" to motionPriority,
           "night_extension_available" to nightAvailable,
-          "low_light_boost_disabled" to false,
           "low_light_boost_supported" to boundCamera.cameraInfo.isLowLightBoostSupported,
           "bind_duration_ms" to (System.currentTimeMillis() - startedAt)
         ) + (fieldConfig?.diagnosticFields() ?: mapOf("field_condition" to "none"))

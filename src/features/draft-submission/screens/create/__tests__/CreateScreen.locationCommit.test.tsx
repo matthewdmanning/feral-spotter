@@ -92,6 +92,23 @@ describe('Create screen — location-commit invariant', () => {
     })
   })
 
+  // An early Submit used to send no coordinates at all.
+  it('commits a coarse first reading while the draft has no location', async () => {
+    mockCapture = {
+      status: 'pending',
+      startedAt: 1,
+      result: { latitude: 3, longitude: 4, accuracy: 120 },
+    }
+    await render(<CreateSubmissionScreen />)
+    await act(async () => {})
+
+    expect(useSubmissionStore.getState().submission).toMatchObject({
+      latitude: 3,
+      longitude: 4,
+      accuracy: 120,
+    })
+  })
+
   it('never writes a manually-pinned location, even once the background fix resolves', async () => {
     useSubmissionStore.setState({
       cats: [],

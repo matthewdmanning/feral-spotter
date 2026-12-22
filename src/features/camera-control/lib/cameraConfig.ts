@@ -14,7 +14,6 @@ interface NativeCaptureContext {
   flashMode: string
   maxDetail: boolean
   motionPriority: boolean
-  lowLightBoostDisabled: boolean
   subjectMetering: boolean
   captured: Pick<NativeCapturedPhoto, 'captureMode' | 'captureSettings'>
 }
@@ -30,7 +29,6 @@ export function nativeCameraConfig({
   flashMode,
   maxDetail,
   motionPriority,
-  lowLightBoostDisabled,
   subjectMetering,
   captured,
 }: NativeCaptureContext): PhotoCameraConfig {
@@ -41,7 +39,6 @@ export function nativeCameraConfig({
     flash_mode: flashMode,
     max_detail: String(maxDetail),
     motion_priority: String(motionPriority),
-    low_light_boost_disabled: String(lowLightBoostDisabled),
     subject_metering: String(subjectMetering),
     ...(captured.captureMode !== undefined && {
       capture_mode: captured.captureMode,

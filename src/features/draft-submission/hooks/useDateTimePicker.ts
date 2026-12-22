@@ -3,6 +3,7 @@
  * Manages DateTimePicker open state, temp date, iOS/Android step sequencing.
  */
 
+import type { DateTimePickerEvent } from '@react-native-community/datetimepicker'
 import { useState } from 'react'
 import { Platform } from 'react-native'
 
@@ -15,7 +16,7 @@ export interface DateTimePickerState {
   currentMode: StepMode
   open: () => void
   setStep: (m: StepMode) => void
-  handleChange: (event: unknown, selectedDate?: Date) => void
+  handleChange: (event: DateTimePickerEvent, selectedDate?: Date) => void
   handleConfirm: () => void
   handleCancel: () => void
 }
@@ -43,9 +44,10 @@ export function useDateTimePicker(
   }
   const setStep = (m: StepMode) => setCurrentMode(m)
 
-  const handleChange = (_event: unknown, selectedDate?: Date) => {
+  const handleChange = (event: DateTimePickerEvent, selectedDate?: Date) => {
     if (Platform.OS === 'android') setShow(false)
-    if (!selectedDate) {
+    // Android's Cancel also calls onChange, with the value unchanged.
+    if (event.type === 'dismissed' || !selectedDate) {
       setCurrentMode(firstStep)
       return
     }

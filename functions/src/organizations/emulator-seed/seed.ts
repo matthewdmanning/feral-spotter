@@ -8,9 +8,9 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { isAbsolute, join, resolve } from 'node:path'
 import { getAuth } from 'firebase-admin/auth'
-import { getStorage } from 'firebase-admin/storage'
 import sharp from 'sharp'
 import { makePermission } from '../api'
+import { submissionsBucket } from '../bucket'
 import { DEFAULT_SHARING, type Catalog, type SharingFields } from '../domain'
 import { SHARING_DISCLOSURE_VERSION } from '../ledger'
 import { readLedger, updateLedger, writeCatalog } from '../store'
@@ -27,7 +27,6 @@ export interface SeedSighting {
   id: string
   latitude: number
   longitude: number
-  injured?: boolean
   /** At least one; defaults to one cat with no details. */
   cats?: Record<string, string>[]
   /** Number of generated JPEG photos, 0 to 10. */
@@ -76,7 +75,7 @@ export const seedPinId = ({ owner, organizationId, submissionId }: SeedPin) =>
     .digest('hex')
 
 async function saveSighting(uid: string, sighting: SeedSighting) {
-  const bucket = getStorage().bucket()
+  const bucket = submissionsBucket()
   const prefix = `submissions/${uid}/${sighting.id}`
   const photoPaths: string[] = []
   for (let index = 0; index < (sighting.photos ?? 0); index++) {
@@ -101,7 +100,6 @@ async function saveSighting(uid: string, sighting: SeedSighting) {
       submission: {
         latitude: sighting.latitude,
         longitude: sighting.longitude,
-        report_injured: sighting.injured === true,
       },
       // The server refuses a Sighting without cats.
       cats: sighting.cats?.length ? sighting.cats : [{ local_id: 'seed-cat' }],

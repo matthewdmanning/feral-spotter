@@ -81,10 +81,6 @@ class NativeIdentificationCameraModule : Module() {
         view.fieldCondition = FieldCondition.fromProp(value)
       }
 
-      Prop("disableLowLightBoost") { view: NativeIdentificationCameraView, value: Boolean ->
-        view.disableLowLightBoost = value
-      }
-
       Prop("subjectMetering") { view: NativeIdentificationCameraView, value: Boolean ->
         view.subjectMetering = value
       }

@@ -17,7 +17,9 @@ import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import {
   finalizeSubmissionPhotoMetadata,
   uploadSubmissionMetadata,
+  uploadSubmissionPhoto,
 } from '@/src/features/draft-submission/lib/upload/firebaseUpload'
+import { UploadAdmissionError } from '@/src/features/draft-submission/lib/upload/uploadAdmission'
 import { observedCat } from '@/src/test-utils/catFixtures'
 import { setConsent } from '@/src/test-utils/consent'
 import { isDraftBusy } from '@/src/features/draft-submission/lib/draft'
@@ -36,6 +38,7 @@ jest.mock('posthog-react-native', () => ({
 jest.mock('@/src/features/draft-submission/lib/upload/firebaseUpload', () => ({
   uploadSubmissionMetadata: jest.fn(),
   finalizeSubmissionPhotoMetadata: jest.fn(() => Promise.resolve()),
+  uploadSubmissionPhoto: jest.fn(),
 }))
 
 const mockStopLocationCapture = jest.fn()
@@ -437,6 +440,11 @@ describe('useSubmissionSubmit submit flow', () => {
   // LOGIC-5: a refused upload grant used to read as a generic stall, so
   // nothing said that waiting, or verifying an email, was the cure.
   it('names the refusal reason when the server refused the upload grant', async () => {
+    jest
+      .mocked(uploadSubmissionPhoto)
+      .mockRejectedValue(
+        new UploadAdmissionError(429, 'too_many_open_submissions'),
+      )
     usePhotoStore.setState({
       photos: [
         photo({

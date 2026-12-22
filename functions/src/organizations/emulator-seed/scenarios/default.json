@@ -76,7 +76,6 @@
           "id": "creek",
           "latitude": 34.01,
           "longitude": -117.41,
-          "injured": true,
           "cats": [{ "health_label": "poor" }],
           "photos": 2
         }
