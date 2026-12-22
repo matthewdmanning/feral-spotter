@@ -66,6 +66,9 @@ jobs:
       - name: 🧭 Generate Expo Router types
         run: npx expo customize tsconfig.json
 
+      - name: 📦 Install functions dependencies (lint resolves them)
+        run: npm ci --prefix functions --prefer-offline
+
       - name: 🧼 Lint code
         run: npm run lint
 
