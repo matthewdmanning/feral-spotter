@@ -208,7 +208,6 @@ describe('revocation is monotonic across retries and races', () => {
     confirmedAt: '2026-11-07',
     anonymous: true,
     fields: DEFAULT_SHARING.fields,
-    injured: false,
     disclosureVersion: 1,
     data: {
       catCount: 1,

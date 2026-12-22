@@ -42,7 +42,7 @@ export interface SubmissionPhoto {
   raw_cloud_storage_url?: string
   /**
    * The server's reason for refusing this photo's last upload grant, e.g.
-   * `quota_exceeded` (LOGIC-5). Cleared when an upload succeeds.
+   * `quota_exceeded` (LOGIC-5). Cleared when an upload succeeds or fails for another reason.
    */
   upload_refusal?: string
   /** How the camera was set for this capture. Camera captures only. */

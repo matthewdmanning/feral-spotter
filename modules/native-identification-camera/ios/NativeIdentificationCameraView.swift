@@ -204,13 +204,6 @@ public final class NativeIdentificationCameraView: ExpoView {
     }
   }
 
-  var disableLowLightBoost = false {
-    didSet {
-      guard oldValue != disableLowLightBoost else { return }
-      needsPolicyUpdate = true
-    }
-  }
-
   var subjectMetering = false
 
   var diagnostics = false
@@ -245,8 +238,8 @@ public final class NativeIdentificationCameraView: ExpoView {
 
   /**
    Applies one batch of prop changes. Called once per prop batch, so changing
-   `maxDetail`, `motionPriority` and `disableLowLightBoost` together costs one
-   configuration cycle rather than three.
+   `maxDetail` and `motionPriority` together costs one configuration cycle
+   rather than two.
    */
   func applyPendingConfiguration() {
     if needsSessionConfiguration {
@@ -352,8 +345,7 @@ public final class NativeIdentificationCameraView: ExpoView {
             "camera_position": self.position == .front ? "front" : "back",
             "max_detail": self.maxDetail,
             "motion_priority": self.motionPriority,
-            "capture_tuning": resolved.telemetryName,
-            "low_light_boost_disabled": self.disableLowLightBoost
+            "capture_tuning": resolved.telemetryName
           ]
         )
       }

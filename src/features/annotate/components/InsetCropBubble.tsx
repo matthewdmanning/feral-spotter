@@ -143,12 +143,13 @@ export function InsetCropBubble({
     ? photos.find((p) => p.local_id === box.photo_local_id)
     : undefined
 
-  // Both axes scaled by window.width (not width for one axis, height for
-  // the other) — an isotropic reference, so the box's aspect ratio survives
-  // into a formula that's sensitive to it (min-side + diagonal).
+  // Both axes use one scale (the photo shown window.width wide), so the box's
+  // aspect ratio survives into a formula that's sensitive to it. Box corners
+  // are fractions of each side; the photo counts as square until it loads.
+  const heightPerWidth = natural.w > 0 ? natural.h / natural.w : 1
   const boxWidthDp = box ? (box.upperRightX - box.lowerLeftX) * window.width : 0
   const boxHeightDp = box
-    ? (box.lowerLeftY - box.upperRightY) * window.width
+    ? (box.lowerLeftY - box.upperRightY) * window.width * heightPerWidth
     : 0
   const diameter =
     boxWidthDp > 0 && boxHeightDp > 0

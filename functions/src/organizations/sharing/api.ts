@@ -1,4 +1,3 @@
-import { getStorage } from 'firebase-admin/storage'
 import sharp from 'sharp'
 import type { OrganizationExtension } from '../api'
 import {
@@ -7,6 +6,7 @@ import {
   readOrganization,
 } from '../store'
 import { errorCode, RequestError } from '../errors'
+import { submissionsBucket } from '../bucket'
 import { isSharedPhotoPath, validId } from '../domain'
 import { requireOrganizationAccess, sharedSighting } from '../permissions'
 
@@ -86,15 +86,14 @@ export function createSharingExtension(
       !isSharedPhotoPath(path)
     )
       throw new RequestError(404, 'Photo unavailable')
-    const file = getStorage().bucket().file(path)
+    const file = submissionsBucket().file(path)
     let sanitized: Buffer
     try {
       const [metadata] = await file.getMetadata()
       if (Number(metadata.size) > 20 * 1024 * 1024)
         throw new RequestError(400, 'Photo too large')
       // Pin the downloaded generation to the one whose size was checked.
-      const [bytes] = await getStorage()
-        .bucket()
+      const [bytes] = await submissionsBucket()
         .file(path, { generation: metadata.generation })
         .download()
       try {

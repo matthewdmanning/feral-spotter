@@ -80,7 +80,11 @@ export default function CreateSubmissionScreen() {
   const location = locationStatus(submission)
   const canEditLocation = location.editable
   const handleManualTimeChange = useCallback(
-    (date: Date) => setManualTime(date.toISOString()),
+    // Android's time dialog has no maximum, so a future time is pulled back.
+    (date: Date) =>
+      setManualTime(
+        new Date(Math.min(date.getTime(), Date.now())).toISOString(),
+      ),
     [setManualTime],
   )
 
@@ -159,9 +163,19 @@ export default function CreateSubmissionScreen() {
                 size={theme.iconSize.md}
                 color={theme.colors.success}
               />
-              <Text style={styles.statusItemText}>
-                {submissionCopy.time.recorded}
-              </Text>
+              {submission.time_type === 'manual' && submission.manual_time ? (
+                // A chosen time stays editable.
+                <DateTimePickerButton
+                  value={new Date(submission.manual_time)}
+                  onChange={handleManualTimeChange}
+                  label=""
+                  maximumDate={new Date()}
+                />
+              ) : (
+                <Text style={styles.statusItemText}>
+                  {submissionCopy.time.recorded}
+                </Text>
+              )}
             </View>
           )}
         </GlassSurface>

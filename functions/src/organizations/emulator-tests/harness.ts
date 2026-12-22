@@ -78,7 +78,7 @@ export async function signedInUser(
   )
   if (!response.ok) throw new Error('Emulator sign-in failed')
   await save(`submissions/${uid}/sighting/metadata.json`, {
-    submission: { ...sighting, report_injured: true },
+    submission: { ...sighting },
     cats: [{ health_label: 'poor', local_id: 'internal' }],
     photo_paths: [`submissions/${uid}/sighting/cat.jpg`],
   })
