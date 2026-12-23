@@ -312,6 +312,9 @@ beforeEach(() => {
   useSettingsStore.getState().updateSetting('keep_photos_on_device', false)
   useDraftStartupStore.setState({ phase: 'ready', task: Promise.resolve() })
   useAuthStore.setState({ user: { uid: 'u1', email: null }, isReady: true })
+  // The store reset after a test empties the photos under the screens it left
+  // mounted, so Sighting Details can ask for photos after that test ended.
+  useUIStore.setState({ dialog: null })
 })
 
 describe('Manage Photos — model-based test', () => {
