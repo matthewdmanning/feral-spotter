@@ -39,7 +39,6 @@ export default function AnnotateScreen() {
     activeCatId,
     getPhotoStatus,
     currentIndex,
-    setCurrentIndex,
     carouselRef,
     handleConfirmBox,
     handleNotInPhoto,
@@ -147,7 +146,9 @@ export default function AnnotateScreen() {
             height={carouselHeight}
             data={photos}
             defaultIndex={0}
-            onSnapToItem={setCurrentIndex}
+            // The pass runs first to last. A looping carousel spins a full
+            // lap to reach a later photo and snaps to a stale index.
+            loop={false}
             scrollAnimationDuration={200}
             enabled={false}
             renderItem={({ item }) => (
