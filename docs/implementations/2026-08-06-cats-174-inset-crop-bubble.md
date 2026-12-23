@@ -271,3 +271,8 @@ verified live on-device** — same outstanding gap as the previous entry.
 
 **Purpose:** Code had drifted from `inset-crop-bubble.md`: annotate used `radius.xs` (spec `lg`), the drag followed the finger sideways, and a drop could land off-screen.
 **Change:** Both screens use `radius.md` (12dp, user-chosen midpoint; spec updated). Drag maps `dy` only. Release clamps height to `[0, window height − 3 × collapsed size]`. Window size read via `useWindowDimensions`, not at module load. Test: `InsetCropBubble.drag.test.tsx` "moves only up and down mid-drag and keeps a drop on screen". Not checked on device.
+
+## 2026-12-23 — fix
+
+**Purpose:** #606: tapping the bubble did not expand it on a device.
+**Change:** `DRAG_SLOP` is 8dp (was 2dp), so a finger tap that rolls a few dp is a press, not a drag. Test: `InsetCropBubble.drag.test.tsx` "leaves a tap that wobbles to the press, and takes a real drag". Cause read from code; needs test drive.

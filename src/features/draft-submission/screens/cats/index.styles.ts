@@ -9,6 +9,13 @@ export const styles = StyleSheet.create((theme) => ({
     paddingBottom: theme.spacing.xxl,
     gap: theme.spacing.lg,
   },
+  // Bounded on tablets and foldables, so a row does not run edge to edge.
+  form: {
+    width: '100%',
+    maxWidth: theme.layout.contentMaxWidth,
+    alignSelf: 'center',
+    gap: theme.spacing.lg,
+  },
   // zIndex lifts the zone's subtree, so a bubble dragged down over the form
   // draws above it instead of under it.
   headerZone: { position: 'relative', zIndex: 2 },

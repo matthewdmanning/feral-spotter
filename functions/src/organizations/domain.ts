@@ -363,6 +363,7 @@ const CAT_DETAIL_KEYS = [
   'pattern',
   'hair_length',
   'color',
+  'second_color',
   'sex',
   'health_label',
 ]

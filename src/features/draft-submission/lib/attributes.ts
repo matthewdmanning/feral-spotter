@@ -1,6 +1,6 @@
 /**
  * features/draft-submission/lib/attributes.ts
- * Single source of truth for the 8 cat observation fields — the seam between
+ * Single source of truth for the cat observation fields — the seam between
  * frontend form state (camelCase, CatFormValues) and the persisted shape
  * (snake_case, ObservedCat). CAT_DEFAULTS, FIELD_LABELS, the per-field option
  * lists, and the frontend<->backend key mapping all derive from this table;
@@ -8,17 +8,14 @@
  * (HairLength admitted an unreachable 'medium' value, #360).
  *
  * "Unknown"/"Unsure" is a real value (docs/agents/domain.md), not a
- * placeholder — but the doc's "no distinction from untouched" claim only
- * holds at this persisted layer. The frontend's untouched (`undefined`) vs.
- * deliberately-chosen-Unknown distinction (#205/#152) only has a selectable
- * button for 3 of these 8 fields (Sex, Ear Tipped, Owned) — for the other 5
- * (Age, Hair Length, Pattern, Color, Health) there's no button path to choose
- * Unknown, so a persisted default can only mean "left untouched," and the
- * two layers agree by construction.
+ * placeholder. Every field offers it as a choice (#608: "Uncertain" where
+ * there was none), so the frontend can tell untouched (`undefined`) from a
+ * deliberate pick; the persisted layer cannot.
  */
+import { submissionCopy } from '@/src/shared/config/text'
 import type { CatFormValues } from '@/src/features/draft-submission/hooks/useCatForm'
 import type { ObservedCat } from '@/src/shared/hooks/useSubmissionStore'
-import type { CatColor, CatPattern } from '@/src/shared/types'
+import type { CatColor, CatPattern, CatSecondColor } from '@/src/shared/types'
 
 export interface AttributeOption<T extends string> {
   value: T
@@ -34,7 +31,15 @@ interface AttributeConfig<
   label: string
   default: NonNullable<CatFormValues[K]>
   options: AttributeOption<NonNullable<CatFormValues[K]>>[]
+  /** Set: the field exists only under this pattern (#607). */
+  onlyForPattern?: CatPattern
 }
+
+/** The Uncertain answer: the persisted Unknown value (domain.md, #608). */
+export const UNCERTAIN = {
+  value: 'unknown',
+  label: submissionCopy.cat.uncertain,
+} as const
 
 /**
  * Coat and color is one two-level choice: a group (stored as `pattern`), then
@@ -94,19 +99,21 @@ export const COAT_GROUPS: {
   },
 ]
 
-/**
- * The coat picker has no Unknown group: a saved 'unknown' (the default
- * filled in at save) shows as nothing picked, like a never-touched field.
- */
-export function shownCoatValue<T extends string>(
-  value: T | undefined,
-): Exclude<T, 'unknown'> | undefined {
-  return value === 'unknown' ? undefined : (value as Exclude<T, 'unknown'>)
+/** Whether a cat of this pattern has this field at all. */
+export function appliesTo(
+  attribute: { onlyForPattern?: CatPattern },
+  pattern: string | undefined,
+): boolean {
+  return !attribute.onlyForPattern || attribute.onlyForPattern === pattern
 }
+
+const [black, blue] = COAT_GROUPS.flatMap((g) =>
+  g.value === 'solid' ? g.children : [],
+)
 
 // Identity function used only for per-entry literal-type inference — lets
 // each entry's `options`/`default` narrow to that field's own type instead
-// of widening to a union across all 8 fields.
+// of widening to a union across all the fields.
 function attribute<K extends keyof CatFormValues, B extends keyof ObservedCat>(
   config: AttributeConfig<K, B>,
 ): AttributeConfig<K, B> {
@@ -124,6 +131,7 @@ export const CAT_ATTRIBUTES = [
       { value: 'juvenile', label: 'Juvenile' },
       { value: 'adult', label: 'Adult' },
       { value: 'senior', label: 'Senior' },
+      UNCERTAIN,
     ],
   }),
   attribute({
@@ -153,7 +161,10 @@ export const CAT_ATTRIBUTES = [
     backendKey: 'pattern',
     label: 'Pattern',
     default: 'unknown',
-    options: COAT_GROUPS.map(({ value, label }) => ({ value, label })),
+    options: [
+      ...COAT_GROUPS.map(({ value, label }) => ({ value, label })),
+      UNCERTAIN,
+    ],
   }),
   attribute({
     key: 'hairLength',
@@ -163,6 +174,7 @@ export const CAT_ATTRIBUTES = [
     options: [
       { value: 'short', label: 'Short' },
       { value: 'long', label: 'Long' },
+      UNCERTAIN,
     ],
   }),
   attribute({
@@ -170,7 +182,21 @@ export const CAT_ATTRIBUTES = [
     backendKey: 'color',
     label: 'Color',
     default: 'unknown',
-    options: COAT_GROUPS.flatMap((g) => g.children),
+    options: [...COAT_GROUPS.flatMap((g) => g.children), UNCERTAIN],
+  }),
+  attribute({
+    key: 'secondColor',
+    backendKey: 'second_color',
+    label: submissionCopy.cat.secondColor,
+    default: 'unknown',
+    onlyForPattern: 'bicolor',
+    options: [
+      black,
+      blue,
+      { value: 'orange', label: submissionCopy.cat.secondColorOrange },
+      { value: 'tabby', label: submissionCopy.cat.secondColorTabby },
+      UNCERTAIN,
+    ] as AttributeOption<CatSecondColor>[],
   }),
   attribute({
     key: 'sex',
@@ -192,6 +218,7 @@ export const CAT_ATTRIBUTES = [
       { value: 'poor', label: 'Poor' },
       { value: 'fair', label: 'Fair' },
       { value: 'good', label: 'Good' },
+      UNCERTAIN,
     ],
   }),
 ] as const
@@ -199,7 +226,7 @@ export const CAT_ATTRIBUTES = [
 type CatAttributesTuple = typeof CAT_ATTRIBUTES
 
 /**
- * The 8 persisted attribute values, as any saved cat carries them — a draft
+ * The persisted attribute values, as any saved cat carries them — a draft
  * ObservedCat or a history CachedCat (lib/cache/submissionCache.ts).
  */
 export type CatAttributeValues = {
@@ -209,24 +236,25 @@ export type CatAttributeValues = {
 /**
  * Every attribute of a saved cat as label and display value, in form order.
  * A default ("Unknown"/"Unsure") is a real value (docs/agents/domain.md), so
- * it is listed like any other: some defaults are not selectable options (Age,
- * Hair Length, Pattern, Color and Health have no Unknown button), so a value with no
+ * it is listed like any other, under its option's label. A value with no
  * matching option is shown by its own name, capitalized. Unavailable values
- * display their Unknown/Unsure defaults.
+ * display their defaults. A field the cat's pattern does not have is left out.
  */
 export function describeCat(
   cat: CatAttributeValues,
 ): { label: string; value: string }[] {
-  return CAT_ATTRIBUTES.map(({ label, backendKey, options, default: dflt }) => {
-    const raw = (cat[backendKey] as string | undefined) ?? dflt
-    const option = (options as readonly AttributeOption<string>[]).find(
-      (o) => o.value === raw,
-    )
-    return {
-      label,
-      value: option?.label ?? raw.charAt(0).toUpperCase() + raw.slice(1),
-    }
-  })
+  return CAT_ATTRIBUTES.filter((a) => appliesTo(a, cat.pattern)).map(
+    ({ label, backendKey, options, default: dflt }) => {
+      const raw = (cat[backendKey] as string | undefined) ?? dflt
+      const option = (options as readonly AttributeOption<string>[]).find(
+        (o) => o.value === raw,
+      )
+      return {
+        label,
+        value: option?.label ?? raw.charAt(0).toUpperCase() + raw.slice(1),
+      }
+    },
+  )
 }
 
 const SUMMARY_FIELD_COUNT = 3
@@ -255,9 +283,16 @@ const SUMMARY_PHRASES: ((cat: CatAttributeValues) => string | null)[] = [
   ({ age }) => (isKnown(age) ? labelOf('age', age) : null),
   // The coat names its own group ("Striped Tabby"), so a known coat
   // stands alone and the group is the fallback.
-  ({ color, pattern }) => {
-    if (isKnown(color)) return labelOf('color', color)
-    return isKnown(pattern) ? labelOf('pattern', pattern) : null
+  // A Two-Color cat's second color leads: "black tuxedo".
+  ({ color, pattern, second_color }) => {
+    const coat = isKnown(color)
+      ? labelOf('color', color)
+      : isKnown(pattern)
+        ? labelOf('pattern', pattern)
+        : null
+    return coat && pattern === 'bicolor' && isKnown(second_color)
+      ? `${labelOf('second_color', second_color)} ${coat}`
+      : coat
   },
   ({ hair_length }) =>
     isKnown(hair_length) ? `${labelOf('hair_length', hair_length)} hair` : null,

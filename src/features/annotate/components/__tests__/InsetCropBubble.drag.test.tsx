@@ -202,6 +202,22 @@ describe('InsetCropBubble drag', () => {
     expect(capture()).toBe(false)
   })
 
+  // #606: a finger tap rolls a few dp. Counting that as a drag cancels the
+  // press, so the bubble never expands.
+  it('leaves a tap that wobbles to the press, and takes a real drag', async () => {
+    // One bubble per gesture: the responder ignores a repeated timestamp.
+    const captures = async (x: number, y: number) => {
+      const bubble = await renderBubble()
+      const captured = bubble
+        .liveTouches()
+        .onMoveShouldSetResponderCapture(touch(x, y))
+      await bubble.unmount()
+      return captured
+    }
+    expect(await captures(3, 5)).toBe(false)
+    expect(await captures(0, 12)).toBe(true)
+  })
+
   it('puts the touch handlers on the drawn bubble, not the larger wrapper', async () => {
     // The wrapper's layout box is the full unscaled bubble, far bigger than a
     // collapsed one looks. Handlers there made that whole box draggable.

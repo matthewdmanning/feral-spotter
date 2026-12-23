@@ -79,8 +79,9 @@ const MIN_EXPANDED_DIAMETER = 48
 const BORDER_WIDTH = 1.5
 // Grows the collapsed bubble's grab area by 50% (a quarter of its size per side).
 const GRAB_SLOP = COLLAPSED_DIAMETER / 4
-// Movement past this many dp is a drag, not a tap.
-const DRAG_SLOP = 2
+// Movement past this many dp is a drag, not a tap. A finger tap rolls a few
+// dp, so this matches Android's 8dp touch slop (#606).
+const DRAG_SLOP = 8
 // A drop is kept this far above the window's bottom edge. The dock sits
 // below the host's header and safe area, so a drop at window height minus
 // one bubble would still land off-screen.

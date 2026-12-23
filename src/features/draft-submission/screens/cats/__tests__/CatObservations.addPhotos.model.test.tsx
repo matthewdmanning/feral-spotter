@@ -102,13 +102,17 @@ async function seedDraft(source: 'camera' | 'library') {
   await act(async () => {
     router.navigate('/submission/cats')
   })
-  await userEvent.setup().press(await screen.findByLabelText('Adult'))
+  const actor = userEvent.setup()
+  await actor.press(await screen.findByRole('button', { name: 'Age' }))
+  await actor.press(screen.getByRole('radio', { name: 'Adult' }))
 }
 
 /** On Cat Observations with the unsaved Age pick and the Sighting intact. */
 function expectCatObservations(label: string, photoCount = 1) {
   expect(screen.getByText(label)).toBeOnTheScreen()
-  expect(screen.getByLabelText('Adult')).toBeSelected()
+  expect(screen.getByRole('button', { name: 'Age' })).toHaveAccessibilityValue({
+    text: 'Adult',
+  })
   expect(pickedPhotoCount()).toBe(photoCount)
 }
 

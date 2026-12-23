@@ -1,6 +1,6 @@
 /**
  * features/draft-submission/hooks/useCatForm.ts
- * Manages the 8 cat observation fields.
+ * Manages the cat observation fields.
  * No store, API, or navigation dependencies — pure form state.
  */
 
@@ -11,6 +11,7 @@ import type {
   CatAge,
   CatColor,
   CatPattern,
+  CatSecondColor,
   CatSex,
   EarTipped,
   HairLength,
@@ -29,6 +30,7 @@ export interface CatFormValues {
   pattern: CatPattern | undefined
   hairLength: HairLength | undefined
   color: CatColor | undefined
+  secondColor: CatSecondColor | undefined
   sex: CatSex | undefined
   healthLabel: HealthLabel | undefined
 }
@@ -48,6 +50,7 @@ const UNSET: CatFormValues = {
   pattern: undefined,
   hairLength: undefined,
   color: undefined,
+  secondColor: undefined,
   sex: undefined,
   healthLabel: undefined,
 }
@@ -60,7 +63,7 @@ function valuesOf(cat: ObservedCat | undefined): CatFormValues {
   ) as unknown as CatFormValues
 }
 
-/** Not one of the 8 attributes: which boxed photo is the Profile Pic. */
+/** Not one of the attributes: which boxed photo is the Profile Pic. */
 export interface CatProfilePic {
   /** Undefined: the first box stands in (lib/submission/profilePhoto.ts). */
   profilePhotoId: string | undefined
@@ -80,13 +83,24 @@ export function useCatForm(existingCat?: ObservedCat): CatForm {
   )
   const setField = useCallback(
     <K extends keyof CatFormValues>(key: K, value: CatFormValues[K]) =>
-      setValues((prev) => ({ ...prev, [key]: value })),
+      setValues((prev) =>
+        key === 'pattern' && value !== prev.pattern
+          ? {
+              ...prev,
+              pattern: value as CatPattern | undefined,
+              // The coat colors belong to the old pattern (#607). An
+              // Uncertain pattern answers the color too (#608).
+              color: value === 'unknown' ? 'unknown' : undefined,
+              secondColor: undefined,
+            }
+          : { ...prev, [key]: value },
+      ),
     [],
   )
   const [profilePhotoId, setProfilePhotoId] = useState<string | undefined>(
     existingCat?.profile_photo_local_id,
   )
-  // Clear resets the 8 attributes only — the Profile Pic is a photo
+  // Clear resets the attributes only — the Profile Pic is a photo
   // choice, not an answer about the cat.
   const handleClear = useCallback(() => {
     showAlert(submissionCopy.cat.clearTitle, submissionCopy.cat.clearMessage, [

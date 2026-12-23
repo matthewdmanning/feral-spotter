@@ -27,5 +27,7 @@ export type CatColor =
   | 'seal_point'
   | 'lynx_point'
   | 'unknown'
+/** The color beside the white on a Two-Color cat (#607). */
+export type CatSecondColor = 'black' | 'blue' | 'orange' | 'tabby' | 'unknown'
 export type CatSex = 'male' | 'female' | 'unknown'
 export type HealthLabel = 'poor' | 'fair' | 'good' | 'unknown'

@@ -26,8 +26,7 @@ import type { CatFormValues } from '@/src/features/draft-submission/hooks/useCat
 import type { ObservedCat } from '@/src/shared/hooks/useSubmissionStore'
 import {
   CAT_ATTRIBUTES,
-  FIELD_LABELS,
-  CAT_DEFAULTS,
+  appliesTo,
 } from '@/src/features/draft-submission/lib/attributes'
 import {
   returnToCatList,
@@ -43,7 +42,7 @@ const catCopy = submissionCopy.cat
 // rather than blocks. Category selectors start unselected and a chosen
 // "Unknown"/"Unsure" is a distinct state from never-touched (#205) — the
 // warning fires only on fields still `undefined`, not on a deliberate
-// Unknown/Unsure pick. FIELD_LABELS itself now comes from attributes.ts.
+// Unknown/Unsure/Uncertain pick. Labels come from attributes.ts.
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -76,7 +75,12 @@ export function useCatSubmit({
     (localId: string): ObservedCat => {
       const boxedPhotoIds = getBoxedPhotoIds(localId)
       const fields = Object.fromEntries(
-        CAT_ATTRIBUTES.map((a) => [a.backendKey, form[a.key] ?? a.default]),
+        CAT_ATTRIBUTES.map((a) => [
+          a.backendKey,
+          // Written as undefined, not left out: updateCat merges, so an
+          // omitted key would keep a stale second color (#607).
+          appliesTo(a, form.pattern) ? (form[a.key] ?? a.default) : undefined,
+        ]),
       ) as Pick<ObservedCat, (typeof CAT_ATTRIBUTES)[number]['backendKey']>
       return {
         local_id: localId,
@@ -125,11 +129,9 @@ export function useCatSubmit({
       returnToCatList()
     }
 
-    const unsetFields = (
-      Object.keys(CAT_DEFAULTS) as (keyof typeof CAT_DEFAULTS)[]
-    )
-      .filter((field) => form[field] === undefined)
-      .map((field) => FIELD_LABELS[field])
+    const unsetFields = CAT_ATTRIBUTES.filter(
+      (a) => appliesTo(a, form.pattern) && form[a.key] === undefined,
+    ).map((a) => a.label)
 
     if (unsetFields.length > 0) {
       showAlert(

@@ -11,13 +11,9 @@ describe('CAT_ATTRIBUTES', () => {
   it('gives each field a default that is one of its own options', () => {
     for (const attr of CAT_ATTRIBUTES) {
       const optionValues = attr.options.map((o) => o.value)
-      // Pattern/Sex/EarTipped/Owned offer Unknown/Unsure as a button and
-      // default to it; Age/HairLength/Color/Health don't offer it as a
-      // button, so their default ('unknown') is deliberately absent from
-      // their own options — see attributes.ts's top-of-file note.
-      const defaultIsOffered = optionValues.includes(attr.default)
-      const defaultIsUnknown = attr.default === 'unknown'
-      expect(defaultIsOffered || defaultIsUnknown).toBe(true)
+      // #608: every field offers its default as a choice, so a user can
+      // answer it as unknown.
+      expect(optionValues).toContain(attr.default)
     }
   })
 })

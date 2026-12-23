@@ -44,6 +44,7 @@ export interface CachedCat {
   pattern: string
   hair_length: string
   color: string
+  second_color?: string
   sex: string
   photo_local_ids: string[]
   photos_reviewed: boolean

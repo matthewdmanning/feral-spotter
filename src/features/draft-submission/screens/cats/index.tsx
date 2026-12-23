@@ -122,25 +122,33 @@ export default function CatObservationScreen() {
               />
             )}
           </View>
-          {catId && (
-            <ProfilePicPicker
-              catId={catId}
-              value={form.profilePhotoId}
-              onChange={form.setProfilePhotoId}
-            />
-          )}
-          <CatForm form={form} />
-          <View style={styles.actions}>
-            <AppButton onPress={submit.handleSave}>{commonCopy.save}</AppButton>
-            <AppButton onPress={form.handleClear}>{commonCopy.clear}</AppButton>
-            <AppButton variant="secondary" onPress={addMoreAndReturn}>
-              {addMore.label}
-            </AppButton>
-            {handleRemove && (
-              <AppButton onPress={handleRemove} variant="danger">
-                {submissionCopy.cat.removeThisCat}
-              </AppButton>
+          {/* The header zone stays full width: the bubble centres itself
+              on the window. */}
+          <View style={styles.form}>
+            {catId && (
+              <ProfilePicPicker
+                catId={catId}
+                value={form.profilePhotoId}
+                onChange={form.setProfilePhotoId}
+              />
             )}
+            <CatForm form={form} />
+            <View style={styles.actions}>
+              <AppButton onPress={submit.handleSave}>
+                {commonCopy.save}
+              </AppButton>
+              <AppButton variant="warning" onPress={form.handleClear}>
+                {commonCopy.clear}
+              </AppButton>
+              <AppButton variant="secondary" onPress={addMoreAndReturn}>
+                {addMore.label}
+              </AppButton>
+              {handleRemove && (
+                <AppButton onPress={handleRemove} variant="danger">
+                  {submissionCopy.cat.removeThisCat}
+                </AppButton>
+              )}
+            </View>
           </View>
         </View>
       </ScrollView>

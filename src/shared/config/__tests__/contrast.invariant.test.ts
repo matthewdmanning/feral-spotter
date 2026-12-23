@@ -76,6 +76,12 @@ describe.each([
     }
   })
 
+  it('keeps the warning button label readable on its whole face (#605)', () => {
+    for (const stop of theme.gradients.warning.match(/#[0-9A-F]{6}/gi)!) {
+      expect(contrast(theme.colors.onWarning, stop)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+
   it('edges input-shaped controls at 3:1 or better (STYLE-6)', () => {
     const edge = fieldSurface(theme).borderColor
     expect(contrast(edge, theme.colors.surfaceAlt)).toBeGreaterThanOrEqual(3)

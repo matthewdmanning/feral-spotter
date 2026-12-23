@@ -32,6 +32,7 @@ const untouchedForm: CatFormValues = {
   pattern: undefined,
   hairLength: undefined,
   color: undefined,
+  secondColor: undefined,
   sex: undefined,
   healthLabel: undefined,
 }
@@ -43,6 +44,7 @@ const deliberatelyUnknownForm: CatFormValues = {
   pattern: 'unknown',
   hairLength: 'short',
   color: 'black',
+  secondColor: undefined,
   sex: 'unknown',
   healthLabel: 'unknown',
 }

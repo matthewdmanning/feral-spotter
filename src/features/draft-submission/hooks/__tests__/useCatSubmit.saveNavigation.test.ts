@@ -30,6 +30,7 @@ const filledForm: CatFormValues = {
   pattern: 'solid',
   hairLength: 'short',
   color: 'black',
+  secondColor: undefined,
   sex: 'male',
   healthLabel: 'good',
 }
