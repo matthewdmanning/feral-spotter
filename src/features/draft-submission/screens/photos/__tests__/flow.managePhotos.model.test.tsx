@@ -45,7 +45,6 @@ import { submissionPhoto } from '@/src/test-utils/photoFixtures'
  * Events: MANAGE, ABANDON, ADD_AT_LIMIT, REMOVE, ADD, CAPTURE, DONE.
  */
 
-jest.mock('@shopify/flash-list', () => ({ FlashList: 'FlashList' }))
 jest.mock('@/src/features/camera-control/components/CameraThumb', () => ({
   CameraThumb: 'CameraThumb',
 }))
@@ -58,14 +57,16 @@ jest.mock('@/src/features/annotate/components/InsetCropBubble', () => ({
 jest.mock('@/src/features/annotate/components/TutorialOverlay', () => ({
   TutorialOverlay: () => null,
 }))
-jest.mock('@/src/features/draft-submission/lib/upload/uploadNewPhoto', () => ({
-  cancelQueuedUploads: jest.fn(),
-  cancelPhotoUpload: jest.fn(),
-  uploadNewPhoto: jest.fn(),
+// Only the Storage boundary is faked: the upload queue and draft sync are real.
+jest.mock('@/src/features/draft-submission/lib/upload/firebaseUpload', () => ({
+  uploadSubmissionPhoto: jest.fn(async () => ({
+    cloud_storage_path: 'path',
+    cloud_storage_url: 'url',
+  })),
+  deleteSubmissionPhoto: jest.fn(async () => {}),
 }))
-jest.mock('@/src/features/draft-submission/hooks/useDraftSync', () => ({
-  useDraftSync: () => undefined,
-}))
+
+require('@shopify/flash-list/jestSetup')
 
 const cached = (name: string) => new File(Paths.cache, `${name}.jpg`)
 const photoIds = () => usePhotoStore.getState().photos.map((p) => p.local_id)
@@ -344,4 +345,26 @@ it('removes a Library pick without touching a file outside the app cache', async
 
   expect(photoIds()).toEqual([])
   expect(original.exists).toBe(true)
+})
+
+// A saved cat's edits live only in the form until Save.
+it('asks before discarding unsaved edits to a saved cat', async () => {
+  await start('/submission/create')
+  await act(async () => router.push('/submission/cats?edit=saved'))
+
+  await press('Manage Photos')
+  expect(screen.queryByText('Discard your changes?')).toBeNull()
+  await press('Done')
+  await act(async () => router.push('/submission/cats?edit=saved'))
+
+  await press('Sex')
+  await userEvent.setup().press(screen.getByRole('radio', { name: 'Female' }))
+  await press('Manage Photos')
+  expect(screen.getByText('Discard your changes?')).toBeOnTheScreen()
+  await pressDialogButton('Cancel')
+  expect(screen.getByText('Clear')).toBeOnTheScreen()
+
+  await press('Manage Photos')
+  await pressDialogButton('Discard changes')
+  await waitFor(onManage)
 })

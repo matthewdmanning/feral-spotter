@@ -54,6 +54,9 @@ import {
   withTiming,
 } from 'react-native-reanimated'
 
+export const PHOTO_PAN_TEST_ID = 'box-photo-pan'
+export const DOT_PAN_TEST_ID = 'box-dot-pan'
+
 interface UseBoundingBoxFrameParams {
   canvasWidth: number
   canvasHeight: number
@@ -260,8 +263,9 @@ export function useBoundingBoxFrame({
   // A factory: the photo and the center dot each need their own Pan instance,
   // because one gesture object can only be attached to one GestureDetector.
   // Only the photo's own pan can flick: a drag from the dot is positioning.
-  const createPhotoPan = (onFlick?: () => void) =>
+  const createPhotoPan = (testId: string, onFlick?: () => void) =>
     Gesture.Pan()
+      .withTestId(testId)
       .onStart(() => {
         'worklet'
         savedTranslateX.value = userTranslateX.value
@@ -355,13 +359,11 @@ export function useBoundingBoxFrame({
 
   // A handle drag must win over the photo's own pan — otherwise the photo
   // slides underneath the finger at the same time the box reshapes.
-  const pan = createPhotoPan(onNotInPhoto).blocksExternalGesture(
-    leftHandle,
-    rightHandle,
-    topHandle,
-    bottomHandle,
-  )
-  const dotPan = createPhotoPan().blocksExternalGesture(
+  const pan = createPhotoPan(
+    PHOTO_PAN_TEST_ID,
+    onNotInPhoto,
+  ).blocksExternalGesture(leftHandle, rightHandle, topHandle, bottomHandle)
+  const dotPan = createPhotoPan(DOT_PAN_TEST_ID).blocksExternalGesture(
     leftHandle,
     rightHandle,
     topHandle,

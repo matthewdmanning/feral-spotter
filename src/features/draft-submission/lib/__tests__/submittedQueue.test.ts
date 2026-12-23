@@ -96,3 +96,18 @@ it('sends nothing while held, and a purge leaves nothing to send', async () => {
   await waitFor(() => expect(entries()).toEqual([]))
   expect(uploadSubmissionMetadata).not.toHaveBeenCalled()
 })
+
+// Failure caught: a failing send hammering the server, or waiting for ever.
+it('doubles the retry delay up to its limit', async () => {
+  jest.spyOn(Date, 'now').mockReturnValue(1_000_000)
+  jest.mocked(uploadSubmissionMetadata).mockRejectedValue(new Error('offline'))
+  const delays: number[] = []
+  for (let i = 0; i < 7; i += 1) {
+    await act(() => processSubmittedQueue({ retryNow: true }))
+    delays.push(entries()[0].nextAttemptAt! - 1_000_000)
+  }
+  expect(delays.map((ms) => ms / 1000)).toEqual([
+    30, 60, 120, 240, 480, 900, 900,
+  ])
+  jest.mocked(uploadSubmissionMetadata).mockResolvedValue()
+})
