@@ -25,7 +25,10 @@ import {
   cleanupStaleUpload,
   recordUpload,
 } from '@/src/features/draft-submission/lib/upload/draftUploads'
-import { UploadAdmissionError } from '@/src/features/draft-submission/lib/upload/uploadAdmission'
+import {
+  UploadAdmissionError,
+  hasOpenUploadGrant,
+} from '@/src/features/draft-submission/lib/upload/uploadAdmission'
 import {
   cancelQueuedUploads,
   isUploadPending,
@@ -33,7 +36,10 @@ import {
   useUploadQueueStore,
 } from '@/src/features/draft-submission/lib/upload/uploadNewPhoto'
 import { EVENTS, reportError } from '@/src/shared/analytics/analytics'
-import { SUBMITTED_RETRY } from '@/src/shared/config/constants'
+import {
+  MAX_QUEUED_UPLOAD_GRANTS,
+  SUBMITTED_RETRY,
+} from '@/src/shared/config/constants'
 import { getPendingDeletion } from '@/src/shared/lib/pendingDeletion'
 import {
   deleteSubmissionCache,
@@ -58,6 +64,20 @@ function canSend(entry: QueuedSubmission): boolean {
     !held.has(entry.uid) &&
     getPendingDeletion()?.uid !== entry.uid
   )
+}
+
+/**
+ * A failed entry keeps its upload grant until it expires. Starting ever more
+ * entries would use up the server's open grants, and it would then refuse the
+ * current draft. The entry waits for a pass where an earlier one was sent or
+ * its grant ran out; that one's retry timer brings the pass.
+ */
+function mustWaitForGrant(entry: QueuedSubmission): boolean {
+  if (hasOpenUploadGrant(entry.id)) return false
+  const holding = useSubmittedQueueStore
+    .getState()
+    .entries.filter((e) => e.uid === entry.uid && hasOpenUploadGrant(e.id))
+  return holding.length >= MAX_QUEUED_UPLOAD_GRANTS
 }
 
 /** True while a metadata.json of this account is being written. */
@@ -256,6 +276,7 @@ async function runPasses(retryNow: boolean): Promise<void> {
         const entry = findEntry(id)
         if (!entry || !canSend(entry)) continue
         if (!now && (entry.nextAttemptAt ?? 0) > Date.now()) continue
+        if (mustWaitForGrant(entry)) continue
         await sendEntry(entry)
       }
       now = false

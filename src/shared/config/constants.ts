@@ -252,6 +252,9 @@ export const SUBMISSION_STALE_MS = 48 * 60 * 60 * 1000
 /** Delay before a failed queued Sighting is tried again: doubles up to max. */
 export const SUBMITTED_RETRY = { baseMs: 30 * 1000, maxMs: 15 * 60 * 1000 }
 
+/** Queued Sightings that may hold an open upload grant at once. One below the server's limit (MAX_GRANTED_SUBMISSIONS in functions/), so the current draft can still upload. */
+export const MAX_QUEUED_UPLOAD_GRANTS = 2
+
 /** When this app process started. A draft last changed before it was restored from a previous session. */
 export const APP_STARTED_AT = Date.now()
 

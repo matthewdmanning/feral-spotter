@@ -24,22 +24,35 @@ export function PlaceSearch({ bias, onPlace }: PlaceSearchProps) {
     onPlace,
   )
   const copy = submissionCopy.locationPicker
+  // Listed suggestions stay in place while the next ones load: no jump.
+  const message = {
+    idle: null,
+    searching: suggestions.length === 0 ? copy.searching : null,
+    empty: copy.searchEmpty,
+    failed: copy.searchFailed,
+  }[status]
 
   return (
     <View style={styles.root}>
-      <TextField
-        value={query}
-        onChangeText={changeQuery}
-        placeholder={copy.searchPlaceholder}
-        accessibilityLabel={copy.searchPlaceholder}
-        autoCorrect={false}
-        returnKeyType="search"
-      />
-      {status === 'failed' || status === 'empty' ? (
-        <Text style={styles.status} accessibilityLiveRegion="polite">
-          {status === 'failed' ? copy.searchFailed : copy.searchEmpty}
-        </Text>
-      ) : null}
+      <View>
+        <TextField
+          value={query}
+          onChangeText={changeQuery}
+          placeholder={copy.searchPlaceholder}
+          accessibilityLabel={copy.searchPlaceholder}
+          autoCorrect={false}
+          returnKeyType="search"
+        />
+        {/* Always mounted: TalkBack announces a change inside a live region,
+            and can miss a region that has only just appeared. */}
+        <View
+          testID="place-search-status"
+          accessibilityLiveRegion="polite"
+          collapsable={false}
+        >
+          {message ? <Text style={styles.status}>{message}</Text> : null}
+        </View>
+      </View>
       {suggestions.length > 0 ? (
         <View style={styles.results}>
           <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">

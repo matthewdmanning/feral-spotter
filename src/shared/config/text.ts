@@ -206,7 +206,7 @@ export const emailOptInCopy = {
 export const annotateCopy = {
   counter: '{current} / {total}',
   removePhoto: 'Remove photo',
-  removeTitle: 'Remove photo from submission?',
+  removeTitle: 'Remove photo from Sighting?',
   removeMessage: 'This cannot be undone.',
   removeDontAsk: 'Remove, don’t ask again',
   firstPhoto: 'You are on the first photo of {count}.',
@@ -644,16 +644,20 @@ export const organizationCopy = {
     'Review the organization choices and confirm “Share this sighting”, or choose not to share.',
 } as const
 
-/** LOGIC-5: by the upload admission's refusal reason. */
+/** LOGIC-5: by refusal reason, the upload admission's or the photo file's own. */
 const uploadRefusedCopy: Readonly<Record<string, string | undefined>> = {
   too_many_open_submissions:
     'Too many sightings are uploading at once. This sighting is saved on this device and uploads automatically later.',
   submission_cap_reached:
-    'This account has reached its sighting limit. This sighting is saved on this device.',
+    'This sighting cannot upload. This account has reached its lifetime sighting limit, and deleting sightings does not make room. It is saved on this device.',
   quota_exceeded:
-    'Your photo storage limit is reached. This sighting is saved on this device.',
+    'This sighting cannot upload. This account has used all of its photo storage. It is saved on this device.',
   email_verification_required:
-    'Verify your email address. This sighting is saved on this device.',
+    'Verify your email address to upload this sighting. It is saved on this device and uploads after that.',
+  photo_file_missing:
+    'This sighting cannot upload. One of its photos is no longer on this device.',
+  photo_too_large:
+    'This sighting cannot upload. One of its photos is too large to send. It is saved on this device.',
   account_erasing: 'This account is being deleted. Photos cannot upload.',
   submission_deleted:
     'This sighting was deleted. Its photos cannot upload. Start a new sighting.',
@@ -725,6 +729,7 @@ export const submissionCopy = {
     noLocation: 'No location yet. Drag the map to where you saw the cat.',
     setLocation: 'Set location',
     searchPlaceholder: 'Search address or place',
+    searching: 'Searching…',
     searchEmpty: 'No places found',
     searchFailed: 'Search is unavailable',
     adjustPin: 'Drag the map to the exact spot',
@@ -756,6 +761,9 @@ export const submissionCopy = {
     abandonMessage:
       'You haven’t saved this cat. Leaving now removes the boxes you drew for it and anything you filled in here. Your photos and any other cats are not affected.',
     abandonAction: 'Remove progress on this cat',
+    noBoxTitle: 'No box for this cat',
+    noBoxMessage:
+      'Draw a box around the cat in at least one photo to save it. Leaving now removes your Not in Photo marks for this cat.',
     discardEditsTitle: 'Discard your changes?',
     discardEditsMessage: 'Your changes to this cat are not saved.',
     discardEditsAction: 'Discard changes',

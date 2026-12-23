@@ -1,18 +1,24 @@
-import { isNotInPhotoFlick } from '@/src/features/annotate/lib/notInPhotoFlick'
+import {
+  isForwardSwipe,
+  isNotInPhotoFlick,
+} from '@/src/features/annotate/lib/notInPhotoFlick'
 
 /**
- * #603: the upward flick is the one swipe that changes the photo. Catches an
- * ordinary pan or pinch, in either orientation, marking the photo Not in Photo
- * and moving on, and a deliberate flick no longer working.
+ * #603: an upward flick and a forward (right-to-left) swipe are the only
+ * swipes that skip the photo. Catches an ordinary pan or pinch, in either
+ * orientation, moving on, and a deliberate flick no longer working.
  */
 
 const PORTRAIT = 640
 const LANDSCAPE = 200
+const WIDTH = 400
 
 const release = {
   translationX: 0,
   translationY: -250,
+  velocityX: 0,
   velocityY: -2000,
+  canvasWidth: WIDTH,
   canvasHeight: PORTRAIT,
   scale: 1,
   multiTouch: false,
@@ -41,4 +47,35 @@ it.each([
   ['a pinch that ends zoomed out', { multiTouch: true }],
 ])('%s keeps the photo', (_name, change) => {
   expect(isNotInPhotoFlick({ ...release, ...change })).toBe(false)
+})
+
+const forward = {
+  ...release,
+  translationX: -250,
+  translationY: 0,
+  velocityX: -2000,
+  velocityY: 0,
+}
+
+it.each([
+  ['portrait', forward],
+  [
+    'landscape, a wider canvas',
+    { ...forward, translationX: -260, canvasWidth: 800 },
+  ],
+])('a long fast forward swipe skips the photo (%s)', (_name, swipe) => {
+  expect(isForwardSwipe(swipe)).toBe(true)
+  expect(isNotInPhotoFlick(swipe)).toBe(false)
+})
+
+it.each([
+  ['a quick short nudge', { translationX: -90 }],
+  ['a swipe short for a wide canvas', { translationX: -200, canvasWidth: 800 }],
+  ['a slow drag', { velocityX: -600 }],
+  ['a diagonal pan', { translationY: -180 }],
+  ['a left-to-right swipe', { translationX: 250, velocityX: 2000 }],
+  ['a swipe while zoomed in', { scale: 2 }],
+  ['a pinch that ends zoomed out', { multiTouch: true }],
+])('forward: %s keeps the photo', (_name, change) => {
+  expect(isForwardSwipe({ ...forward, ...change })).toBe(false)
 })

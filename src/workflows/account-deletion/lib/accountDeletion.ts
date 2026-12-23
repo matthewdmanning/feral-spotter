@@ -8,11 +8,14 @@
  * They belong to the user, not the app.
  */
 
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Directory, Paths } from 'expo-file-system'
 import { authProvider } from '@/src/features/auth/lib'
 import { useTutorialStore } from '@/src/shared/hooks/useTutorialStore'
-import { SUBMITTED_QUEUE_KEY } from '@/src/features/draft-submission/hooks/useSubmittedQueueStore'
+import {
+  SUBMITTED_QUEUE_KEY,
+  hydrateSubmittedQueue,
+  useSubmittedQueueStore,
+} from '@/src/features/draft-submission/hooks/useSubmittedQueueStore'
 import { discardDraft } from '@/src/features/draft-submission/lib/draft'
 import { purgeSubmittedQueueOf } from '@/src/features/draft-submission/lib/submittedQueue'
 import { useOrganizationDirectoryStore } from '@/src/features/organizations/hooks/useOrganizationDirectory'
@@ -30,6 +33,10 @@ import {
   setPendingDeletion,
   type PendingDeletion,
 } from '@/src/shared/lib/pendingDeletion'
+import {
+  clearStorageExcept,
+  type SubmissionCacheFile,
+} from '@/src/shared/lib/submissionCache'
 
 /** The server needs a sign-in from the last few minutes. */
 export class RecentSignInRequiredError extends Error {
@@ -150,14 +157,30 @@ function deleteCacheFiles(): void {
 }
 
 /**
- * Everything saved on the device, except the upload queue: it may hold
- * another account's unsent Sightings. The erased account's entries are
- * removed by purgeSubmittedQueueOf.
+ * Everything saved on the device, except the upload queue, which may hold
+ * another account's unsent Sightings, and those Sightings' history rows. The
+ * erased account's entries are removed by purgeSubmittedQueueOf; its rows
+ * never stay. An unreadable queue keeps every other account's rows, and fails
+ * the step so a retry trims them.
  */
-async function clearSavedState(): Promise<void> {
-  const keys = await AsyncStorage.getAllKeys()
-  await AsyncStorage.multiRemove(
-    keys.filter((key) => key !== SUBMITTED_QUEUE_KEY),
+async function clearSavedState(uid?: string): Promise<void> {
+  const ofOtherAccount = (row: SubmissionCacheFile) =>
+    row.user_id !== undefined && row.user_id !== uid
+  try {
+    await hydrateSubmittedQueue()
+  } catch (error) {
+    await clearStorageExcept([SUBMITTED_QUEUE_KEY], ofOtherAccount)
+    throw error
+  }
+  const queuedRows = new Set(
+    useSubmittedQueueStore
+      .getState()
+      .entries.filter((entry) => entry.uid !== uid)
+      .map((entry) => entry.cacheId),
+  )
+  await clearStorageExcept(
+    [SUBMITTED_QUEUE_KEY],
+    (row) => queuedRows.has(row.id) && ofOtherAccount(row),
   )
 }
 
@@ -183,7 +206,7 @@ export async function wipeDeviceData(uid?: string): Promise<boolean> {
     () => mmkvInstance.clearAll(),
     () => useDevicePreferencesStore.getState().resetToDefaults(),
     // History rows, the current-draft pointer and every store's saved state.
-    clearSavedState,
+    () => clearSavedState(uid),
     () => deleteCacheFiles(),
   ]
   for (const step of steps) {

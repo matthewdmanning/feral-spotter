@@ -9,6 +9,8 @@ import {
 import { ref, uploadBytes } from 'firebase/storage'
 import {
   MAX_PHOTOS,
+  MAX_PHOTO_BYTES as APP_MAX_PHOTO_BYTES,
+  MAX_RAW_PHOTO_BYTES as APP_MAX_RAW_PHOTO_BYTES,
   MAX_SUBMISSIONS_PER_UID as APP_MAX_SUBMISSIONS,
   RELEASE_BUCKET_NAME as APP_BUCKET,
 } from '@/src/shared/config/submissionLimits'
@@ -97,6 +99,8 @@ it('app and functions agree on the shared names and numbers', () => {
   expect(APP_BUCKET).toBe(SERVER_BUCKET)
   expect(APP_METADATA).toBe(SERVER_METADATA)
   expect(APP_MAX_SUBMISSIONS).toBe(SERVER_MAX_SUBMISSIONS)
+  expect(APP_MAX_PHOTO_BYTES).toBe(MAX_PHOTO_BYTES)
+  expect(APP_MAX_RAW_PHOTO_BYTES).toBe(MAX_RAW_PHOTO_BYTES)
   expect(appSubmissionPrefix(UID, SUB)).toBe(serverSubmissionPrefix(UID, SUB))
   expect(SUBMISSION_CAP_CLAIM).toBe('submissionCapReached')
   expect(

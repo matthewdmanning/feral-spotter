@@ -53,7 +53,7 @@ export interface QueuedSubmission {
   attempts: number
   /** Epoch ms. The retry timer waits for this; other triggers do not. */
   nextAttemptAt?: number
-  /** The server's reason for its last refusal, e.g. `quota_exceeded`. */
+  /** Why it was last refused, e.g. `quota_exceeded` or `photo_too_large`. */
   refusal?: string
 }
 

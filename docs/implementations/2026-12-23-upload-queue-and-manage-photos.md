@@ -46,7 +46,8 @@ Part of #597. Design: [ADR-0013](../adr/0013-submitted-sighting-upload-queue.md)
 
 - Manage Photos asks before dropping an unsaved cat, so that "no new photos
   returns to Sighting Details" never loses one silently.
-- Unsaved edits to a saved cat's form are lost, as with header Back.
+- Unsaved answers on an open Cat Observations form are dropped only after
+  "Discard your changes?" is confirmed.
 
 ## Needs test drive
 
@@ -64,3 +65,18 @@ Part of #597. Design: [ADR-0013](../adr/0013-submitted-sighting-upload-queue.md)
 
 **Purpose:** the #614 review found untested retry and leave-screen behaviour.
 **Change:** tests for `SubmittedQueueRuntime`, retry delay growth and the unsaved-edit warning. `flow.managePhotos` now fakes only Storage and uses FlashList's `jestSetup`. Flick gesture wiring is covered in `useBoundingBoxFrame.flick.test.tsx`.
+
+## 2026-12-23 — Manage Photos keeps unsaved answers
+
+**Purpose:** Review of #614: the photo-limit popup, and a described cat with no boxes, lost answers without asking.
+**Change:** an open Cat Form reports unsaved answers to `useUnsavedCatFormStore`, and `openManagePhotos` reads it, so every entry point asks "Discard your changes?". The `unsavedEdits` parameter is gone. Manage Photos' bottom buttons add the bottom inset.
+
+## 2026-12-23 — fix (open gaps after the PR #614 review)
+
+**Purpose:** Back out of Cat Observations dropped answers without asking. Failed queued Sightings could use up the server's open upload grants. Two test files left a retry timer running, so Jest did not exit.
+**Change:** `useAbandonCatGuard` also asks "Discard your changes?"; Save, Remove and an agreed discard forget the answers first (`forgetUnsavedAnswers`), so they are not asked about again. The queue starts no new entry while two hold a grant ([ADR-0013](../adr/0013-submitted-sighting-upload-queue.md)). The queue tests clear the timer. `wipeDeviceData.queue.test.ts` follows a kept row through to Submitted.
+
+## 2026-12-23 — fix (say why a Sighting cannot upload)
+
+**Purpose:** A missing or oversized photo file showed "Upload will retry", though no retry can work.
+**Change:** after a failed upload, `lib/upload/photoFileProblem.ts` checks the photo's own file and records `photo_file_missing` or `photo_too_large` as the refusal. The messages for the Sighting limit, the storage limit and an unverified email now say what it means for this Sighting. There is still no control to delete one entry: these cases are too unlikely to need it.

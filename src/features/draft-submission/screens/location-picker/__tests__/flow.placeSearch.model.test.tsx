@@ -28,6 +28,7 @@ import { server } from '@/src/test-utils/mswServer'
  *
  * States:
  * - ready: map and search field; nothing saved.
+ * - searching: "Searching" line while suggestions or a chosen place load.
  * - suggesting: suggestions listed with "Google Maps"; nothing saved.
  * - failed: "Search is unavailable"; map still works; nothing saved.
  * - atPlace: map on the chosen place; Set location off; nothing saved.
@@ -94,6 +95,8 @@ const flagDefault = flags.placeSearch
 
 let requests: Record<string, unknown>[]
 let failing: boolean
+/** While set, the service answers only once it resolves. */
+let held: Promise<void> | null
 
 const user = () => userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
 const settle = () => act(() => jest.advanceTimersByTimeAsync(1000))
@@ -183,6 +186,7 @@ beforeEach(() => {
   flags.placeSearch = true
   requests = []
   failing = false
+  held = null
   useConsentStore.setState({ accepted: true, acceptedVersion: CONSENT_VERSION })
   useSubmissionStore.setState({ submission: { ...DRAFT } })
   server.use(
@@ -191,6 +195,7 @@ beforeEach(() => {
         data: Record<string, unknown>
       }
       requests.push(data)
+      await held
       if (failing) return new HttpResponse(null, { status: 429 })
       return HttpResponse.json({
         result:
@@ -225,6 +230,67 @@ describe('Place search (model-based)', () => {
     const [path] = model.getPathsFromEvents(events.map((type) => ({ type })))
     await path.test(testParams)
   })
+})
+
+const searching = () => screen.queryByText('Searching…')
+
+function holdService() {
+  let release = () => {}
+  held = new Promise((resolve) => (release = resolve))
+  return async () => {
+    release()
+    await settle()
+  }
+}
+
+it.each([
+  ['lands', false],
+  ['fails', true],
+])(
+  'shows the searching line until the chosen place %s',
+  async (_name, fails) => {
+    await render(<LocationPickerScreen />)
+    let answer = holdService()
+    await user().type(searchField()!, 'pier')
+    await settle()
+    expect(searching()).toBeOnTheScreen()
+    await answer()
+    expect(searching()).toBeNull()
+
+    answer = holdService()
+    failing = fails
+    await user().press(screen.getByText('Pier 39, San Francisco'))
+    expect(searching()).toBeOnTheScreen()
+    await answer()
+    expect(searching()).toBeNull()
+  },
+)
+
+// Failure caught: TalkBack missing a live region mounted with its message.
+it('announces from a live region that was there before the search', async () => {
+  await render(<LocationPickerScreen />)
+  const region = screen.getByTestId('place-search-status')
+  expect(region.props.accessibilityLiveRegion).toBe('polite')
+  expect(region).toBeEmptyElement()
+
+  const answer = holdService()
+  await user().type(searchField()!, 'pier')
+  await settle()
+  expect(screen.getByTestId('place-search-status')).toHaveTextContent(
+    'Searching…',
+  )
+  await answer()
+})
+
+it('leaves listed suggestions alone while the next ones load', async () => {
+  await render(<LocationPickerScreen />)
+  await user().type(searchField()!, 'pie')
+  await settle()
+  holdService()
+  await user().type(searchField()!, 'r')
+  await settle()
+  expect(requests).toHaveLength(2)
+  expect(searching()).toBeNull()
 })
 
 it('sends one debounced request, and one session through to the location', async () => {

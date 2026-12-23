@@ -1,4 +1,7 @@
 import { act, waitFor } from '@testing-library/react-native'
+import { File, Paths } from 'expo-file-system'
+import { MAX_PHOTO_BYTES } from '@/src/shared/config/submissionLimits'
+import { submissionCopy } from '@/src/shared/config/text'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import {
   hydrateSubmittedQueue,
@@ -14,7 +17,7 @@ import {
   uploadSubmissionMetadata,
   uploadSubmissionPhoto,
 } from '@/src/features/draft-submission/lib/upload/firebaseUpload'
-import { UploadAdmissionError } from '@/src/features/draft-submission/lib/upload/uploadAdmission'
+import * as admission from '@/src/features/draft-submission/lib/upload/uploadAdmission'
 import * as cache from '@/src/shared/lib/submissionCache'
 import { observedCat } from '@/src/test-utils/catFixtures'
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
@@ -58,6 +61,15 @@ beforeEach(async () => {
   )
 })
 
+// A failed entry leaves a retry timer of up to 15 minutes, which would keep
+// Jest running. A pass over an empty queue clears it.
+afterEach(async () => {
+  await act(async () => {
+    useSubmittedQueueStore.setState({ entries: [] })
+    await processSubmittedQueue()
+  })
+})
+
 const entries = () => useSubmittedQueueStore.getState().entries
 
 // Failure caught: metadata.json listing a photo the server's sweep removed.
@@ -79,7 +91,9 @@ it('uploads a swept photo again before sending metadata', async () => {
 it('drops an entry whose data the user deleted on the server', async () => {
   jest
     .mocked(uploadSubmissionMetadata)
-    .mockRejectedValueOnce(new UploadAdmissionError(403, 'submission_deleted'))
+    .mockRejectedValueOnce(
+      new admission.UploadAdmissionError(403, 'submission_deleted'),
+    )
   await act(() => processSubmittedQueue())
   expect(entries()).toEqual([])
   expect(await cache.getSubmissionCache('row')).toBeNull()
@@ -110,4 +124,80 @@ it('doubles the retry delay up to its limit', async () => {
     30, 60, 120, 240, 480, 900, 900,
   ])
   jest.mocked(uploadSubmissionMetadata).mockResolvedValue()
+})
+
+// Failure caught: failing entries holding all 3 of the server's open grants,
+// so that the current draft's photos are refused.
+it('starts no new entry while two failed ones hold a grant', async () => {
+  const granted = new Set<string>()
+  jest
+    .spyOn(admission, 'hasOpenUploadGrant')
+    .mockImplementation((id) => granted.has(id))
+  const attempted: string[] = []
+  let online = false
+  jest
+    .mocked(uploadSubmissionPhoto)
+    .mockImplementation(async (_photo, _uid, id) => {
+      attempted.push(id)
+      granted.add(id)
+      if (!online) throw new Error('storage/retry-limit-exceeded')
+      return landed
+    })
+  const ids = ['a', 'b', 'c', 'd']
+  useSubmittedQueueStore.setState({
+    entries: ids.map((id) =>
+      queuedSubmission({
+        id,
+        uid: 'owner',
+        cacheId: `row-${id}`,
+        photos: [submissionPhoto({ local_id: `photo-${id}` })],
+      }),
+    ),
+  })
+
+  await act(() => processSubmittedQueue())
+  expect(attempted).toEqual(['a', 'b'])
+
+  // The waiting ones are not failed, and go out once the first two have.
+  expect(entries().map((e) => e.status)).toEqual([
+    'failed',
+    'failed',
+    'waiting',
+    'waiting',
+  ])
+  online = true
+  await act(() => processSubmittedQueue({ retryNow: true }))
+  expect(attempted.slice(2)).toEqual(ids)
+  expect(entries()).toEqual([])
+})
+
+// Failure caught: a Sighting that can never upload, shown as "Upload will
+// retry" with no word of why.
+it.each([
+  ['photo_file_missing', null],
+  ['photo_too_large', MAX_PHOTO_BYTES],
+  [undefined, MAX_PHOTO_BYTES - 1],
+])('gives the reason %s for a failed photo of %s bytes', async (why, bytes) => {
+  const file = new File(Paths.document, `photo-${bytes}.jpg`)
+  if (bytes !== null) {
+    file.create({ intermediates: true, overwrite: true })
+    file.write(new Uint8Array(bytes))
+  }
+  jest
+    .mocked(uploadSubmissionPhoto)
+    .mockRejectedValue(new Error('storage/unknown'))
+  useSubmittedQueueStore.setState({
+    entries: [
+      queuedSubmission({
+        uid: 'owner',
+        photos: [submissionPhoto({ uri: file.uri })],
+      }),
+    ],
+  })
+
+  await act(() => processSubmittedQueue())
+
+  expect(entries()[0].status).toBe('failed')
+  expect(entries()[0].refusal).toBe(why)
+  if (why) expect(submissionCopy.alerts.uploadRefused[why]).toBeTruthy()
 })

@@ -8,6 +8,10 @@ import {
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { TextButton } from '@/src/shared/ui/atoms/TextButton'
 import { AnnotateCarouselItem } from '@/src/features/annotate/components/AnnotateCarouselItem'
+import {
+  EdgeBackSwipe,
+  EdgeBackSwipeBar,
+} from '@/src/features/annotate/components/EdgeBackSwipe'
 import { InsetCropBubble } from '@/src/features/annotate/components/InsetCropBubble'
 import { TutorialOverlay } from '@/src/features/annotate/components/TutorialOverlay'
 import { ANNOTATION_TUTORIAL_STEPS } from '@/src/features/annotate/config/tutorial'
@@ -39,6 +43,7 @@ export default function AnnotateScreen() {
     carouselRef,
     handleConfirmBox,
     handleNotInPhoto,
+    handleForwardSwipe,
     handleBoxingComplete,
     handlePrevPhoto,
     handleCancel,
@@ -54,8 +59,8 @@ export default function AnnotateScreen() {
     if (isEmpty) leaveEmptyPass()
   }, [isEmpty])
   // Back and the Android edge-swipe are the same JS event: both step back one
-  // photo and leave from the first (#604). The stack's own swipe stays off, so
-  // it cannot compete with the photo pan.
+  // photo and leave from the first (#604). iOS cannot swipe a fullScreenModal
+  // away, so EdgeBackSwipe below does the same there.
   useBackHandler(() => {
     handleBack()
     return true
@@ -74,50 +79,60 @@ export default function AnnotateScreen() {
   return (
     <View style={styles.root}>
       {/* Top bar */}
-      <View style={styles.topBar}>
-        <View style={styles.topRow}>
-          <TextButton onPress={handleCancel} tone="muted">
-            {commonCopy.cancel}
-          </TextButton>
-          <Text style={styles.counter}>
-            {formatCopy(annotateCopy.counter, {
-              current: currentIndex + 1,
-              total: photos.length,
-            })}
-          </Text>
-          {/* STYLE-4: a tap removes (after the confirm, unless the user
+      <EdgeBackSwipeBar
+        testId="edge-back-top-bar"
+        onBack={handleBack}
+        style={styles.topBarSwipe}
+      >
+        <View style={styles.topBar}>
+          <View style={styles.topRow}>
+            <TextButton onPress={handleCancel} tone="muted">
+              {commonCopy.cancel}
+            </TextButton>
+            <Text style={styles.counter}>
+              {formatCopy(annotateCopy.counter, {
+                current: currentIndex + 1,
+                total: photos.length,
+              })}
+            </Text>
+            {/* STYLE-4: a tap removes (after the confirm, unless the user
               chose "don't ask again"); no gesture hint needed. */}
-          <Pressable
-            onPress={handleRemovePhoto}
-            style={styles.removeBtn}
-            accessibilityRole="button"
-            accessibilityLabel={annotateCopy.removePhoto}
-          >
-            <TrashIcon size={theme.iconSize.md} color={theme.colors.muted} />
-          </Pressable>
+            <Pressable
+              onPress={handleRemovePhoto}
+              style={styles.removeBtn}
+              accessibilityRole="button"
+              accessibilityLabel={annotateCopy.removePhoto}
+            >
+              <TrashIcon size={theme.iconSize.md} color={theme.colors.muted} />
+            </Pressable>
+          </View>
+          <View style={styles.dotsRow}>
+            {photos.map((photo, i) => {
+              const s = getPhotoStatus(photo.local_id)
+              return (
+                <View
+                  key={photo.local_id}
+                  style={[
+                    styles.dot,
+                    {
+                      width:
+                        i === currentIndex
+                          ? theme.spacing.xl
+                          : theme.spacing.sm,
+                      backgroundColor:
+                        theme.colors[
+                          i === currentIndex
+                            ? 'text'
+                            : PHOTO_STATUS_COLOR_KEY[s]
+                        ],
+                    },
+                  ]}
+                />
+              )
+            })}
+          </View>
         </View>
-        <View style={styles.dotsRow}>
-          {photos.map((photo, i) => {
-            const s = getPhotoStatus(photo.local_id)
-            return (
-              <View
-                key={photo.local_id}
-                style={[
-                  styles.dot,
-                  {
-                    width:
-                      i === currentIndex ? theme.spacing.xl : theme.spacing.sm,
-                    backgroundColor:
-                      theme.colors[
-                        i === currentIndex ? 'text' : PHOTO_STATUS_COLOR_KEY[s]
-                      ],
-                  },
-                ]}
-              />
-            )
-          })}
-        </View>
-      </View>
+      </EdgeBackSwipeBar>
 
       {/* Carousel — flex 1 */}
       <View
@@ -143,11 +158,16 @@ export default function AnnotateScreen() {
                 height={carouselHeight}
                 onConfirm={(box) => handleConfirmBox(box, item.local_id)}
                 onNotInPhoto={() => handleNotInPhoto(item.local_id)}
+                onForwardSwipe={() => handleForwardSwipe(item.local_id)}
                 highlight={ringed}
               />
             )}
           />
         )}
+
+        {/* Over the photos, so only once they are laid out. Before the inset
+            crop, so the bubble stays on top of it. */}
+        {carouselHeight > 0 && <EdgeBackSwipe onBack={handleBack} />}
 
         {/* Floating inset crop (#174) — hidden until the first box is
             confirmed for the current cat (activeCatId is null until then).
@@ -171,43 +191,49 @@ export default function AnnotateScreen() {
       )}
 
       {/* Bottom buttons — below carousel, never covered by canvas */}
-      <ScrollView
-        style={styles.actionScroll}
-        contentContainerStyle={styles.bottomBar}
+      <EdgeBackSwipeBar
+        testId="edge-back-bottom-bar"
+        onBack={handleBack}
+        style={styles.actionSwipe}
       >
-        <ButtonRow width="compact">
-          <AppButton
-            variant="secondary"
-            size="compact"
-            onPress={handlePrevPhoto}
-            disabled={isFirst}
-          >
-            {annotateCopy.previous}
-          </AppButton>
-          <AppButton
-            variant="secondary"
-            size="compact"
-            onPress={() => handleNotInPhoto()}
-            accessibilityLabel={annotateCopy.notInPhotoAccessibility}
-          >
-            {annotateCopy.notInPhoto}
-          </AppButton>
-          <View
-            testID={ringsDone ? 'tutorial-highlight-doneButton' : undefined}
-            style={ringsDone && styles.highlightRing}
-          >
-            <AppButton size="compact" onPress={handleBoxingComplete}>
-              {annotateCopy.doneWithCat}
-            </AppButton>
-          </View>
-        </ButtonRow>
-        <TextButton
-          onPress={() => openManagePhotos({ fromAnnotate: true })}
-          tone="muted"
+        <ScrollView
+          style={styles.actionScroll}
+          contentContainerStyle={styles.bottomBar}
         >
-          {submissionCopy.managePhotos.title}
-        </TextButton>
-      </ScrollView>
+          <ButtonRow width="compact">
+            <AppButton
+              variant="secondary"
+              size="compact"
+              onPress={handlePrevPhoto}
+              disabled={isFirst}
+            >
+              {annotateCopy.previous}
+            </AppButton>
+            <AppButton
+              variant="secondary"
+              size="compact"
+              onPress={() => handleNotInPhoto()}
+              accessibilityLabel={annotateCopy.notInPhotoAccessibility}
+            >
+              {annotateCopy.notInPhoto}
+            </AppButton>
+            <View
+              testID={ringsDone ? 'tutorial-highlight-doneButton' : undefined}
+              style={ringsDone && styles.highlightRing}
+            >
+              <AppButton size="compact" onPress={handleBoxingComplete}>
+                {annotateCopy.doneWithCat}
+              </AppButton>
+            </View>
+          </ButtonRow>
+          <TextButton
+            onPress={() => openManagePhotos({ fromAnnotate: true })}
+            tone="muted"
+          >
+            {submissionCopy.managePhotos.title}
+          </TextButton>
+        </ScrollView>
+      </EdgeBackSwipeBar>
 
       <TutorialOverlay
         {...tutorial}
