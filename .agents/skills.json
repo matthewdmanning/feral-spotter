@@ -1,0 +1,15 @@
+{
+  "exclude": [
+    "codebase-design",
+    "diagnosing-bugs",
+    "domain-modeling",
+    "extension-to-functions-codebase",
+    "finding-google-skills",
+    "firebase-app-hosting-basics",
+    "firebase-data-connect",
+    "firebase-hosting-basics",
+    "firebase-remote-config-basics",
+    "retro",
+    "testing-setup"
+  ]
+}
