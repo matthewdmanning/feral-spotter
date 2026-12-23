@@ -72,3 +72,8 @@ Also unverified: whether a fast double-tap could leak into the fling threshold, 
 
 **Purpose:** A forward swipe is to have the same effect as Not in Photo.
 **Change:** `isForwardSwipe` (`lib/notInPhotoFlick.ts`) applies the upward flick's limits to the horizontal axis, with the distance scaled to the canvas width. The photo pan reports it through its own `onForwardSwipe`, because a box already on the photo is kept (`handleForwardSwipe`), while the button and the upward flick still mark Not in Photo. Either flick puts the photo back where the pan began, so a revisited photo still lines up with its kept box. Tests: `notInPhotoFlick.test.ts`, `useBoundingBoxFrame.flick.test.tsx`, `flow.annotatePassCarouselNav.model.test.ts`. Thresholds need a device drive. Related: [pan from the dot](2026-12-21-annotate-pan-from-dot.md).
+
+## 2026-12-23 — fix (open gaps after the PR #614 review)
+
+**Purpose:** Finishing with only Not in Photo marks dropped them without asking, and the iOS edge swipe worked beside the photo only.
+**Change:** `useAnnotatePass` asks "No box for this cat" before such a pass ends; staying keeps the marks. `EdgeBackSwipeBar` gives the top and bottom bars the same left-edge swipe, limited by the gesture's `hitSlop`. The gap at mid-height stays: the left resize handle needs it. Covered in `flow.leaveBoxAnnotation`. Not tried on an iPhone.

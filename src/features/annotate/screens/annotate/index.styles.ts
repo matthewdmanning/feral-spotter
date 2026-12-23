@@ -33,6 +33,9 @@ export const styles = StyleSheet.create((theme, rt) => ({
     gap: theme.spacing.sm,
     marginTop: theme.spacing.xs,
   },
+  // iOS wrappers for the back swipe: same stacking and shrinking as the bars.
+  topBarSwipe: { zIndex: 2 },
+  actionSwipe: { flexShrink: 1 },
   dot: { height: theme.spacing.sm, borderRadius: theme.radius.full },
   carousel: { flex: 1, backgroundColor: theme.colors.background },
   actionScroll: {

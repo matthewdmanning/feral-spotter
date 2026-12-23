@@ -46,7 +46,8 @@ import { submissionPhoto } from '@/src/test-utils/photoFixtures'
  * draw a box, then leave with Cancel or Back. A warning asks first; after
  * agreeing they land on the screen they came from, with no new cat and no
  * box. With nothing marked they leave at once. On iOS a swipe from the left
- * edge does what Back does. It catches a user stuck in Box Annotation, sent
+ * edge does what Back does, over the photo and over the bars above and below
+ * it. Finishing with only Not in Photo marks asks as well. It catches a user stuck in Box Annotation, sent
  * somewhere other than where they started, or losing boxes unasked.
  *
  * States:
@@ -346,4 +347,61 @@ it('has no edge swipe area on Android, whose own gesture is Back', async () => {
   expect(
     screen.queryByTestId('edge-back-swipe', { includeHiddenElements: true }),
   ).toBeNull()
+})
+
+it.each(['edge-back-top-bar', 'edge-back-bottom-bar'])(
+  'goes back from the left edge of %s on iOS, whose buttons still work',
+  async (testId) => {
+    jest.replaceProperty(Platform, 'OS', 'ios')
+    await openUnmarkedPass()
+    // Only a touch that starts at the edge may count.
+    expect(getByGestureTestId(testId).config.hitSlop).toEqual({
+      left: 0,
+      width: expect.any(Number),
+    })
+
+    await edgeSwipe(testId, 30)
+    expectAnnotate()
+    await edgeSwipe(testId)
+    expect(screen.getByText('Cat List')).toBeOnTheScreen()
+
+    await run(startCatPass)
+    await cancel()
+    expect(screen.getByText('Cat List')).toBeOnTheScreen()
+  },
+)
+
+const markNotInPhoto = () =>
+  userEvent.press(
+    screen.getByRole('button', { name: annotateCopy.notInPhotoAccessibility }),
+  )
+
+// Failure caught: marks dropped, and the user sent away, without a word.
+it.each([
+  ['marking the last photo', 1],
+  ['Done With This Cat', 2],
+])('asks before %s ends a pass that has no box', async (_name, photos) => {
+  usePhotoStore.setState({
+    photos: Array.from({ length: photos }, (_, i) =>
+      submissionPhoto({ local_id: `photo-${i + 1}` }),
+    ),
+  })
+  await openUnmarkedPass()
+  const finish = async () => {
+    if (photos === 1) await markNotInPhoto()
+    else await userEvent.press(screen.getByText(annotateCopy.doneWithCat))
+  }
+  if (photos > 1) await markNotInPhoto()
+
+  await finish()
+  expect(dialogTitle()).toBe(submissionCopy.cat.noBoxTitle)
+  await testParams.events.STAY()
+  expectAnnotate()
+  expect(Object.keys(useBoundingBoxStore.getState().absences)).toHaveLength(1)
+
+  await finish()
+  await testParams.events.LEAVE()
+  expect(screen.getByText('Cat List')).toBeOnTheScreen()
+  expectNothingKept(1)
+  expect(useBoundingBoxStore.getState().absences).toEqual({})
 })

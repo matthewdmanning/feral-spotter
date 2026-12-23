@@ -757,6 +757,9 @@ export const submissionCopy = {
     abandonMessage:
       'You haven’t saved this cat. Leaving now removes the boxes you drew for it and anything you filled in here. Your photos and any other cats are not affected.',
     abandonAction: 'Remove progress on this cat',
+    noBoxTitle: 'No box for this cat',
+    noBoxMessage:
+      'Draw a box around the cat in at least one photo to save it. Leaving now removes your Not in Photo marks for this cat.',
     discardEditsTitle: 'Discard your changes?',
     discardEditsMessage: 'Your changes to this cat are not saved.',
     discardEditsAction: 'Discard changes',

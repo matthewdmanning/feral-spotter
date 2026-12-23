@@ -30,6 +30,14 @@ import type { PhotoPassStatus } from '@/src/features/draft-submission/hooks/useA
 
 type BoxInput = Omit<BoundingBox, 'id' | 'cat_id' | 'photo_local_id'>
 
+function passHasBox(): boolean {
+  const { activeCatId } = useActiveCatFlowStore.getState()
+  return (
+    activeCatId !== null &&
+    useBoundingBoxStore.getState().getBoxesForCat(activeCatId).length > 0
+  )
+}
+
 /** Whether leaving now would drop a box or Not in Photo mark (#604). */
 function passHasMarks(): boolean {
   const { activeCatId } = useActiveCatFlowStore.getState()
@@ -38,9 +46,9 @@ function passHasMarks(): boolean {
     .getState()
     .cats.some((cat) => cat.local_id === activeCatId)
   if (!activeCatId || saved) return false
-  const { getBoxesForCat, absences } = useBoundingBoxStore.getState()
+  const { absences } = useBoundingBoxStore.getState()
   return (
-    getBoxesForCat(activeCatId).length > 0 ||
+    passHasBox() ||
     Object.keys(absences).some((key) => key.startsWith(`${activeCatId}:`))
   )
 }
@@ -91,11 +99,24 @@ export function useAnnotatePass(): AnnotatePass {
   // TODO(Beta): add a popup confirming the user is done annotating before
   // leaving the pass (#282) — shared with the last-photo Confirm/Not-in-Photo
   // paths below, which currently reuse this handler directly.
+  // With Not in Photo marks but no box there is no cat to describe, and
+  // finishing drops the marks: ask first.
   const handleBoxingComplete = useCallback(() => {
-    captureEvent(EVENTS.CAT_BOXING_COMPLETED, {
-      photo_count: photos.length,
-    })
-    completeBoxing()
+    const complete = () => {
+      captureEvent(EVENTS.CAT_BOXING_COMPLETED, {
+        photo_count: photos.length,
+      })
+      completeBoxing()
+    }
+    if (!passHasMarks() || passHasBox()) {
+      complete()
+      return
+    }
+    const { cat } = submissionCopy
+    showAlert(cat.noBoxTitle, cat.noBoxMessage, [
+      { text: commonCopy.cancel, style: 'cancel' },
+      { text: cat.abandonAction, style: 'destructive', onPress: complete },
+    ])
   }, [photos.length, completeBoxing])
 
   // ── Carousel state ────────────────────────────────────────────────────────
