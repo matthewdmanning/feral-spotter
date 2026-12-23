@@ -74,3 +74,8 @@ Part of #598. Design: [ADR-0002](../adr/0002-location-services-model.md),
 Run: typecheck, lint, format, app and functions Jest. **Not run:** a real call
 to Google, deploy, emulator, device. The layout over the map with the keyboard
 up, and the camera move in expo-maps, **need a test drive** on Android.
+
+## 2026-12-23 — fix (searching line, PR #614 review)
+
+**Purpose:** Nothing showed while suggestions or a chosen place loaded.
+**Change:** `PlaceSearch` shows "Searching…" in its status line while a request runs and no suggestions are listed. The same change renames the photo-removal dialog title to "Remove photo from Sighting?".

@@ -206,7 +206,7 @@ export const emailOptInCopy = {
 export const annotateCopy = {
   counter: '{current} / {total}',
   removePhoto: 'Remove photo',
-  removeTitle: 'Remove photo from submission?',
+  removeTitle: 'Remove photo from Sighting?',
   removeMessage: 'This cannot be undone.',
   removeDontAsk: 'Remove, don’t ask again',
   firstPhoto: 'You are on the first photo of {count}.',
@@ -725,6 +725,7 @@ export const submissionCopy = {
     noLocation: 'No location yet. Drag the map to where you saw the cat.',
     setLocation: 'Set location',
     searchPlaceholder: 'Search address or place',
+    searching: 'Searching…',
     searchEmpty: 'No places found',
     searchFailed: 'Search is unavailable',
     adjustPin: 'Drag the map to the exact spot',

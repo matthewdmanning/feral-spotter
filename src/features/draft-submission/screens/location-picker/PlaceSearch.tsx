@@ -24,6 +24,13 @@ export function PlaceSearch({ bias, onPlace }: PlaceSearchProps) {
     onPlace,
   )
   const copy = submissionCopy.locationPicker
+  // Listed suggestions stay in place while the next ones load: no jump.
+  const message = {
+    idle: null,
+    searching: suggestions.length === 0 ? copy.searching : null,
+    empty: copy.searchEmpty,
+    failed: copy.searchFailed,
+  }[status]
 
   return (
     <View style={styles.root}>
@@ -35,9 +42,9 @@ export function PlaceSearch({ bias, onPlace }: PlaceSearchProps) {
         autoCorrect={false}
         returnKeyType="search"
       />
-      {status === 'failed' || status === 'empty' ? (
+      {message ? (
         <Text style={styles.status} accessibilityLiveRegion="polite">
-          {status === 'failed' ? copy.searchFailed : copy.searchEmpty}
+          {message}
         </Text>
       ) : null}
       {suggestions.length > 0 ? (
