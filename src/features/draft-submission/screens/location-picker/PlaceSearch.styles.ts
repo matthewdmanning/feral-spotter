@@ -11,6 +11,7 @@ export const styles = StyleSheet.create((theme) => ({
   status: {
     ...theme.textVariants.bodySmall,
     color: theme.colors.muted,
+    marginTop: theme.spacing.sm,
   },
   results: {
     flexShrink: 1,

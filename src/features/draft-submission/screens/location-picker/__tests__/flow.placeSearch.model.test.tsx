@@ -266,6 +266,22 @@ it.each([
   },
 )
 
+// Failure caught: TalkBack missing a live region mounted with its message.
+it('announces from a live region that was there before the search', async () => {
+  await render(<LocationPickerScreen />)
+  const region = screen.getByTestId('place-search-status')
+  expect(region.props.accessibilityLiveRegion).toBe('polite')
+  expect(region).toBeEmptyElement()
+
+  const answer = holdService()
+  await user().type(searchField()!, 'pier')
+  await settle()
+  expect(screen.getByTestId('place-search-status')).toHaveTextContent(
+    'Searching…',
+  )
+  await answer()
+})
+
 it('leaves listed suggestions alone while the next ones load', async () => {
   await render(<LocationPickerScreen />)
   await user().type(searchField()!, 'pie')

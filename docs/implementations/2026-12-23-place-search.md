@@ -79,3 +79,8 @@ up, and the camera move in expo-maps, **need a test drive** on Android.
 
 **Purpose:** Nothing showed while suggestions or a chosen place loaded.
 **Change:** `PlaceSearch` shows "Searching…" in its status line while a request runs and no suggestions are listed. The same change renames the photo-removal dialog title to "Remove photo from Sighting?".
+
+## 2026-12-23 — fix (screen reader)
+
+**Purpose:** TalkBack can miss a live region that appears together with its message.
+**Change:** the status line's live region is always mounted, and only its text changes. Not tried with TalkBack.
