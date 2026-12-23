@@ -1,4 +1,5 @@
 import { act, screen, userEvent, waitFor } from '@testing-library/react-native'
+import '@shopify/flash-list/jestSetup'
 import { createTestModel } from '@xstate/graph'
 import { Stack, router } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
@@ -65,8 +66,6 @@ jest.mock('@/src/features/draft-submission/lib/upload/firebaseUpload', () => ({
   })),
   deleteSubmissionPhoto: jest.fn(async () => {}),
 }))
-
-require('@shopify/flash-list/jestSetup')
 
 const cached = (name: string) => new File(Paths.cache, `${name}.jpg`)
 const photoIds = () => usePhotoStore.getState().photos.map((p) => p.local_id)
