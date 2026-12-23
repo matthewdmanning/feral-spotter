@@ -309,6 +309,9 @@ const testParams = {
 }
 
 beforeEach(() => {
+  // Prior tests that end on a covered CreateScreen can trigger its
+  // no-photos prompt during jest.setup's store reset (before RNTL cleanup).
+  useUIStore.getState().dismissDialog()
   useSettingsStore.getState().updateSetting('keep_photos_on_device', false)
   useDraftStartupStore.setState({ phase: 'ready', task: Promise.resolve() })
   useAuthStore.setState({ user: { uid: 'u1', email: null }, isReady: true })
