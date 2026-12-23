@@ -15,6 +15,7 @@ import {
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import { annotateCopy, commonCopy } from '@/src/shared/config/text'
+import { boundingBox } from '@/src/test-utils/boxFixtures'
 import { observedCat } from '@/src/test-utils/catFixtures'
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
 
@@ -78,12 +79,7 @@ async function run(step: () => void) {
 async function drawBox() {
   await run(() => {
     useActiveCatFlowStore.getState().setActiveCatId('new-cat')
-    useBoundingBoxStore.getState().addBox('new-cat', 'photo-1', {
-      lowerLeftX: 0.1,
-      lowerLeftY: 0.5,
-      upperRightX: 0.5,
-      upperRightY: 0.1,
-    })
+    useBoundingBoxStore.getState().addBox('new-cat', 'photo-1', boundingBox())
   })
 }
 

@@ -1,5 +1,5 @@
 /**
- * screens/submission/location-picker/usePinCenter.ts
+ * features/draft-submission/screens/location-picker/usePinCenter.ts
  * Where the picker map opens, and whether the point under its pin is real.
  */
 

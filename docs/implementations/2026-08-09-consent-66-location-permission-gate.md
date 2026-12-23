@@ -298,3 +298,8 @@ gate has no direct test.
 **Needs test drive:** install a release build, open the Map picker, and read
 logcat for `Authorization failure` from the Maps SDK, which names the package
 and SHA-1 it sent. Compare them with the key's Android restriction.
+
+## 2026-12-23 — fix
+
+**Purpose:** Review of #614: core location should not raise dialogs.
+**Change:** `startLocationCapture` never prompts. The camera calls `startCameraLiveFix`, which asks first. `locationAccessPrompt` moved to `permissions/hooks/`.

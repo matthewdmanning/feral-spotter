@@ -647,7 +647,7 @@ export const organizationCopy = {
 /** LOGIC-5: by the upload admission's refusal reason. */
 const uploadRefusedCopy: Readonly<Record<string, string | undefined>> = {
   too_many_open_submissions:
-    'Too many sightings are uploading at once. This sighting is saved on this device. Try again in 30 minutes.',
+    'Too many sightings are uploading at once. This sighting is saved on this device and uploads automatically later.',
   submission_cap_reached:
     'This account has reached its sighting limit. This sighting is saved on this device.',
   quota_exceeded:
@@ -756,6 +756,9 @@ export const submissionCopy = {
     abandonMessage:
       'You haven’t saved this cat. Leaving now removes the boxes you drew for it and anything you filled in here. Your photos and any other cats are not affected.',
     abandonAction: 'Remove progress on this cat',
+    discardEditsTitle: 'Discard your changes?',
+    discardEditsMessage: 'Your changes to this cat are not saved.',
+    discardEditsAction: 'Discard changes',
   },
   exit: {
     clearFailedTitle: 'Could Not Clear Draft',

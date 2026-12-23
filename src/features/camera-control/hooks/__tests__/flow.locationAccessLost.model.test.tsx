@@ -6,8 +6,8 @@ import { createTestModel } from '@xstate/graph'
 import {
   __resetLocationCaptureForTests,
   getLocationCaptureState,
-  startLocationCapture,
 } from '@/src/core/location/liveFix'
+import { startCameraLiveFix } from '@/src/features/camera-control/hooks/startCameraLiveFix'
 import {
   CONSENT_VERSION,
   useConsentStore,
@@ -69,7 +69,7 @@ let appStateListeners: ((state: AppStateStatus) => void)[] = []
 let sendIntent: jest.SpyInstance
 let openSettings: jest.SpyInstance
 
-const openCamera = () => act(() => startLocationCapture({ prompt: true }))
+const openCamera = () => act(() => startCameraLiveFix())
 
 const accessLost = createMachine({
   id: 'locationAccessLost',
@@ -144,7 +144,11 @@ const testParams = {
   events: {
     OPEN_REVOKED_ASKABLE_ALLOW: async () => {
       mockGet.mockResolvedValue(response(false))
-      mockRequest.mockResolvedValue(response(true))
+      // As the OS does: once granted, a later read says so.
+      mockRequest.mockImplementation(async () => {
+        mockGet.mockResolvedValue(response(true))
+        return response(true)
+      })
       await openCamera()
     },
     OPEN_REVOKED_ASKABLE_DENY: async () => {

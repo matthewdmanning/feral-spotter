@@ -18,6 +18,7 @@ import { UploadAdmissionError } from '@/src/features/draft-submission/lib/upload
 import * as cache from '@/src/shared/lib/submissionCache'
 import { observedCat } from '@/src/test-utils/catFixtures'
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
+import { queuedSubmission } from '@/src/test-utils/queueFixtures'
 
 jest.mock('@/src/features/draft-submission/lib/analytics', () => ({
   fireAnalyticsEvent: jest.fn(),
@@ -36,7 +37,10 @@ const landed = {
 
 beforeEach(async () => {
   jest.spyOn(console, 'error').mockImplementation(() => {})
-  useAuthStore.setState({ user: { uid: 'owner' } as never, isReady: true })
+  useAuthStore.setState({
+    user: { uid: 'owner', email: null },
+    isReady: true,
+  })
   jest.mocked(uploadSubmissionPhoto).mockResolvedValue(landed)
   await hydrateSubmittedQueue()
   await cache.createSubmissionCache('row', {
@@ -45,19 +49,13 @@ beforeEach(async () => {
   })
   await cache.transitionSubmission('row', 'Sending')
   // Uploaded before Finished, and waiting long enough to be swept.
-  useSubmittedQueueStore.getState().add({
-    id: 'sub',
-    uid: 'owner',
-    cacheId: 'row',
-    submission: { location_type: 'device', time_type: 'device' },
-    cats: [observedCat()],
-    boxes: {},
-    photos: [submissionPhoto({ uploaded: true, ...landed })],
-    sharing: null,
-    declines: null,
-    status: 'waiting',
-    attempts: 0,
-  })
+  useSubmittedQueueStore.getState().add(
+    queuedSubmission({
+      uid: 'owner',
+      cats: [observedCat()],
+      photos: [submissionPhoto({ uploaded: true, ...landed })],
+    }),
+  )
 })
 
 const entries = () => useSubmittedQueueStore.getState().entries
@@ -97,4 +95,19 @@ it('sends nothing while held, and a purge leaves nothing to send', async () => {
   await act(async () => resume())
   await waitFor(() => expect(entries()).toEqual([]))
   expect(uploadSubmissionMetadata).not.toHaveBeenCalled()
+})
+
+// Failure caught: a failing send hammering the server, or waiting for ever.
+it('doubles the retry delay up to its limit', async () => {
+  jest.spyOn(Date, 'now').mockReturnValue(1_000_000)
+  jest.mocked(uploadSubmissionMetadata).mockRejectedValue(new Error('offline'))
+  const delays: number[] = []
+  for (let i = 0; i < 7; i += 1) {
+    await act(() => processSubmittedQueue({ retryNow: true }))
+    delays.push(entries()[0].nextAttemptAt! - 1_000_000)
+  }
+  expect(delays.map((ms) => ms / 1000)).toEqual([
+    30, 60, 120, 240, 480, 900, 900,
+  ])
+  jest.mocked(uploadSubmissionMetadata).mockResolvedValue()
 })

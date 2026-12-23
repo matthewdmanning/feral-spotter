@@ -290,12 +290,8 @@ const shutter = { outer: 78, core: 62, ringWidth: 4 } as const
 
 const controlWidth = { choice: 112, action: 128, compact: 96 } as const
 
-/** Average glyph width as a share of font size; sizes a Dropdown (#609). */
-const dropdown = { charWidthRatio: 0.55 } as const
-
 const sharedTokens = {
   controlWidth,
-  dropdown,
   shutter,
   interaction,
   catPalette,

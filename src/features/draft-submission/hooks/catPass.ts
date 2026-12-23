@@ -23,8 +23,8 @@
  * - Annotate never opens or stays empty (#503): no photos means no
  *   auto-skip, and removing the last one ends the pass on Cat List.
  * - A cat left unfinished keeps no boxes and no id (#304).
- * - Manage Photos ends any pass, asking first when a cat would be lost. It
- *   goes on to Annotate after new photos, else to Cat List (#610).
+ * - Manage Photos ends any pass, asking first when a cat or an edit would be
+ *   lost. It goes on to Annotate after new photos, else to Cat List (#610).
  *
  * Plain functions read the stores fresh, so a confirm handler never acts on
  * a value captured before the user tapped.
@@ -158,30 +158,36 @@ export function leaveEmptyPass(): void {
 
 /**
  * Opens Manage Photos, from any screen. The pass ends there: a saved cat
- * keeps its boxes, and an unsaved one is only dropped once the user agrees.
- * `fromAnnotate` replaces Annotate, so it is not left beneath.
+ * keeps its boxes. An unsaved cat, or unsaved form edits, are only dropped
+ * once the user agrees. `fromAnnotate` replaces Annotate, so it is not left
+ * beneath.
  */
 export function openManagePhotos({
   fromAnnotate = false,
-}: { fromAnnotate?: boolean } = {}): void {
+  unsavedEdits = false,
+}: { fromAnnotate?: boolean; unsavedEdits?: boolean } = {}): void {
   const open = () => {
     startFreshPass()
     if (fromAnnotate) router.replace(PHOTOS)
     else router.navigate(PHOTOS)
   }
+  const confirmDrop = (title: string, message: string, action: string) =>
+    showAlert(title, message, [
+      { text: commonCopy.cancel, style: 'cancel' },
+      { text: action, style: 'destructive', onPress: open },
+    ])
+
   const { activeCatId } = useActiveCatFlowStore.getState()
-  if (!activeCatId || recordedCatIds().includes(activeCatId)) {
-    open()
-    return
-  }
-  showAlert(submissionCopy.cat.removeTitle, submissionCopy.cat.abandonMessage, [
-    { text: commonCopy.cancel, style: 'cancel' },
-    {
-      text: submissionCopy.cat.abandonAction,
-      style: 'destructive',
-      onPress: open,
-    },
-  ])
+  const { cat } = submissionCopy
+  if (activeCatId && !recordedCatIds().includes(activeCatId)) {
+    confirmDrop(cat.removeTitle, cat.abandonMessage, cat.abandonAction)
+  } else if (unsavedEdits) {
+    confirmDrop(
+      cat.discardEditsTitle,
+      cat.discardEditsMessage,
+      cat.discardEditsAction,
+    )
+  } else open()
 }
 
 /**

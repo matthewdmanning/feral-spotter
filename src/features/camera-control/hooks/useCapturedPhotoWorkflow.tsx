@@ -27,7 +27,7 @@ import {
   EVENTS,
   reportError,
 } from '@/src/shared/analytics/analytics'
-import { startLocationCapture } from '@/src/core/location/liveFix'
+import { startCameraLiveFix } from '@/src/features/camera-control/hooks/startCameraLiveFix'
 import { removePhotoFromDraft } from '@/src/features/draft-submission/hooks/removePhotoFromDraft'
 import {
   acceptsNewPhotos,
@@ -255,7 +255,7 @@ export function useCapturedPhotoWorkflow({
   useEffect(() => {
     if (!canCapture || hasStartedLocationCapture.current) return
     hasStartedLocationCapture.current = true
-    void startLocationCapture({ prompt: true })
+    void startCameraLiveFix()
   }, [canCapture])
 
   const handleDiscardPhoto = useCallback((localId: string) => {

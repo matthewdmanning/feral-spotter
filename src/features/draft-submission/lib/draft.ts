@@ -11,7 +11,6 @@
  * previous draft's boxes to the next one.
  *
  * `submissionCache` is *history*, not draft: it stays outside the boundary
- * `submissionCache` is *history*, not draft: it stays outside the boundary
  * and is disposed differently per verb — hard-deleted on discard, moved to
  * 'Sending' on complete, where the saved upload queue takes it on (#590,
  * ADR-0013). Teardown never touches what a queued Sighting owns.

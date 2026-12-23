@@ -54,3 +54,13 @@ Part of #597. Design: [ADR-0013](../adr/0013-submitted-sighting-upload-queue.md)
 - Queued files survive on both platforms; airplane mode, then reconnect.
 - Manage Photos from each entry point, the camera popup and Box Annotation on
   iOS (both are full-screen modals); both themes and 200% text.
+
+## 2026-12-23 — fix
+
+**Purpose:** Review of #614: keep view logic out of views.
+**Change:** `useUploadStatus` builds the card's upload lines. `useManagePhotos` holds the screen's state and Done. The open-limit message no longer asks the user to retry. Unused `whenUploadsSettled` and `isQueueIdle` are removed.
+
+## 2026-12-23 — extension
+
+**Purpose:** the #614 review found untested retry and leave-screen behaviour.
+**Change:** tests for `SubmittedQueueRuntime`, retry delay growth and the unsaved-edit warning. `flow.managePhotos` now fakes only Storage and uses FlashList's `jestSetup`. Flick gesture wiring is covered in `useBoundingBoxFrame.flick.test.tsx`.

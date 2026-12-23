@@ -1,5 +1,5 @@
 /**
- * features/permissions/lib/locationAccessPrompt.ts
+ * features/permissions/hooks/locationAccessPrompt.ts
  * Contextual re-priming for Location access at point of use (#41, #611).
  * Two kinds of loss, one prompt each: the app's permission (ask the OS again
  * while it allows one, else offer Settings) and device-wide Location (only the
