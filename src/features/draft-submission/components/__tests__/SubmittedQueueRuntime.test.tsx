@@ -7,6 +7,7 @@ import {
   hydrateSubmittedQueue,
   useSubmittedQueueStore,
 } from '@/src/features/draft-submission/hooks/useSubmittedQueueStore'
+import { processSubmittedQueue } from '@/src/features/draft-submission/lib/submittedQueue'
 import { uploadSubmissionMetadata } from '@/src/features/draft-submission/lib/upload/firebaseUpload'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import * as cache from '@/src/shared/lib/submissionCache'
@@ -21,6 +22,15 @@ jest.mock('@/src/features/draft-submission/lib/upload/firebaseUpload', () => ({
   finalizeSubmissionPhotoMetadata: jest.fn(async () => {}),
   deleteSubmissionPhoto: jest.fn(async () => {}),
 }))
+
+// A failed entry leaves a retry timer of up to 15 minutes, which would keep
+// Jest running. A pass over an empty queue clears it.
+afterEach(async () => {
+  await act(async () => {
+    useSubmittedQueueStore.setState({ entries: [] })
+    await processSubmittedQueue()
+  })
+})
 
 // Failure caught: a waiting Sighting that only retries after a restart.
 it('retries when the connection returns and when the app is reopened', async () => {

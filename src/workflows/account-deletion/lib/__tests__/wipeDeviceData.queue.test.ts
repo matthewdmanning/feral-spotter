@@ -6,10 +6,14 @@ import {
   useSubmittedQueueStore,
   type QueuedSubmission,
 } from '@/src/features/draft-submission/hooks/useSubmittedQueueStore'
+import { useAuthStore } from '@/src/features/auth/lib/authStore'
+import { processSubmittedQueue } from '@/src/features/draft-submission/lib/submittedQueue'
+import { uploadSubmissionMetadata } from '@/src/features/draft-submission/lib/upload/firebaseUpload'
 import {
   createSubmissionCache,
   getAllSubmissionCaches,
   getCurrentCacheId,
+  getSubmissionCache,
   updateSubmissionCache,
 } from '@/src/shared/lib/submissionCache'
 import { queuedSubmission } from '@/src/test-utils/queueFixtures'
@@ -20,6 +24,10 @@ jest.mock('@/src/features/auth/lib', () => ({
     getCurrentUser: () => null,
     onAuthStateChanged: () => () => {},
   },
+}))
+jest.mock('@/src/features/draft-submission/lib/upload/firebaseUpload', () => ({
+  uploadSubmissionMetadata: jest.fn(async () => {}),
+  deleteSubmissionUploads: jest.fn(async () => {}),
 }))
 jest.mock('@/src/core/location/liveFix', () => ({
   stopLocationCapture: jest.fn(),
@@ -86,6 +94,26 @@ it('keeps only the history rows that queued Sightings point to', async () => {
     keys.filter((key) => key.startsWith('submission_cache')).sort(),
   ).toEqual(['submission_cache_index', 'submission_cache_row-kept'])
   expect(await getCurrentCacheId()).toBeNull()
+})
+
+// Failure caught: a kept row that is never marked as sent, because the wipe
+// broke its link to the queued Sighting.
+it('sends the kept Sighting for its owner and marks its row Submitted', async () => {
+  await hydrateSubmittedQueue()
+  useSubmittedQueueStore.getState().add(queued('kept', 'other'))
+  await persistSubmittedQueue()
+  await historyRow('row-kept', 'other')
+  // The next draft's row is the one the wipe discards.
+  await historyRow('row-draft', 'erased')
+  expect(await wipeDeviceData('erased')).toBe(true)
+  expect(uploadSubmissionMetadata).not.toHaveBeenCalled()
+
+  useAuthStore.setState({ user: { uid: 'other', email: null }, isReady: true })
+  await processSubmittedQueue({ retryNow: true })
+
+  expect(uploadSubmissionMetadata).toHaveBeenCalledTimes(1)
+  expect((await getSubmissionCache('row-kept'))?.status).toBe('Submitted')
+  expect(useSubmittedQueueStore.getState().entries).toEqual([])
 })
 
 // Failures caught: an erased account's unsent photos left on the device, or

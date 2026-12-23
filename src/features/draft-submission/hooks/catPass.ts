@@ -23,6 +23,9 @@
  * - Annotate never opens or stays empty (#503): no photos means no
  *   auto-skip, and removing the last one ends the pass on Cat List.
  * - A cat left unfinished keeps no boxes and no id (#304).
+ * - Back out of Cat Form asks first when a cat or an answer would be lost
+ *   (useAbandonCatGuard). Exits from here have been settled already, so they
+ *   forget the unsaved answers and pass unasked.
  * - Manage Photos ends any pass, asking first when a cat or an edit would be
  *   lost. It goes on to Annotate after new photos, else to Cat List (#610).
  *
@@ -33,7 +36,10 @@
 import { useActiveCatFlowStore } from '@/src/features/draft-submission/hooks/useActiveCatFlowStore'
 import { useBoundingBoxStore } from '@/src/features/draft-submission/hooks/useBoundingBoxStore'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
-import { useUnsavedCatFormStore } from '@/src/features/draft-submission/hooks/useUnsavedCatFormStore'
+import {
+  forgetUnsavedAnswers,
+  useUnsavedCatFormStore,
+} from '@/src/features/draft-submission/hooks/useUnsavedCatFormStore'
 import {
   commonCopy,
   navigationCopy,
@@ -66,7 +72,7 @@ export function clearActiveCatIfMatches(catId: string): void {
 
 /**
  * Readies Annotate for a new cat's pass: an unfinished pass's cat and boxes
- * are dropped, unless that cat is already recorded.
+ * are dropped, unless that cat is already recorded. So are unsaved answers.
  */
 export function startFreshPass(recorded: string[] = recordedCatIds()): void {
   const { activeCatId, setActiveCatId } = useActiveCatFlowStore.getState()
@@ -74,6 +80,7 @@ export function startFreshPass(recorded: string[] = recordedCatIds()): void {
     useBoundingBoxStore.getState().clearForCat(activeCatId)
   }
   setActiveCatId(null)
+  forgetUnsavedAnswers()
 }
 
 // ─── Intents ─────────────────────────────────────────────────────────────────
@@ -145,6 +152,7 @@ function returnToCatListWithoutAutoSkip(): void {
 
 /** After removing a cat from Cat Form: Cat List, without the auto-skip. */
 export function returnToCatListAfterRemoval(): void {
+  forgetUnsavedAnswers()
   returnToCatListWithoutAutoSkip()
 }
 

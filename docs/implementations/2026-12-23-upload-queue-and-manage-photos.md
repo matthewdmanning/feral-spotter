@@ -70,3 +70,8 @@ Part of #597. Design: [ADR-0013](../adr/0013-submitted-sighting-upload-queue.md)
 
 **Purpose:** Review of #614: the photo-limit popup, and a described cat with no boxes, lost answers without asking.
 **Change:** an open Cat Form reports unsaved answers to `useUnsavedCatFormStore`, and `openManagePhotos` reads it, so every entry point asks "Discard your changes?". The `unsavedEdits` parameter is gone. Manage Photos' bottom buttons add the bottom inset.
+
+## 2026-12-23 — fix (open gaps after the PR #614 review)
+
+**Purpose:** Back out of Cat Observations dropped answers without asking. Failed queued Sightings could use up the server's open upload grants. Two test files left a retry timer running, so Jest did not exit.
+**Change:** `useAbandonCatGuard` also asks "Discard your changes?"; Save, Remove and an agreed discard forget the answers first (`forgetUnsavedAnswers`), so they are not asked about again. The queue starts no new entry while two hold a grant ([ADR-0013](../adr/0013-submitted-sighting-upload-queue.md)). The queue tests clear the timer. `wipeDeviceData.queue.test.ts` follows a kept row through to Submitted.

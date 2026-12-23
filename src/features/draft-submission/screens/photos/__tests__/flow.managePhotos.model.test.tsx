@@ -5,6 +5,7 @@ import { Stack, router } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import { File, Paths } from 'expo-file-system'
 import { Pressable, Text } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { createMachine } from 'xstate'
 import AnnotateScreen from '@/src/features/annotate/screens/annotate'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
@@ -33,7 +34,8 @@ import { submissionPhoto } from '@/src/test-utils/photoFixtures'
  * left on disk or a Library original deleted; boxes or cat links left on a
  * removed photo; a saved cat's boxes lost; an unsaved cat dropped without
  * asking; answers on an open cat form lost without asking, or asked about after
- * that form is gone; the wrong screen afterwards; a full Sighting with no way
+ * that form is gone; Back out of that form losing answers without asking; a
+ * save, a removal or agreed discard asked about again; the wrong screen afterwards; a full Sighting with no way
  * out.
  *
  * States: the screen the user is on.
@@ -86,10 +88,10 @@ function Camera() {
 
 const routes = {
   _layout: () => (
-    <>
+    <GestureHandlerRootView>
       <Stack />
       <AlertHost />
-    </>
+    </GestureHandlerRootView>
   ),
   index: () => <Text>Home</Text>,
   camera: Camera,
@@ -428,9 +430,78 @@ it('does not ask about a form that is gone', async () => {
   await act(async () => router.push('/submission/cats?edit=saved'))
   await chooseSex()
   await act(async () => router.back())
+  await pressDialogButton('Discard changes')
 
   await press('Manage Photos')
 
   expect(screen.queryByText('Discard your changes?')).toBeNull()
   await waitFor(onManage)
+})
+
+const onDetails = () =>
+  waitFor(() => expect(screen.getByText('Finished!')).toBeOnTheScreen())
+const asked = () => screen.queryByText('Discard your changes?')
+
+describe('leaving Cat Observations with unsaved answers', () => {
+  it.each([
+    ['edits to a saved cat', '/submission/cats?edit=saved'],
+    ['a described cat with no boxes', '/submission/cats'],
+  ] as const)('Back asks first about %s', async (_name, href) => {
+    await start('/submission/create')
+    await act(async () => router.push(href))
+    await chooseSex()
+
+    await act(async () => router.back())
+    expect(asked()).toBeOnTheScreen()
+    await pressDialogButton('Cancel')
+    expect(screen.getByText('Female')).toBeOnTheScreen()
+
+    await act(async () => router.back())
+    await pressDialogButton('Discard changes')
+    await onDetails()
+    // The saved cat and its boxes are never what is dropped.
+    expect(useSubmissionStore.getState().cats).toHaveLength(1)
+    expect(savedBoxes()).toBe(1)
+  })
+
+  it('Save leaves without asking', async () => {
+    await start('/submission/create')
+    await act(async () => router.push('/submission/cats?edit=saved'))
+    await chooseSex()
+
+    await press('Save')
+
+    await onDetails()
+    expect(asked()).toBeNull()
+    expect(useSubmissionStore.getState().cats[0].sex).toBe('female')
+  })
+
+  it('removing the cat asks only about the removal', async () => {
+    await start('/submission/create')
+    await act(async () => router.push('/submission/cats?edit=saved'))
+    await chooseSex()
+
+    await press('Remove this Cat')
+    await pressDialogButton('Remove')
+
+    await waitFor(() =>
+      expect(useSubmissionStore.getState().cats).toHaveLength(0),
+    )
+    expect(asked()).toBeNull()
+    expect(screen.queryByText('Clear')).toBeNull()
+  })
+
+  it('an agreed discard is not asked again on leaving Manage Photos', async () => {
+    await start('/submission/create')
+    await act(async () => router.push('/submission/cats?edit=saved'))
+    await chooseSex()
+    await press('Manage Photos')
+    await pressDialogButton('Discard changes')
+    await waitFor(onManage)
+
+    await press('Done')
+
+    await onDetails()
+    expect(asked()).toBeNull()
+  })
 })
