@@ -75,3 +75,8 @@ Part of #597. Design: [ADR-0013](../adr/0013-submitted-sighting-upload-queue.md)
 
 **Purpose:** Back out of Cat Observations dropped answers without asking. Failed queued Sightings could use up the server's open upload grants. Two test files left a retry timer running, so Jest did not exit.
 **Change:** `useAbandonCatGuard` also asks "Discard your changes?"; Save, Remove and an agreed discard forget the answers first (`forgetUnsavedAnswers`), so they are not asked about again. The queue starts no new entry while two hold a grant ([ADR-0013](../adr/0013-submitted-sighting-upload-queue.md)). The queue tests clear the timer. `wipeDeviceData.queue.test.ts` follows a kept row through to Submitted.
+
+## 2026-12-23 — fix (say why a Sighting cannot upload)
+
+**Purpose:** A missing or oversized photo file showed "Upload will retry", though no retry can work.
+**Change:** after a failed upload, `lib/upload/photoFileProblem.ts` checks the photo's own file and records `photo_file_missing` or `photo_too_large` as the refusal. The messages for the Sighting limit, the storage limit and an unverified email now say what it means for this Sighting. There is still no control to delete one entry: these cases are too unlikely to need it.

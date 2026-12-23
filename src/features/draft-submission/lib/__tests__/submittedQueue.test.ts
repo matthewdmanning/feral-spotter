@@ -1,4 +1,7 @@
 import { act, waitFor } from '@testing-library/react-native'
+import { File, Paths } from 'expo-file-system'
+import { MAX_PHOTO_BYTES } from '@/src/shared/config/submissionLimits'
+import { submissionCopy } from '@/src/shared/config/text'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import {
   hydrateSubmittedQueue,
@@ -166,4 +169,35 @@ it('starts no new entry while two failed ones hold a grant', async () => {
   await act(() => processSubmittedQueue({ retryNow: true }))
   expect(attempted.slice(2)).toEqual(ids)
   expect(entries()).toEqual([])
+})
+
+// Failure caught: a Sighting that can never upload, shown as "Upload will
+// retry" with no word of why.
+it.each([
+  ['photo_file_missing', null],
+  ['photo_too_large', MAX_PHOTO_BYTES],
+  [undefined, MAX_PHOTO_BYTES - 1],
+])('gives the reason %s for a failed photo of %s bytes', async (why, bytes) => {
+  const file = new File(Paths.document, `photo-${bytes}.jpg`)
+  if (bytes !== null) {
+    file.create({ intermediates: true, overwrite: true })
+    file.write(new Uint8Array(bytes))
+  }
+  jest
+    .mocked(uploadSubmissionPhoto)
+    .mockRejectedValue(new Error('storage/unknown'))
+  useSubmittedQueueStore.setState({
+    entries: [
+      queuedSubmission({
+        uid: 'owner',
+        photos: [submissionPhoto({ uri: file.uri })],
+      }),
+    ],
+  })
+
+  await act(() => processSubmittedQueue())
+
+  expect(entries()[0].status).toBe('failed')
+  expect(entries()[0].refusal).toBe(why)
+  if (why) expect(submissionCopy.alerts.uploadRefused[why]).toBeTruthy()
 })

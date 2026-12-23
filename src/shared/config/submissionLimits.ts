@@ -22,6 +22,14 @@ export const MAX_PHOTOS = 10
 export const MAX_SUBMISSIONS_PER_UID = 250
 
 /**
+ * storage.rules refuses a photo, or its DNG, of this many bytes or more. The
+ * app only explains the refusal; the contract test keeps both equal to
+ * functions/.
+ */
+export const MAX_PHOTO_BYTES = 20 * 1024 * 1024
+export const MAX_RAW_PHOTO_BYTES = 64 * 1024 * 1024
+
+/**
  * The release project's Storage bucket, which release builds upload to
  * (ADR-0005). A dev flavor build uses its own Firebase project's default
  * bucket. functions/' storage triggers watch RELEASE_BUCKET_NAME in

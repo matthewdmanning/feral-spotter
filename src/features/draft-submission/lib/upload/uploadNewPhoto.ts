@@ -20,6 +20,7 @@ import {
   retainCapturedPhotoFile,
 } from '@/src/features/draft-submission/lib/capturedPhotoFiles'
 import type { PhotoUploadResponse, SubmissionPhoto } from '@/src/shared/types'
+import { photoFileProblem } from '@/src/features/draft-submission/lib/upload/photoFileProblem'
 import { UploadAdmissionError } from '@/src/features/draft-submission/lib/upload/uploadAdmission'
 import { LogBox } from 'react-native'
 
@@ -157,10 +158,13 @@ export function uploadNewPhoto(
           await onStale?.()
           return
         }
-        // LOGIC-5: keep the server's reason so Submit can say why.
+        // LOGIC-5: keep the reason, the server's or the file's own, so the
+        // Sightings screen can say why.
         // An earlier attempt's reason must not explain a different failure.
         const reason =
-          error instanceof UploadAdmissionError ? error.reason : undefined
+          error instanceof UploadAdmissionError
+            ? error.reason
+            : photoFileProblem(photo)
         if (reason || photo.upload_refusal)
           updatePhoto(photo.local_id, { upload_refusal: reason })
         console.error('[uploadNewPhoto]', photo.local_id, error)
