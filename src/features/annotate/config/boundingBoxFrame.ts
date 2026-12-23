@@ -42,13 +42,21 @@ export const MAX_ASPECT_RATIO = 3 // widest/tallest the box can go, either axis
 export const DEFAULT_BOX_FRACTION = 0.85 // initial box size, as a fraction of the shorter canvas axis
 export const A11Y_RESIZE_STEP = 8 // screen-reader grow/shrink step, per side
 
-// ─── #204: swipe-up-to-"Not in Photo" ───────────────────────────────────────
+// ─── #204, #603: swipe up or forward for "Not in Photo" ─────────────────────
 // Needs on-device tuning — starting points, not measured values. The same pan
 // positions the photo, so the bar is high (#603, lib/notInPhotoFlick.ts).
-export const NOT_IN_PHOTO_SWIPE_VELOCITY = 1000 // dp/sec, upward (negative velocityY)
-// Minimum upward travel: the larger of the two. The floor matters on a short
-// landscape canvas, where any fraction is within reach of an ordinary pan.
+export const NOT_IN_PHOTO_SWIPE_VELOCITY = 1000 // dp/sec, along the swipe
+// Minimum travel: the larger of the two, the fraction being of the canvas
+// height (up) or width (forward). The floor matters on a short landscape
+// canvas, where any fraction is within reach of an ordinary pan.
 export const NOT_IN_PHOTO_SWIPE_MIN_DISTANCE = 120 // dp
 export const NOT_IN_PHOTO_SWIPE_CANVAS_FRACTION = 0.3
-// Sideways travel allowed per unit of upward travel.
+// Drift across the swipe allowed per unit of travel along it.
 export const NOT_IN_PHOTO_SWIPE_MAX_SIDEWAYS = 0.5
+
+// ─── #604: iOS left-edge back swipe ─────────────────────────────────────────
+// Rightward travel: to start the gesture, and to count on release.
+export const EDGE_BACK_SWIPE_ACTIVATE_DISTANCE = 10 // dp
+export const EDGE_BACK_SWIPE_MIN_DISTANCE = 60 // dp
+// Vertical drift that gives the gesture up before it starts.
+export const EDGE_BACK_SWIPE_MAX_DRIFT = 20 // dp

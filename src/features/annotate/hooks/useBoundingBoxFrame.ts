@@ -42,7 +42,10 @@ import {
   halfExtentOnScreen,
   maxTranslateForScale,
 } from '@/src/features/annotate/lib/panClamp'
-import { isNotInPhotoFlick } from '@/src/features/annotate/lib/notInPhotoFlick'
+import {
+  isForwardSwipe,
+  isNotInPhotoFlick,
+} from '@/src/features/annotate/lib/notInPhotoFlick'
 import type { BoundingBox } from '@/src/shared/types/BoundingBox'
 import { useCallback, useEffect } from 'react'
 import { Gesture } from 'react-native-gesture-handler'
@@ -74,6 +77,11 @@ interface UseBoundingBoxFrameParams {
    * mirrors the Not in Photo button's own disabled condition.
    */
   onNotInPhoto?: () => void
+  /**
+   * Fires on a fast right-to-left swipe of the photo, not zoomed in (#603).
+   * Separate from onNotInPhoto: the caller keeps a box already on the photo.
+   */
+  onForwardSwipe?: () => void
 }
 
 export interface BoundingBoxFrameResult {
@@ -113,6 +121,7 @@ export function useBoundingBoxFrame({
   onConfirm,
   onZoomChange,
   onNotInPhoto,
+  onForwardSwipe,
 }: UseBoundingBoxFrameParams): BoundingBoxFrameResult {
   const userScale = useSharedValue(1)
   const userTranslateX = useSharedValue(0)
@@ -263,7 +272,11 @@ export function useBoundingBoxFrame({
   // A factory: the photo and the center dot each need their own Pan instance,
   // because one gesture object can only be attached to one GestureDetector.
   // Only the photo's own pan can flick: a drag from the dot is positioning.
-  const createPhotoPan = (testId: string, onFlick?: () => void) =>
+  const createPhotoPan = (
+    testId: string,
+    onFlickUp?: () => void,
+    onSwipeForward?: () => void,
+  ) =>
     Gesture.Pan()
       .withTestId(testId)
       .onStart(() => {
@@ -293,20 +306,29 @@ export function useBoundingBoxFrame({
       })
       .onEnd((e) => {
         'worklet'
-        // #204: a deliberate upward flick skips this photo.
-        if (
-          onFlick &&
-          isNotInPhotoFlick({
-            translationX: e.translationX,
-            translationY: e.translationY,
-            velocityY: e.velocityY,
-            canvasHeight,
-            scale: userScale.value,
-            multiTouch: panMultiTouch.value,
-          })
-        ) {
-          runOnJS(onFlick)()
+        // #204, #603: a deliberate flick up or forward skips this photo.
+        const release = {
+          translationX: e.translationX,
+          translationY: e.translationY,
+          velocityX: e.velocityX,
+          velocityY: e.velocityY,
+          canvasWidth,
+          canvasHeight,
+          scale: userScale.value,
+          multiTouch: panMultiTouch.value,
         }
+        const skip =
+          onFlickUp && isNotInPhotoFlick(release)
+            ? onFlickUp
+            : onSwipeForward && isForwardSwipe(release)
+              ? onSwipeForward
+              : undefined
+        if (!skip) return
+        // A flick is not positioning: put the photo back, so a kept box still
+        // matches the frame when the user returns.
+        userTranslateX.value = savedTranslateX.value
+        userTranslateY.value = savedTranslateY.value
+        runOnJS(skip)()
       })
 
   const doubleTap = Gesture.Tap()
@@ -362,6 +384,7 @@ export function useBoundingBoxFrame({
   const pan = createPhotoPan(
     PHOTO_PAN_TEST_ID,
     onNotInPhoto,
+    onForwardSwipe,
   ).blocksExternalGesture(leftHandle, rightHandle, topHandle, bottomHandle)
   const dotPan = createPhotoPan(DOT_PAN_TEST_ID).blocksExternalGesture(
     leftHandle,

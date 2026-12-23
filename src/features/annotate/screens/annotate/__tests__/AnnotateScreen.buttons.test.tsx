@@ -74,6 +74,7 @@ const baseAnnotatePass: ReturnType<typeof useAnnotatePass> = {
   carouselRef: { current: null },
   handleConfirmBox,
   handleNotInPhoto,
+  handleForwardSwipe: jest.fn(),
   handleBoxingComplete,
   clearActiveCat,
   handleAbandonPass,

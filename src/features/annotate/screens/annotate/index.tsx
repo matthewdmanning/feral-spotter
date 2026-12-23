@@ -8,6 +8,7 @@ import {
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { TextButton } from '@/src/shared/ui/atoms/TextButton'
 import { AnnotateCarouselItem } from '@/src/features/annotate/components/AnnotateCarouselItem'
+import { EdgeBackSwipe } from '@/src/features/annotate/components/EdgeBackSwipe'
 import { InsetCropBubble } from '@/src/features/annotate/components/InsetCropBubble'
 import { TutorialOverlay } from '@/src/features/annotate/components/TutorialOverlay'
 import { ANNOTATION_TUTORIAL_STEPS } from '@/src/features/annotate/config/tutorial'
@@ -39,6 +40,7 @@ export default function AnnotateScreen() {
     carouselRef,
     handleConfirmBox,
     handleNotInPhoto,
+    handleForwardSwipe,
     handleBoxingComplete,
     handlePrevPhoto,
     handleCancel,
@@ -54,8 +56,8 @@ export default function AnnotateScreen() {
     if (isEmpty) leaveEmptyPass()
   }, [isEmpty])
   // Back and the Android edge-swipe are the same JS event: both step back one
-  // photo and leave from the first (#604). The stack's own swipe stays off, so
-  // it cannot compete with the photo pan.
+  // photo and leave from the first (#604). iOS cannot swipe a fullScreenModal
+  // away, so EdgeBackSwipe below does the same there.
   useBackHandler(() => {
     handleBack()
     return true
@@ -143,11 +145,16 @@ export default function AnnotateScreen() {
                 height={carouselHeight}
                 onConfirm={(box) => handleConfirmBox(box, item.local_id)}
                 onNotInPhoto={() => handleNotInPhoto(item.local_id)}
+                onForwardSwipe={() => handleForwardSwipe(item.local_id)}
                 highlight={ringed}
               />
             )}
           />
         )}
+
+        {/* Over the photos, so only once they are laid out. Before the inset
+            crop, so the bubble stays on top of it. */}
+        {carouselHeight > 0 && <EdgeBackSwipe onBack={handleBack} />}
 
         {/* Floating inset crop (#174) — hidden until the first box is
             confirmed for the current cat (activeCatId is null until then).

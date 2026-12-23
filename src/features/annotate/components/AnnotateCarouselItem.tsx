@@ -55,10 +55,12 @@ interface AnnotateCarouselItemProps {
   height: number
   /** Called with the confirmed frame — caller persists it and advances */
   onConfirm: (box: BoxInput) => void
-  /** Called when the photo crosses the zoomed-in threshold (box-annotation-crop-frame.md: the carousel never swipes horizontally either way) */
+  /** Called when the photo crosses the zoomed-in threshold (box-annotation-crop-frame.md: the carousel itself never swipes) */
   onZoomChange?: (zoomedIn: boolean) => void
   /** Called on a fast upward flick of the photo (#204) — same effect as the Not in Photo button */
   onNotInPhoto?: () => void
+  /** Called on a fast right-to-left swipe of the photo (#603) */
+  onForwardSwipe?: () => void
   /** Controls the Tutorial's current step rings (#601) */
   highlight?: TutorialTarget[]
 }
@@ -76,6 +78,7 @@ export function AnnotateCarouselItem({
   onConfirm,
   onZoomChange,
   onNotInPhoto,
+  onForwardSwipe,
   highlight = [],
 }: AnnotateCarouselItemProps) {
   const { theme } = useUnistyles()
@@ -144,6 +147,7 @@ export function AnnotateCarouselItem({
     // gesture no longer needs an activeCatId gate — matches the button,
     // which dropped its disabled={!activeCatId} for the same reason.
     onNotInPhoto,
+    onForwardSwipe,
   })
 
   const imageStyle = useAnimatedStyle(() => ({
@@ -260,6 +264,8 @@ export function AnnotateCarouselItem({
               cachePolicy="memory-disk"
               style={{ width, height }}
               contentFit="contain"
+              // Full resolution, so a zoomed-in cat stays sharp (#602).
+              allowDownscaling={false}
               onLoad={(e) =>
                 setNatural({ w: e.source.width, h: e.source.height })
               }
