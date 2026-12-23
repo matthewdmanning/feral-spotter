@@ -32,22 +32,20 @@ import { submissionPhoto } from '@/src/test-utils/photoFixtures'
  * The user removes photos from the current Sighting, from any screen that
  * shows them, and may add others. The failures caught: a removed camera file
  * left on disk or a Library original deleted; boxes or cat links left on a
- * removed photo; a saved cat's boxes lost; an unsaved cat dropped without
- * asking; answers on an open cat form lost without asking, or asked about after
- * that form is gone; Back out of that form losing answers without asking; a
- * save, a removal or agreed discard asked about again; the wrong screen afterwards; a full Sighting with no way
- * out.
+ * removed photo; a saved cat's boxes lost; an unsaved cat or its form answers
+ * dropped when opening Manage Photos; Back out of that form losing answers
+ * without asking; a save or removal asked about again; the wrong screen
+ * afterwards; a full Sighting with no way out.
  *
  * States: the screen the user is on.
  * - details: Sighting Details, with one saved cat boxed on the first photo.
  * - annotate / form: Box Annotation or Cat Observations with an unsaved cat.
- * - abandon: asked whether to drop that unsaved cat.
  * - limit: the photo-limit popup over Sighting Details with 10 photos.
  * - manage / removed / added: Manage Photos, before and after a change.
  * - camera: Camera, opened from Manage Photos.
  * - ready: Sighting Details after no new photos, headed Submit Sighting.
  * - boxing: Box Annotation after new photos.
- * Events: MANAGE, ABANDON, ADD_AT_LIMIT, REMOVE, ADD, CAPTURE, DONE.
+ * Events: MANAGE, ADD_AT_LIMIT, REMOVE, ADD, CAPTURE, DONE.
  */
 
 jest.mock('@/src/features/camera-control/components/CameraThumb', () => ({
@@ -125,9 +123,11 @@ const machine = createMachine({
       },
     },
     details: { on: { MANAGE: 'manage' } },
-    annotate: { on: { MANAGE: 'abandon' } },
-    form: { on: { MANAGE: 'abandon' } },
-    abandon: { on: { ABANDON: 'manage' } },
+    annotate: { on: { MANAGE: 'managePass' } },
+    form: { on: { MANAGE: 'managePass' } },
+    managePass: { on: { REMOVE: 'removedPass' } },
+    removedPass: { on: { DONE: 'returnedToPass' } },
+    returnedToPass: {},
     full: { on: { ADD_AT_LIMIT: 'limit' } },
     limit: { on: { MANAGE: 'manage' } },
     manage: { on: { REMOVE: 'removed', ADD: 'camera' } },
@@ -190,9 +190,35 @@ const testParams = {
     form: () => {
       expect(screen.getByText('Clear')).toBeOnTheScreen()
     },
-    abandon: () => {
-      expect(screen.getByText('Remove this cat?')).toBeOnTheScreen()
+    managePass: async () => {
+      await waitFor(onManage)
+      expect(screen.queryByText('Remove this cat?')).toBeNull()
+      expect(useActiveCatFlowStore.getState().activeCatId).toBe('unsaved')
+      expect(
+        useBoundingBoxStore.getState().getBoxesForCat('unsaved'),
+      ).toHaveLength(1)
       expect(savedBoxes()).toBe(1)
+    },
+    removedPass: () => {
+      onManage()
+      expect(photoIds()).not.toContain('p1')
+      expect(cached('p1').exists).toBe(false)
+      expect(savedBoxes()).toBe(0)
+      expect(
+        useBoundingBoxStore.getState().getBoxesForCat('unsaved'),
+      ).toHaveLength(1)
+      expect(useSubmissionStore.getState().cats).toEqual([
+        expect.objectContaining({ local_id: 'saved', photo_local_ids: [] }),
+      ])
+    },
+    returnedToPass: async () => {
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Done' })).toBeNull(),
+      )
+      expect(useActiveCatFlowStore.getState().activeCatId).toBe('unsaved')
+      expect(
+        useBoundingBoxStore.getState().getBoxesForCat('unsaved'),
+      ).toHaveLength(1)
     },
     full: () => {
       expect(photoIds()).toHaveLength(10)
@@ -304,12 +330,12 @@ describe('Manage Photos — model-based test', () => {
       ['START_DETAILS', 'MANAGE', 'REMOVE', 'ADD', 'CAPTURE', 'DONE'],
     ],
     [
-      'from Box Annotation, asking about the unsaved cat',
-      ['START_ANNOTATE', 'MANAGE', 'ABANDON', 'REMOVE', 'DONE'],
+      'from Box Annotation, preserving the unsaved cat and boxes',
+      ['START_ANNOTATE', 'MANAGE', 'REMOVE', 'DONE'],
     ],
     [
-      'from Cat Observations, asking about the unsaved cat',
-      ['START_FORM', 'MANAGE', 'ABANDON', 'REMOVE', 'DONE'],
+      'from Cat Observations, preserving the unsaved cat and boxes',
+      ['START_FORM', 'MANAGE', 'REMOVE', 'DONE'],
     ],
     [
       'at the photo limit, remove then add',
@@ -350,26 +376,20 @@ it('removes a Library pick without touching a file outside the app cache', async
   expect(original.exists).toBe(true)
 })
 
-// A saved cat's edits live only in the form until Save.
-it('asks before discarding unsaved edits to a saved cat', async () => {
+// Manage Photos keeps the open Cat Form mounted beneath, so unsaved edits
+// survive without any destructive prompt.
+it('preserves unsaved edits to a saved cat across Manage Photos', async () => {
   await start('/submission/create')
-  await act(async () => router.push('/submission/cats?edit=saved'))
-
-  await press('Manage Photos')
-  expect(screen.queryByText('Discard your changes?')).toBeNull()
-  await press('Done')
   await act(async () => router.push('/submission/cats?edit=saved'))
 
   await press('Sex')
   await userEvent.setup().press(screen.getByRole('radio', { name: 'Female' }))
   await press('Manage Photos')
-  expect(screen.getByText('Discard your changes?')).toBeOnTheScreen()
-  await pressDialogButton('Cancel')
-  expect(screen.getByText('Clear')).toBeOnTheScreen()
-
-  await press('Manage Photos')
-  await pressDialogButton('Discard changes')
+  expect(screen.queryByText('Discard your changes?')).toBeNull()
   await waitFor(onManage)
+
+  await press('Done')
+  await waitFor(() => expect(screen.getByText('Female')).toBeOnTheScreen())
 })
 
 /** Answers one question on the open Cat Observations form. */
@@ -378,13 +398,13 @@ async function chooseSex() {
   await userEvent.setup().press(screen.getByRole('radio', { name: 'Female' }))
 }
 
-// The popup is not the form's own button, and it opens over the camera while
-// Cat Observations stays mounted beneath.
+// The popup opens over the camera or Cat Observations; Manage Photos stays on
+// top so nothing unsaved is dropped.
 it.each([
   ['over Cat Observations', false],
   ['over the camera', true],
 ])(
-  'asks from the photo-limit popup %s with unsaved edits to a saved cat',
+  'preserves unsaved edits from the photo-limit popup %s',
   async (_, fromCamera) => {
     await start('/submission/create', 10)
     await act(async () => router.push('/submission/cats?edit=saved'))
@@ -393,26 +413,25 @@ it.each([
 
     await act(async () => showPhotoLimitReached())
     await pressDialogButton('Manage Photos')
-    expect(screen.getByText('Discard your changes?')).toBeOnTheScreen()
-    await pressDialogButton('Cancel')
+    expect(screen.queryByText('Discard your changes?')).toBeNull()
+    await waitFor(onManage)
+    await press('Done')
     if (fromCamera) await act(async () => router.back())
-    expect(screen.getByText('Female')).toBeOnTheScreen()
+    await waitFor(() => expect(screen.getByText('Female')).toBeOnTheScreen())
   },
 )
 
-it('asks about a described cat that has no boxes, and Cancel keeps it', async () => {
+it('preserves a described cat that has no boxes across Manage Photos', async () => {
   await start('/submission/create')
   await act(async () => router.push('/submission/cats'))
   await chooseSex()
 
   await press('Manage Photos')
-  expect(screen.getByText('Discard your changes?')).toBeOnTheScreen()
-  await pressDialogButton('Cancel')
-  expect(screen.getByText('Female')).toBeOnTheScreen()
-
-  await press('Manage Photos')
-  await pressDialogButton('Discard changes')
+  expect(screen.queryByText('Discard your changes?')).toBeNull()
   await waitFor(onManage)
+
+  await press('Done')
+  await waitFor(() => expect(screen.getByText('Female')).toBeOnTheScreen())
 })
 
 it('does not ask about an untouched new form', async () => {
@@ -491,17 +510,16 @@ describe('leaving Cat Observations with unsaved answers', () => {
     expect(screen.queryByText('Clear')).toBeNull()
   })
 
-  it('an agreed discard is not asked again on leaving Manage Photos', async () => {
+  it('returns from Manage Photos without dropping unsaved edits', async () => {
     await start('/submission/create')
     await act(async () => router.push('/submission/cats?edit=saved'))
     await chooseSex()
     await press('Manage Photos')
-    await pressDialogButton('Discard changes')
     await waitFor(onManage)
 
     await press('Done')
 
-    await onDetails()
+    await waitFor(() => expect(screen.getByText('Female')).toBeOnTheScreen())
     expect(asked()).toBeNull()
   })
 })

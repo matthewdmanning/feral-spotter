@@ -19,8 +19,7 @@ type Field = keyof CatFormValues
 
 /** Layout only; labels and options come from CAT_ATTRIBUTES. */
 const SECTIONS: { title?: string; fields: Field[] }[] = [
-  { fields: ['age', 'sex', 'earTipped'] },
-  { fields: ['hairLength'] },
+  { fields: ['age', 'sex', 'earTipped', 'hairLength'] },
   {
     title: submissionCopy.cat.coatHeader,
     fields: ['pattern', 'color', 'secondColor'],

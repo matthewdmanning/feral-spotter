@@ -2,20 +2,26 @@ import { StyleSheet } from 'react-native-unistyles'
 import { fieldSurface } from '@/src/shared/ui/atoms/TextField.styles'
 
 export const styles = StyleSheet.create((theme) => ({
-  // The basis is the content's width. Growing shares out what is left of a
-  // row; shrinking keeps a long field inside a narrow one.
+  // Sized to content rather than stretching across leftover row width;
+  // shrinking keeps a long label or option inside a narrow card.
   field: {
-    flexGrow: 1,
+    flexGrow: 0,
     flexShrink: 1,
     maxWidth: '100%',
-    gap: theme.spacing.sm,
+    alignItems: 'flex-start',
+    gap: theme.spacing.xs,
   },
   label: { ...theme.textVariants.labelSmall, color: theme.colors.muted },
-  // Fills the field, so triggers in one row stay level when a label wraps.
+  // Sized to its longest option via `valueColumn`'s hidden sizer;
+  // marginTop keeps triggers in one row level if a sibling label wraps.
   trigger: {
     ...fieldSurface(theme),
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    minHeight: theme.controlHeight.touchTarget,
     marginTop: 'auto',
     paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
