@@ -141,15 +141,7 @@ export default function CatObservationScreen() {
               <AppButton variant="warning" onPress={form.handleClear}>
                 {commonCopy.clear}
               </AppButton>
-              <AppButton
-                variant="secondary"
-                onPress={() =>
-                  openManagePhotos({
-                    // A new cat is asked about as a whole.
-                    unsavedEdits: Boolean(existingCat) && form.isDirty,
-                  })
-                }
-              >
+              <AppButton variant="secondary" onPress={() => openManagePhotos()}>
                 {submissionCopy.managePhotos.title}
               </AppButton>
               <AppButton variant="secondary" onPress={addMoreAndReturn}>

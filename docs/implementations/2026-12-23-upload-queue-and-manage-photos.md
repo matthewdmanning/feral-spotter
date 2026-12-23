@@ -46,7 +46,8 @@ Part of #597. Design: [ADR-0013](../adr/0013-submitted-sighting-upload-queue.md)
 
 - Manage Photos asks before dropping an unsaved cat, so that "no new photos
   returns to Sighting Details" never loses one silently.
-- Unsaved edits to a saved cat's form are lost, as with header Back.
+- Unsaved answers on an open Cat Observations form are dropped only after
+  "Discard your changes?" is confirmed.
 
 ## Needs test drive
 
@@ -64,3 +65,8 @@ Part of #597. Design: [ADR-0013](../adr/0013-submitted-sighting-upload-queue.md)
 
 **Purpose:** the #614 review found untested retry and leave-screen behaviour.
 **Change:** tests for `SubmittedQueueRuntime`, retry delay growth and the unsaved-edit warning. `flow.managePhotos` now fakes only Storage and uses FlashList's `jestSetup`. Flick gesture wiring is covered in `useBoundingBoxFrame.flick.test.tsx`.
+
+## 2026-12-23 — Manage Photos keeps unsaved answers
+
+**Purpose:** Review of #614: the photo-limit popup, and a described cat with no boxes, lost answers without asking.
+**Change:** an open Cat Form reports unsaved answers to `useUnsavedCatFormStore`, and `openManagePhotos` reads it, so every entry point asks "Discard your changes?". The `unsavedEdits` parameter is gone. Manage Photos' bottom buttons add the bottom inset.

@@ -1,7 +1,8 @@
 /**
  * features/draft-submission/hooks/useCatForm.ts
  * Manages the cat observation fields.
- * No store, API, or navigation dependencies — pure form state.
+ * No API or navigation dependencies. Its only store write reports unsaved
+ * answers (useUnsavedCatFormStore).
  */
 
 import { commonCopy, submissionCopy } from '@/src/shared/config/text'
@@ -19,6 +20,7 @@ import type {
   Owned,
 } from '@/src/shared/types'
 import { CAT_ATTRIBUTES } from '@/src/features/draft-submission/lib/attributes'
+import { useReportUnsavedCatForm } from '@/src/features/draft-submission/hooks/useUnsavedCatFormStore'
 import { useCallback, useState } from 'react'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -125,6 +127,7 @@ export function useCatForm(existingCat?: ObservedCat): CatForm {
   const isDirty =
     profilePhotoId !== saved.profilePhotoId ||
     CAT_ATTRIBUTES.some((a) => values[a.key] !== saved.values[a.key])
+  useReportUnsavedCatForm(isDirty)
 
   return {
     ...values,

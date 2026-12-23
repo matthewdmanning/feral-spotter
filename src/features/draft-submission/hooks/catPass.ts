@@ -33,6 +33,7 @@
 import { useActiveCatFlowStore } from '@/src/features/draft-submission/hooks/useActiveCatFlowStore'
 import { useBoundingBoxStore } from '@/src/features/draft-submission/hooks/useBoundingBoxStore'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
+import { useUnsavedCatFormStore } from '@/src/features/draft-submission/hooks/useUnsavedCatFormStore'
 import {
   commonCopy,
   navigationCopy,
@@ -158,14 +159,13 @@ export function leaveEmptyPass(): void {
 
 /**
  * Opens Manage Photos, from any screen. The pass ends there: a saved cat
- * keeps its boxes. An unsaved cat, or unsaved form edits, are only dropped
- * once the user agrees. `fromAnnotate` replaces Annotate, so it is not left
- * beneath.
+ * keeps its boxes. An unsaved cat, or unsaved answers on an open Cat Form,
+ * are only dropped once the user agrees. `fromAnnotate` replaces Annotate, so
+ * it is not left beneath.
  */
 export function openManagePhotos({
   fromAnnotate = false,
-  unsavedEdits = false,
-}: { fromAnnotate?: boolean; unsavedEdits?: boolean } = {}): void {
+}: { fromAnnotate?: boolean } = {}): void {
   const open = () => {
     startFreshPass()
     if (fromAnnotate) router.replace(PHOTOS)
@@ -181,7 +181,7 @@ export function openManagePhotos({
   const { cat } = submissionCopy
   if (activeCatId && !recordedCatIds().includes(activeCatId)) {
     confirmDrop(cat.removeTitle, cat.abandonMessage, cat.abandonAction)
-  } else if (unsavedEdits) {
+  } else if (useUnsavedCatFormStore.getState().hasUnsavedAnswers) {
     confirmDrop(
       cat.discardEditsTitle,
       cat.discardEditsMessage,

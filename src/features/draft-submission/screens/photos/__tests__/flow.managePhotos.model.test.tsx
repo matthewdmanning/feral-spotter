@@ -32,7 +32,9 @@ import { submissionPhoto } from '@/src/test-utils/photoFixtures'
  * shows them, and may add others. The failures caught: a removed camera file
  * left on disk or a Library original deleted; boxes or cat links left on a
  * removed photo; a saved cat's boxes lost; an unsaved cat dropped without
- * asking; the wrong screen afterwards; a full Sighting with no way out.
+ * asking; answers on an open cat form lost without asking, or asked about after
+ * that form is gone; the wrong screen afterwards; a full Sighting with no way
+ * out.
  *
  * States: the screen the user is on.
  * - details: Sighting Details, with one saved cat boxed on the first photo.
@@ -365,5 +367,70 @@ it('asks before discarding unsaved edits to a saved cat', async () => {
 
   await press('Manage Photos')
   await pressDialogButton('Discard changes')
+  await waitFor(onManage)
+})
+
+/** Answers one question on the open Cat Observations form. */
+async function chooseSex() {
+  await press('Sex')
+  await userEvent.setup().press(screen.getByRole('radio', { name: 'Female' }))
+}
+
+// The popup is not the form's own button, and it opens over the camera while
+// Cat Observations stays mounted beneath.
+it.each([
+  ['over Cat Observations', false],
+  ['over the camera', true],
+])(
+  'asks from the photo-limit popup %s with unsaved edits to a saved cat',
+  async (_, fromCamera) => {
+    await start('/submission/create', 10)
+    await act(async () => router.push('/submission/cats?edit=saved'))
+    await chooseSex()
+    if (fromCamera) await act(async () => router.push('/camera'))
+
+    await act(async () => showPhotoLimitReached())
+    await pressDialogButton('Manage Photos')
+    expect(screen.getByText('Discard your changes?')).toBeOnTheScreen()
+    await pressDialogButton('Cancel')
+    if (fromCamera) await act(async () => router.back())
+    expect(screen.getByText('Female')).toBeOnTheScreen()
+  },
+)
+
+it('asks about a described cat that has no boxes, and Cancel keeps it', async () => {
+  await start('/submission/create')
+  await act(async () => router.push('/submission/cats'))
+  await chooseSex()
+
+  await press('Manage Photos')
+  expect(screen.getByText('Discard your changes?')).toBeOnTheScreen()
+  await pressDialogButton('Cancel')
+  expect(screen.getByText('Female')).toBeOnTheScreen()
+
+  await press('Manage Photos')
+  await pressDialogButton('Discard changes')
+  await waitFor(onManage)
+})
+
+it('does not ask about an untouched new form', async () => {
+  await start('/submission/create')
+  await act(async () => router.push('/submission/cats'))
+
+  await press('Manage Photos')
+
+  expect(screen.queryByText('Discard your changes?')).toBeNull()
+  await waitFor(onManage)
+})
+
+it('does not ask about a form that is gone', async () => {
+  await start('/submission/create')
+  await act(async () => router.push('/submission/cats?edit=saved'))
+  await chooseSex()
+  await act(async () => router.back())
+
+  await press('Manage Photos')
+
+  expect(screen.queryByText('Discard your changes?')).toBeNull()
   await waitFor(onManage)
 })

@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native-unistyles'
 
-export const styles = StyleSheet.create((theme) => ({
+export const styles = StyleSheet.create((theme, rt) => ({
   root: { flex: 1, backgroundColor: theme.colors.background },
   scroll: { flex: 1 },
   scrollContent: {
@@ -28,7 +28,8 @@ export const styles = StyleSheet.create((theme) => ({
   },
   bottomActions: {
     paddingHorizontal: theme.layout.gutter,
-    paddingBottom: theme.spacing.xl,
+    // Pinned below the scroll area, so it clears the system bar itself.
+    paddingBottom: rt.insets.bottom + theme.spacing.xl,
     paddingTop: theme.spacing.sm,
   },
 }))
