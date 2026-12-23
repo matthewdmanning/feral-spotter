@@ -1,5 +1,5 @@
 /**
- * screens/submission/location-picker
+ * features/draft-submission/screens/location-picker
  * Manual Submission-location selection on a device-native map (ADR 0002).
  * The map is draggable under a fixed centre pin; the Submission location is
  * whatever point sits under the pin when the user confirms. Reached for a

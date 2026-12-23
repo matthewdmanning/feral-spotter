@@ -23,6 +23,7 @@ import * as cache from '@/src/shared/lib/submissionCache'
 import { observedCat } from '@/src/test-utils/catFixtures'
 import { pressDialogButton } from '@/src/test-utils/dialog'
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
+import { queuedSubmission } from '@/src/test-utils/queueFixtures'
 import type { PhotoUploadResponse } from '@/src/shared/types'
 
 /**
@@ -286,31 +287,29 @@ describe('Finished and the saved upload queue — model-based test', () => {
   const journeys = [
     {
       name: 'Finished, the upload lands, metadata follows',
-      events: ['FINISHED', 'SUCCEED'],
+      events: ['FINISHED', 'SUCCEED'] as const,
     },
     {
       name: 'the app closes and reopens, the upload resumes',
-      events: ['FINISHED', 'RESTART', 'SUCCEED'],
+      events: ['FINISHED', 'RESTART', 'SUCCEED'] as const,
     },
     {
       name: 'a failed upload sends nothing and is retried',
-      events: ['FINISHED', 'FAIL', 'RETRY', 'SUCCEED'],
+      events: ['FINISHED', 'FAIL', 'RETRY', 'SUCCEED'] as const,
     },
     {
       name: 'a new Sighting and its Reset leave the submitted one alone',
-      events: ['FINISHED', 'NEW_SIGHTING', 'RESET', 'SUCCEED'],
+      events: ['FINISHED', 'NEW_SIGHTING', 'RESET', 'SUCCEED'] as const,
     },
     {
       name: 'another account uploads nothing; the owner resumes',
-      events: ['FINISHED', 'SWITCH_ACCOUNT', 'SWITCH_BACK', 'SUCCEED'],
+      events: ['FINISHED', 'SWITCH_ACCOUNT', 'SWITCH_BACK', 'SUCCEED'] as const,
     },
   ]
 
   journeys.forEach(({ name, events }) => {
     it(name, async () => {
-      const [path] = model.getPathsFromEvents(
-        events.map((type) => ({ type }) as never),
-      )
+      const [path] = model.getPathsFromEvents(events.map((type) => ({ type })))
       await path.test(testParams)
     })
   })
@@ -319,19 +318,16 @@ describe('Finished and the saved upload queue — model-based test', () => {
 it('start-up drops a draft the queue already owns, keeping its photos', async () => {
   // The app died after saving the entry and before clearing the draft.
   const { photos } = usePhotoStore.getState()
-  useSubmittedQueueStore.getState().add({
-    id: 'submitted-1',
-    uid: 'owner',
-    cacheId: 'row-1',
-    submission: useSubmissionStore.getState().submission,
-    cats: [observedCat()],
-    boxes: {},
-    photos,
-    sharing: null,
-    declines: null,
-    status: 'waiting',
-    attempts: 0,
-  })
+  useSubmittedQueueStore.getState().add(
+    queuedSubmission({
+      id: 'submitted-1',
+      uid: 'owner',
+      cacheId: 'row-1',
+      submission: useSubmissionStore.getState().submission,
+      cats: [observedCat()],
+      photos,
+    }),
+  )
   await discardUnsurvivingDraft(Date.now())
   expect(usePhotoStore.getState().photos).toEqual([])
   expect(await cache.getCurrentCacheId()).toBeNull()

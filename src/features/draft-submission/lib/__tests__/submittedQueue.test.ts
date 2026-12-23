@@ -18,6 +18,7 @@ import { UploadAdmissionError } from '@/src/features/draft-submission/lib/upload
 import * as cache from '@/src/shared/lib/submissionCache'
 import { observedCat } from '@/src/test-utils/catFixtures'
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
+import { queuedSubmission } from '@/src/test-utils/queueFixtures'
 
 jest.mock('@/src/features/draft-submission/lib/analytics', () => ({
   fireAnalyticsEvent: jest.fn(),
@@ -36,7 +37,10 @@ const landed = {
 
 beforeEach(async () => {
   jest.spyOn(console, 'error').mockImplementation(() => {})
-  useAuthStore.setState({ user: { uid: 'owner' } as never, isReady: true })
+  useAuthStore.setState({
+    user: { uid: 'owner', email: null },
+    isReady: true,
+  })
   jest.mocked(uploadSubmissionPhoto).mockResolvedValue(landed)
   await hydrateSubmittedQueue()
   await cache.createSubmissionCache('row', {
@@ -45,19 +49,13 @@ beforeEach(async () => {
   })
   await cache.transitionSubmission('row', 'Sending')
   // Uploaded before Finished, and waiting long enough to be swept.
-  useSubmittedQueueStore.getState().add({
-    id: 'sub',
-    uid: 'owner',
-    cacheId: 'row',
-    submission: { location_type: 'device', time_type: 'device' },
-    cats: [observedCat()],
-    boxes: {},
-    photos: [submissionPhoto({ uploaded: true, ...landed })],
-    sharing: null,
-    declines: null,
-    status: 'waiting',
-    attempts: 0,
-  })
+  useSubmittedQueueStore.getState().add(
+    queuedSubmission({
+      uid: 'owner',
+      cats: [observedCat()],
+      photos: [submissionPhoto({ uploaded: true, ...landed })],
+    }),
+  )
 })
 
 const entries = () => useSubmittedQueueStore.getState().entries

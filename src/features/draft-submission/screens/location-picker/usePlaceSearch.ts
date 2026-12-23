@@ -1,5 +1,5 @@
 /**
- * screens/submission/location-picker/usePlaceSearch.ts
+ * features/draft-submission/screens/location-picker/usePlaceSearch.ts
  * The search field's state: debounced Autocomplete, one session token from the
  * first request to the chosen place, and stale answers dropped.
  */

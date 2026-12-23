@@ -68,11 +68,6 @@ export const useUploadQueueStore = create<{ pendingCount: number }>(() => ({
   pendingCount: 0,
 }))
 
-/** True when nothing is queued or in flight. */
-export function isQueueIdle(): boolean {
-  return pending.size === 0
-}
-
 /** True while this photo's upload is queued or in flight. */
 export function isUploadPending(localId: string): boolean {
   return pending.has(localId)

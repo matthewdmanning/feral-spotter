@@ -32,13 +32,6 @@ jest.mock('@/src/features/annotate/hooks/useAnnotatePass', () => ({
 jest.mock('@/src/shared/hooks/useBackHandler', () => ({
   useBackHandler: jest.fn(),
 }))
-jest.mock('@/src/shared/hooks/useTutorialStore', () => ({
-  useTutorialStore: (sel: (s: object) => unknown) =>
-    sel({
-      annotation_tutorial_status: 'unseen',
-      setAnnotationTutorialStatus: jest.fn(),
-    }),
-}))
 jest.mock('react-native-reanimated-carousel', () => 'Carousel')
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,

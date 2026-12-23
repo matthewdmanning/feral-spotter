@@ -2,8 +2,8 @@ import { StyleSheet } from 'react-native-unistyles'
 import { fieldSurface } from '@/src/shared/ui/atoms/TextField.styles'
 
 export const styles = StyleSheet.create((theme) => ({
-  // flexBasis is the Dropdown's own estimate. Growing shares out what is
-  // left of a row; shrinking keeps a long field inside a narrow one.
+  // The basis is the content's width. Growing shares out what is left of a
+  // row; shrinking keeps a long field inside a narrow one.
   field: {
     flexGrow: 1,
     flexShrink: 1,
@@ -21,6 +21,9 @@ export const styles = StyleSheet.create((theme) => ({
     justifyContent: 'space-between',
     gap: theme.spacing.sm,
   },
+  valueColumn: { flexShrink: 1 },
+  // Takes width, not height: it only sizes the field.
+  sizer: { height: 0, overflow: 'hidden' },
   value: {
     ...theme.textVariants.body,
     color: theme.colors.text,

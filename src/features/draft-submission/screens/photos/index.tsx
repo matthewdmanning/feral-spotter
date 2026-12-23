@@ -6,9 +6,8 @@
  * lands on Sighting Details.
  */
 
-import { leaveManagePhotos } from '@/src/features/draft-submission/hooks/catPass'
 import { confirmRemovePhoto } from '@/src/features/draft-submission/hooks/confirmRemovePhoto'
-import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
+import { useManagePhotos } from '@/src/features/draft-submission/hooks/useManagePhotos'
 import { usePhotoEntrypoints } from '@/src/workflows/photo-entry/hooks/usePhotoEntrypoints'
 import {
   commonCopy,
@@ -21,26 +20,14 @@ import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { Text } from '@/src/shared/ui/atoms/Text'
 import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
 import { Image } from 'expo-image'
-import { useRef, useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { styles } from './index.styles'
 
 const copy = submissionCopy.managePhotos
 
 export default function ManagePhotosScreen() {
-  const photos = usePhotoStore((s) => s.photos)
+  const { photos, done } = useManagePhotos()
   const { addMore, addMoreAndReturn } = usePhotoEntrypoints()
-  // The photos on arrival: any other id on Done is a new one.
-  const [arrivedWith] = useState(
-    () => new Set(usePhotoStore.getState().photos.map((p) => p.local_id)),
-  )
-  // Once per visit: a second tap would navigate from the next screen.
-  const left = useRef(false)
-  const done = () => {
-    if (left.current) return
-    left.current = true
-    leaveManagePhotos(photos.some((p) => !arrivedWith.has(p.local_id)))
-  }
   useBackHandler(() => {
     done()
     return true

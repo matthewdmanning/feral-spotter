@@ -7,6 +7,7 @@ import { useAnnotatePass } from '@/src/features/annotate/hooks/useAnnotatePass'
 import { useBoundingBoxStore } from '@/src/features/draft-submission/hooks/useBoundingBoxStore'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
+import { boundingBox } from '@/src/test-utils/boxFixtures'
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
 
 /**
@@ -39,12 +40,7 @@ const THREE_PHOTOS = [
   submissionPhoto({ local_id: 'photo-3', uri: 'c', width: 1, height: 1 }),
 ]
 
-const box = {
-  lowerLeftX: 0.1,
-  lowerLeftY: 0.1,
-  upperRightX: 0.5,
-  upperRightY: 0.5,
-}
+const box = boundingBox()
 
 const navMachine = createMachine({
   id: 'annotateCarouselNav',

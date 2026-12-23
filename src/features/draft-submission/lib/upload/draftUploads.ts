@@ -18,9 +18,7 @@ import {
   cancelPhotoUpload as cancelQueuedPhoto,
   cancelQueuedUploads,
   dropQueuedUploads,
-  isQueueIdle,
   uploadNewPhoto,
-  useUploadQueueStore,
 } from '@/src/features/draft-submission/lib/upload/uploadNewPhoto'
 import { deleteSubmissionPhoto } from '@/src/features/draft-submission/lib/upload/firebaseUpload'
 import {
@@ -146,43 +144,4 @@ export function cancelPhotoUploads(submissionId?: string): void {
 /** Finished: the saved queue owns this Submission's uploads from here on. */
 export function handOffPhotoUploads(submissionId: string): void {
   dropQueuedUploads(submissionId)
-}
-
-export type UploadsOutcome = 'uploaded' | 'failed' | 'timeout'
-
-/**
- * Resolves once the draft's uploads settle:
- * - 'uploaded' when every photo is uploaded,
- * - 'failed' when nothing is uploading but some photo is not uploaded
- *   (a failure is reported at once, not after the timeout),
- * - 'timeout' when uploads are still running after `timeoutMs`.
- */
-export function whenUploadsSettled(timeoutMs: number): Promise<UploadsOutcome> {
-  return new Promise((resolve) => {
-    let done = false
-    const finish = (outcome: UploadsOutcome) => {
-      if (done) return
-      done = true
-      clearTimeout(timer)
-      unsubscribeStore()
-      unsubscribeQueue()
-      resolve(outcome)
-    }
-    const check = () => {
-      const { photos } = usePhotoStore.getState()
-      if (
-        photos.every(
-          (p) =>
-            p.uploaded &&
-            (p.raw_uri == null || p.raw_cloud_storage_path != null),
-        )
-      )
-        finish('uploaded')
-      else if (isQueueIdle()) finish('failed')
-    }
-    const timer = setTimeout(() => finish('timeout'), timeoutMs)
-    const unsubscribeStore = usePhotoStore.subscribe(check)
-    const unsubscribeQueue = useUploadQueueStore.subscribe(check)
-    check()
-  })
 }

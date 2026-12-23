@@ -1,5 +1,5 @@
 /**
- * screens/submission/location-picker/PlaceSearch.tsx
+ * features/draft-submission/screens/location-picker/PlaceSearch.tsx
  * The search field over the Map picker and its suggestions. The list carries
  * the "Google Maps" attribution Google requires beside its content.
  * https://developers.google.com/maps/documentation/places/web-service/policies

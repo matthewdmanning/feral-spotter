@@ -19,7 +19,6 @@ import {
   LOCATION_ACCURACY_THRESHOLD_M,
   LOCATION_STALE_THRESHOLD_MS,
 } from '@/src/core/location/location'
-import { askForLocationAccess } from '@/src/features/permissions/lib/locationAccessPrompt'
 import { locationPermission } from '@/src/features/permissions/lib/locationPermission'
 import * as Device from 'expo-device'
 import * as Location from 'expo-location'
@@ -69,6 +68,15 @@ let startInFlight = false
 const setState = (patch: Partial<LocationCaptureState>) =>
   useLocationCaptureStore.setState(patch)
 
+/**
+ * Returns a check that stays true until the capture is stopped, for a caller
+ * that awaits the user before starting it.
+ */
+export function captureSession(): () => boolean {
+  const generation = captureGeneration
+  return () => generation === captureGeneration
+}
+
 function stopWatching() {
   if (settleTimer) {
     clearTimeout(settleTimer)
@@ -102,29 +110,15 @@ function resolve() {
  * No-op while a fetch is actively in flight — the ongoing process cannot be
  * restarted, only allowed to settle or reacquire on its own schedule.
  *
- * `prompt: true` asks for any Location access that is missing, even while a
- * watch runs (#611). Only the camera passes it, as capture becomes possible:
- * that is the moment the user needs a Live fix (Apple HIG: ask when the
- * feature is used). A denial falls back to the Map picker (ADR 0002).
+ * Never prompts: the camera asks first (startCameraLiveFix).
  */
-export async function startLocationCapture({
-  prompt = false,
-}: { prompt?: boolean } = {}): Promise<void> {
+export async function startLocationCapture(): Promise<void> {
   if (!hasAcceptedConsent()) {
     if (__DEV__) console.log('[location] no consent — not starting')
     return
   }
 
-  const generation = captureGeneration
-  const isCurrent = () => generation === captureGeneration
-
-  let asked: boolean | undefined
-  if (prompt) {
-    asked = await askForLocationAccess(() => {
-      if (isCurrent()) void startLocationCapture()
-    })
-    if (!isCurrent()) return
-  }
+  const isCurrent = captureSession()
 
   if (getLocationCaptureState().status === 'pending') {
     if (__DEV__) console.log('[location] already pending — no-op')
@@ -135,7 +129,7 @@ export async function startLocationCapture({
   startInFlight = true
   let usable = false
   try {
-    usable = asked ?? (await locationPermission.check())
+    usable = await locationPermission.check()
   } finally {
     startInFlight = false
   }

@@ -1,11 +1,6 @@
 import { catCountLabel } from '@/src/shared/utils/catCountLabel'
-import {
-  formatCopy,
-  formatCount,
-  historyCopy,
-  submissionCopy,
-} from '@/src/shared/config/text'
-import { useSubmittedQueueStore } from '@/src/features/draft-submission/hooks/useSubmittedQueueStore'
+import { formatCopy, formatCount, historyCopy } from '@/src/shared/config/text'
+import { useUploadStatus } from '@/src/features/history/hooks/useUploadStatus'
 import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { memo } from 'react'
 import {
@@ -59,23 +54,7 @@ export const ReportCard = memo(function ReportCard({
   const when = formatDateTime(time)
   const action = sightingCardAction(cache, resumableId)
   const route = sightingRoute(cache, resumableId)
-  // #581: a submitted Sighting still in the upload queue says how far it is.
-  const queued = useSubmittedQueueStore((s) =>
-    s.entries.find((e) => e.cacheId === cache.id),
-  )
-  const upload = queued && [
-    formatCopy(historyCopy.upload.progress, {
-      uploaded: queued.photos.filter((p) => p.uploaded).length,
-      total: queued.photos.length,
-    }),
-    ...(queued.status === 'failed'
-      ? [
-          (queued.refusal &&
-            submissionCopy.alerts.uploadRefused[queued.refusal]) ||
-            historyCopy.upload.retry,
-        ]
-      : []),
-  ]
+  const upload = useUploadStatus(cache.id)
 
   const row = (
     <View style={[styles.row, stacked && styles.rowStacked]}>

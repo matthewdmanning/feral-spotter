@@ -56,3 +56,8 @@ Related: [organization sharing](2026-11-09-feat-organization-sharing.md), [inset
 
 **Purpose:** #610.
 **Change:** a "Manage Photos" button below Clear. See [the note](2026-12-23-upload-queue-and-manage-photos.md).
+
+## 2026-12-23 — fix
+
+**Purpose:** Review of #614: field widths were guessed, and Manage Photos dropped edits.
+**Change:** `Dropdown` sizes to its hidden option texts; `dropdownWidth.ts` is gone. Manage Photos asks before discarding a saved cat's unsaved edits (`useCatForm.isDirty`).

@@ -41,6 +41,10 @@ export const UNCERTAIN = {
   label: submissionCopy.cat.uncertain,
 } as const
 
+// Also offered as a Two-Color cat's second color.
+const BLACK = { value: 'black', label: 'Black' } as const
+const BLUE = { value: 'blue', label: 'Blue / Gray' } as const
+
 /**
  * Coat and color is one two-level choice: a group (stored as `pattern`), then
  * a coat inside it (stored as `color`). The Pattern and Color attributes
@@ -65,11 +69,7 @@ export const COAT_GROUPS: {
   {
     value: 'solid',
     label: 'Solid',
-    children: [
-      { value: 'black', label: 'Black' },
-      { value: 'blue', label: 'Blue / Gray' },
-      { value: 'white', label: 'White' },
-    ],
+    children: [BLACK, BLUE, { value: 'white', label: 'White' }],
   },
   {
     value: 'bicolor',
@@ -106,10 +106,6 @@ export function appliesTo(
 ): boolean {
   return !attribute.onlyForPattern || attribute.onlyForPattern === pattern
 }
-
-const [black, blue] = COAT_GROUPS.flatMap((g) =>
-  g.value === 'solid' ? g.children : [],
-)
 
 // Identity function used only for per-entry literal-type inference — lets
 // each entry's `options`/`default` narrow to that field's own type instead
@@ -191,8 +187,8 @@ export const CAT_ATTRIBUTES = [
     default: 'unknown',
     onlyForPattern: 'bicolor',
     options: [
-      black,
-      blue,
+      BLACK,
+      BLUE,
       { value: 'orange', label: submissionCopy.cat.secondColorOrange },
       { value: 'tabby', label: submissionCopy.cat.secondColorTabby },
       UNCERTAIN,

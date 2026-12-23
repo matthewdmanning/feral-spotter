@@ -6,6 +6,7 @@ import {
   useSubmittedQueueStore,
   type QueuedSubmission,
 } from '@/src/features/draft-submission/hooks/useSubmittedQueueStore'
+import { queuedSubmission } from '@/src/test-utils/queueFixtures'
 import { wipeDeviceData } from '@/src/workflows/account-deletion/lib/accountDeletion'
 
 jest.mock('@/src/features/auth/lib', () => ({
@@ -23,19 +24,7 @@ const file = (id: string) =>
 
 function queued(id: string, uid: string): QueuedSubmission {
   file(id).create({ intermediates: true, overwrite: true })
-  return {
-    id,
-    uid,
-    cacheId: `row-${id}`,
-    submission: { location_type: 'device', time_type: 'device' },
-    cats: [],
-    boxes: {},
-    photos: [],
-    sharing: null,
-    declines: null,
-    status: 'waiting',
-    attempts: 0,
-  }
+  return queuedSubmission({ id, uid, cacheId: `row-${id}` })
 }
 
 // Failures caught: an erased account's unsent photos left on the device, or

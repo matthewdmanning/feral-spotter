@@ -70,7 +70,12 @@ export interface CatProfilePic {
   setProfilePhotoId: (photoLocalId: string) => void
 }
 
-export type CatForm = CatFormValues & CatFormActions & CatProfilePic
+export type CatForm = CatFormValues &
+  CatFormActions &
+  CatProfilePic & {
+    /** True once an answer or the Profile Pic differs from what was saved. */
+    isDirty: boolean
+  }
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
@@ -81,6 +86,10 @@ export function useCatForm(existingCat?: ObservedCat): CatForm {
   const [values, setValues] = useState<CatFormValues>(() =>
     valuesOf(existingCat),
   )
+  const [saved] = useState(() => ({
+    values: valuesOf(existingCat),
+    profilePhotoId: existingCat?.profile_photo_local_id,
+  }))
   const setField = useCallback(
     <K extends keyof CatFormValues>(key: K, value: CatFormValues[K]) =>
       setValues((prev) =>
@@ -113,8 +122,13 @@ export function useCatForm(existingCat?: ObservedCat): CatForm {
     ])
   }, [])
 
+  const isDirty =
+    profilePhotoId !== saved.profilePhotoId ||
+    CAT_ATTRIBUTES.some((a) => values[a.key] !== saved.values[a.key])
+
   return {
     ...values,
+    isDirty,
     setField,
     handleClear,
     profilePhotoId,
