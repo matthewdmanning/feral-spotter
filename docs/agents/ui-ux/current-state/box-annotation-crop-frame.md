@@ -22,8 +22,8 @@ derives_from: []
 - Carousel swipe navigation — the horizontal swipe gesture for moving between photos on the annotate screen.
 - Forward swipe — a right-to-left swipe on the photo itself.
 - Hardware back button — the Android back button/gesture, indistinguishable at the JS event level from an Android edge-swipe.
-- iOS edge swipe — a rightward drag that starts at the left edge of the photo area.
-- "Done With This Cat" button — the control that ends the current cat's annotation pass; falls back to the abandon-pass flow itself when there's no active cat or no confirmed boxes yet.
+- iOS edge swipe — a rightward drag that starts at the left edge of the photo area, the top bar or the bottom buttons.
+- "Done With This Cat" button — the control that ends the current cat's annotation pass; ends the pass without a cat when there is no active cat or no confirmed box yet.
 
 ## Design Specifications
 
@@ -38,7 +38,8 @@ derives_from: []
 - Each photo shows the boxes of the cats already recorded, drawn in the photo's own pan and zoom. Each cat has one color from a fixed list of eight distinct colors (`catPalette` in `src/shared/config/themes.ts`). The color is set when the cat's first box or Not in Photo mark is saved, and never changes while the cat exists. Removing another cat does not change it. A removed cat's color is reused only after every color has been handed out once.
 - Cancel leaves the pass from any photo. The hardware back button, the Android edge-swipe and the iOS edge swipe go to the previous photo, and leave from the first. Leaving drops the unfinished cat's boxes and returns to the screen Annotate covered.
 - Leaving asks first, with the "Remove this cat?" warning, when the unfinished cat has any box or Not in Photo mark. Staying changes nothing. With nothing marked, leaving is immediate.
-- The iOS edge swipe area is a narrow strip on the left edge of the photo area, with a gap where the left resize handle can sit. A drag that starts away from the edge never goes back. Screen readers do not see the strip.
+- Finishing a pass that has Not in Photo marks but no box asks first, with the "No box for this cat" warning. This applies to "Done With This Cat" and to marking the last photo. Staying keeps the marks. Agreeing drops them and leaves with no cat. With nothing marked, finishing is immediate.
+- The iOS edge swipe area is a narrow strip on the left edge of the photo area, the top bar and the bottom buttons. It has a gap on the photo where the left resize handle can sit. Buttons in the strip still take taps. A drag that starts away from the edge never goes back. Screen readers do not see the strip.
 - Zoom goes up to 16 times the fitted photo.
 - Not in Photo by gesture takes a long, fast, mostly straight one-finger flick on the photo, not zoomed in: upward, or right to left (the forward swipe). A left-to-right swipe does nothing extra. A drag from the center dot or a handle never flicks.
 - On a photo that already has this cat's box, the forward swipe keeps the box and moves on, as a confirmed box does. The Not in Photo button and the upward flick mark Not in Photo, box or not.
@@ -55,4 +56,4 @@ derives_from: []
 - A forward swipe reads as "next photo", so it never erases a box already drawn. The upward flick and the button are explicit statements that the cat is absent.
 - Recorded cats' boxes appear so the user can see which cats are already boxed and avoid boxing one twice. A color per cat tells them apart. The color is stored per cat, not computed from its position, so removing a cat never recolors the others.
 - Back and an Android edge-swipe are the same event, and the iOS edge swipe matches it. Stepping back one photo at a time keeps a stray swipe from discarding a pass, while the first photo still has a way out.
-- Leaving drops every mark of the unfinished cat at once, so it is confirmed first; an untouched pass has nothing to lose.
+- Leaving drops every mark of the unfinished cat at once, so it is confirmed first; an untouched pass has nothing to lose. Finishing with only Not in Photo marks loses them the same way, so it asks too.
