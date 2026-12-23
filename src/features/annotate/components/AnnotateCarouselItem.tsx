@@ -31,6 +31,7 @@ import { containFit } from '@/src/shared/lib/geometry/cropProjection'
 import { previousCatBoxes } from '@/src/features/annotate/lib/previousBoxes'
 import type { BoundingBox } from '@/src/shared/types/BoundingBox'
 import type { SubmissionPhoto } from '@/src/shared/types'
+import type { TutorialTarget } from '@/src/shared/types/Tutorial'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { Image } from 'expo-image'
@@ -58,6 +59,8 @@ interface AnnotateCarouselItemProps {
   onZoomChange?: (zoomedIn: boolean) => void
   /** Called on a fast upward flick of the photo (#204) — same effect as the Not in Photo button */
   onNotInPhoto?: () => void
+  /** Controls the Tutorial's current step rings (#601) */
+  highlight?: TutorialTarget[]
 }
 
 const RESIZE_ACTIONS = [
@@ -73,8 +76,11 @@ export function AnnotateCarouselItem({
   onConfirm,
   onZoomChange,
   onNotInPhoto,
+  highlight = [],
 }: AnnotateCarouselItemProps) {
   const { theme } = useUnistyles()
+  const ringId = (target: TutorialTarget) =>
+    highlight.includes(target) ? `tutorial-highlight-${target}` : undefined
   const getBoxes = useBoundingBoxStore((s) => s.getBoxes)
   const boxes = useBoundingBoxStore((s) => s.boxes)
   const catColors = useBoundingBoxStore((s) => s.catColors)
@@ -283,7 +289,22 @@ export function AnnotateCarouselItem({
       </GestureDetector>
 
       {/* Center-anchored box crosshair — resizes as handles are dragged */}
-      <Animated.View pointerEvents="none" style={[styles.box, boxStyle]} />
+      <Animated.View
+        pointerEvents="none"
+        testID={ringId('box')}
+        style={[
+          styles.box,
+          highlight.includes('box') && styles.highlightRing,
+          boxStyle,
+        ]}
+      />
+      {highlight.includes('photo') && (
+        <View
+          pointerEvents="none"
+          testID={ringId('photo')}
+          style={styles.highlightInset}
+        />
+      )}
       <Animated.View
         pointerEvents="none"
         style={[
@@ -305,9 +326,14 @@ export function AnnotateCarouselItem({
       {handles.map((handle) => (
         <GestureDetector key={handle.label} gesture={handle.gesture}>
           <Animated.View
+            testID={ringId('handle')}
             style={[
               styles.handleTouchArea,
               { width: HANDLE_HITBOX_SIZE, height: HANDLE_HITBOX_SIZE },
+              highlight.includes('handle') && [
+                styles.round,
+                styles.highlightRing,
+              ],
               handle.style,
             ]}
             // Dragging is the only gesture, so screen readers get an
@@ -333,6 +359,7 @@ export function AnnotateCarouselItem({
       {/* Center dot — long-press to confirm, drag to pan */}
       <GestureDetector gesture={dotGesture}>
         <View
+          testID={ringId('dot')}
           style={[
             styles.dotTouchArea,
             {
@@ -341,6 +368,7 @@ export function AnnotateCarouselItem({
               width: DOT_HITBOX_SIZE,
               height: DOT_HITBOX_SIZE,
             },
+            highlight.includes('dot') && [styles.round, styles.highlightRing],
           ]}
         >
           <Animated.View style={[styles.dot, dotStyle]} />

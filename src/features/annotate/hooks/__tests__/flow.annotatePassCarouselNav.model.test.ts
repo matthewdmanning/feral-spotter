@@ -10,17 +10,27 @@ import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
 
 /**
- * Flow: reviewing photos for one cat
+ * Flow: reviewing photos for one cat (#604)
  * The user confirms a box or marks a photo Not in Photo, moves between photos,
- * and finishes the pass without advancing beyond the final photo.
+ * and finishes the pass without advancing beyond the final photo. Cancel
+ * leaves the pass from any photo; Back steps back a photo and leaves from the
+ * first one. Leaving keeps no box and no cat. It catches a user stuck in Box
+ * Annotation, or a box surviving a pass they cancelled.
  *
  * States:
  * - Photo 1, 2, or 3: current index and annotation evidence are in real stores.
  * - Pass complete: final photo remains selected and boxing can continue.
- * Events: confirm box, mark Not in Photo, choose Previous, finish boxing.
+ * - Left: the previous screen; no in-progress cat, box or absence mark.
+ * Events: confirm box, mark Not in Photo, choose Previous, Back, Cancel,
+ * finish boxing.
  */
 jest.mock('expo-router', () => ({
-  router: { replace: jest.fn(), dismissTo: jest.fn() },
+  router: {
+    replace: jest.fn(),
+    dismissTo: jest.fn(),
+    back: jest.fn(),
+    canGoBack: jest.fn(() => true),
+  },
 }))
 
 const THREE_PHOTOS = [
@@ -41,21 +51,35 @@ const navMachine = createMachine({
   initial: 'photo0',
   states: {
     photo0: {
-      on: { CONFIRM: 'photo1', NOT_IN_PHOTO: 'photo1' },
+      on: {
+        CONFIRM: 'photo1',
+        NOT_IN_PHOTO: 'photo1',
+        BACK: 'left',
+        CANCEL: 'left',
+      },
     },
     photo1: {
       on: {
         CONFIRM: 'photo2',
         NOT_IN_PHOTO: 'photo2',
         PREV: 'photo0',
+        BACK: 'photo0',
+        CANCEL: 'left',
       },
     },
     photo2: {
       // Last photo (index 2 of 3) — Confirm/Not in Photo record the result
       // but do not advance past the end.
-      on: { CONFIRM: 'completed', NOT_IN_PHOTO: 'completed', PREV: 'photo1' },
+      on: {
+        CONFIRM: 'completed',
+        NOT_IN_PHOTO: 'completed',
+        PREV: 'photo1',
+        BACK: 'photo1',
+        CANCEL: 'left',
+      },
     },
     completed: {},
+    left: {},
   },
 })
 
@@ -86,6 +110,13 @@ describe('useAnnotatePass — carousel navigation (model-based test)', () => {
       completed: () => {
         expect(hook.result.current.currentIndex).toBe(2)
       },
+      left: () => {
+        expect(router.back).toHaveBeenCalledTimes(1)
+        expect(useActiveCatFlowStore.getState().activeCatId).toBeNull()
+        expect(useBoundingBoxStore.getState().boxes).toEqual({})
+        expect(useBoundingBoxStore.getState().absences).toEqual({})
+        expect(useSubmissionStore.getState().cats).toEqual([])
+      },
     },
     events: {
       CONFIRM: async () => {
@@ -111,6 +142,8 @@ describe('useAnnotatePass — carousel navigation (model-based test)', () => {
         }
       },
       PREV: async () => await act(() => hook.result.current.handlePrevPhoto()),
+      BACK: async () => await act(() => hook.result.current.handleBack()),
+      CANCEL: async () => await act(() => hook.result.current.handleCancel()),
     },
   }
 
@@ -134,6 +167,24 @@ describe('useAnnotatePass — carousel navigation (model-based test)', () => {
     {
       name: 'Previous on the first photo is a no-op',
       events: [{ type: 'PREV' }],
+    },
+    {
+      name: 'Back walks to the first photo, then leaves with nothing kept',
+      events: [
+        { type: 'CONFIRM' },
+        { type: 'NOT_IN_PHOTO' },
+        { type: 'BACK' },
+        { type: 'BACK' },
+        { type: 'BACK' },
+      ],
+    },
+    {
+      name: 'Cancel on a later photo leaves with nothing kept',
+      events: [{ type: 'CONFIRM' }, { type: 'CANCEL' }],
+    },
+    {
+      name: 'Back on the first photo, before any mark, leaves',
+      events: [{ type: 'BACK' }],
     },
   ]
 

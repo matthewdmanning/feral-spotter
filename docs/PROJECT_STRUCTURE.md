@@ -31,7 +31,7 @@ src/
 │   ├── ui/{atoms,molecules,organisms}/   # Atomic Design UI kit
 │   ├── analytics/         # PostHog: client lifetime + identity (posthogClient), distinct id per account epoch (analyticsId), consent-gated capture + reportError (analytics), remote flags (featureFlags)
 │   ├── consent/           # consent store (disclosure, analytics, email opt-ins) + consent flow order
-│   ├── hooks/  lib/       # incl. the Submission store + shared history cache
+│   ├── hooks/  lib/       # incl. the Submission store, Tutorial status store + shared history cache
 │   └── config/  types/  utils/
 ├── server-types/  # tsconfig.server.json includes it by path
 └── test-utils/

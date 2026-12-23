@@ -1,12 +1,21 @@
 /**
  * features/annotate/config/tutorial.ts
- * Step content for the annotation tutorial overlay.
- * Copy lives in shared/config/text.ts. It is draft — see docs/planning/2026-07-14-annotation-tutorial-spec.md.
+ * Step content for the annotation tutorial overlay, and the controls each
+ * step rings on the annotate screen.
+ * Copy lives in shared/config/text.ts. It is draft — see docs/planning/grilling/2026-07-14-annotation-tutorial-spec.md.
  */
 
 import { tutorialCopy } from '@/src/shared/config/text'
-import type { TutorialStep } from '@/src/shared/types/Tutorial'
+import type { TutorialStep, TutorialTarget } from '@/src/shared/types/Tutorial'
 
-export const ANNOTATION_TUTORIAL_STEPS: TutorialStep[] = (
-  ['welcome', 'frame', 'adjust', 'confirm', 'done'] as const
-).map((id) => ({ id, ...tutorialCopy[id] }))
+const STEPS: [keyof typeof tutorialCopy, TutorialTarget[]][] = [
+  ['welcome', ['box']],
+  ['frame', ['photo']],
+  ['adjust', ['handle']],
+  ['confirm', ['dot', 'doneButton']],
+  ['done', ['doneButton']],
+]
+
+export const ANNOTATION_TUTORIAL_STEPS: TutorialStep[] = STEPS.map(
+  ([id, highlight]) => ({ id, highlight, ...tutorialCopy[id] }),
+)

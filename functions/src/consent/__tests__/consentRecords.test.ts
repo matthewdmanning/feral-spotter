@@ -9,6 +9,7 @@ import {
   type ConsentRecordDb,
   type ConsentSnapshot,
   type ConsentTombstone,
+  type TutorialStatus,
 } from '../consentRecords'
 
 /**
@@ -26,9 +27,15 @@ function memoryDb(): ConsentRecordDb & {
   const records = new Map<string, ConsentEvent[]>()
   const tombstones = new Map<string, ConsentTombstone>()
   const epochs = new Map<string, number>()
+  const tutorials = new Map<string, TutorialStatus>()
   return {
     records,
     tombstones,
+    setTutorialStatus: async (uid, status) => {
+      if (tombstones.has(tombstoneKey(uid))) return false
+      tutorials.set(uid, status)
+      return true
+    },
     analyticsEpoch: async (uid) => epochs.get(uid) ?? 0,
     advanceAnalyticsEpoch: async (uid, from) => {
       if (tombstones.has(tombstoneKey(uid))) return from + 1
@@ -45,6 +52,7 @@ function memoryDb(): ConsentRecordDb & {
       const snapshot: ConsentSnapshot = {
         revision: 0,
         analyticsEpoch: epochs.get(uid) ?? 0,
+        ...(tutorials.has(uid) && { tutorialStatus: tutorials.get(uid) }),
       }
       for (const [i, e] of (records.get(uid) ?? []).entries()) {
         const revision = i + 1
@@ -175,6 +183,23 @@ describe('handleConsentRecords', () => {
     await retireConsentRecords('u1', db, NOW)
 
     expect(await post(db, choice)).toEqual({ status: 410 })
+    expect(db.records.has('u1')).toBe(false)
+  })
+
+  it('saves the Tutorial status as a setting, not as a consent choice', async () => {
+    const db = memoryDb()
+
+    expect(await post(db, { tutorialStatus: 'skipped' })).toEqual({
+      status: 204,
+    })
+    expect(await post(db, { tutorialStatus: 'unseen' })).toEqual({
+      status: 400,
+    })
+
+    expect(await db.snapshot('u1')).toMatchObject({
+      revision: 0,
+      tutorialStatus: 'skipped',
+    })
     expect(db.records.has('u1')).toBe(false)
   })
 })

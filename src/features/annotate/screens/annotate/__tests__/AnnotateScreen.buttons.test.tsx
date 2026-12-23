@@ -32,7 +32,7 @@ jest.mock('@/src/features/annotate/hooks/useAnnotatePass', () => ({
 jest.mock('@/src/shared/hooks/useBackHandler', () => ({
   useBackHandler: jest.fn(),
 }))
-jest.mock('@/src/features/annotate/hooks/useTutorialStore', () => ({
+jest.mock('@/src/shared/hooks/useTutorialStore', () => ({
   useTutorialStore: (sel: (s: object) => unknown) =>
     sel({
       annotation_tutorial_status: 'unseen',
@@ -85,6 +85,8 @@ const baseAnnotatePass: ReturnType<typeof useAnnotatePass> = {
   clearActiveCat,
   handleAbandonPass,
   handlePrevPhoto,
+  handleCancel: jest.fn(),
+  handleBack: jest.fn(),
   handleRemovePhoto,
 }
 

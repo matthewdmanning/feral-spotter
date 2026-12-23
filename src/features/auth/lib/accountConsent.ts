@@ -18,11 +18,16 @@ import {
   useConsentStore,
   type ConsentChoices,
 } from '@/src/shared/consent/useConsentStore'
+import { useTutorialStore } from '@/src/shared/hooks/useTutorialStore'
 
-/** How long sign-in waits for restored choices before asking instead. */
-export const RESTORE_TIMEOUT_MS = 4000
 /** Deadline for one request, token lookup included. */
 export const REQUEST_TIMEOUT_MS = 10_000
+/**
+ * How long sign-in waits for restored choices before asking instead. As long
+ * as the request itself may take, so a cold-started function is not asked
+ * over (#599). A failed request ends the wait at once.
+ */
+export const RESTORE_TIMEOUT_MS = REQUEST_TIMEOUT_MS
 /** Waits between retries of a failed refresh or send; the last repeats. */
 export const RETRY_DELAYS_MS = [2_000, 10_000, 30_000, 120_000, 600_000]
 
@@ -127,7 +132,7 @@ async function sendPending(uid: string): Promise<void> {
     const choice = pendingRecords.at(0)
     const observation = devicePermissionRecords[uid]?.at(0)
     const next = choice ?? observation
-    if (!next) return
+    if (!next) return sendTutorialStatus(uid, url)
     const response = await request(uid, url, {
       method: 'POST',
       body: JSON.stringify({
@@ -164,6 +169,26 @@ async function sendPending(uid: string): Promise<void> {
   }
 }
 
+/**
+ * The account's Tutorial status (#600), after the consent records. A 400 is a
+ * function deployed without it: the status stays owed for a later session,
+ * with no retry loop.
+ */
+async function sendTutorialStatus(uid: string, url: string): Promise<void> {
+  const { annotation_tutorial_status: status, owed_to } =
+    useTutorialStore.getState()
+  if (owed_to !== uid || status === 'unseen') return
+  const response = await request(uid, url, {
+    method: 'POST',
+    body: JSON.stringify({ tutorialStatus: status }),
+  })
+  if (!response || response.status === 400) return
+  if (!response.ok && response.status !== 410) {
+    throw new Error(`Consent records responded ${response.status}`)
+  }
+  useTutorialStore.getState().acknowledgeTutorialStatus(uid)
+}
+
 // ─── Refresh ─────────────────────────────────────────────────────────────────
 
 const refreshing = new Map<string, Promise<void>>()
@@ -185,9 +210,17 @@ export function refreshConsentChoices(uid: string): Promise<void> {
     if (!response.ok) {
       throw new Error(`Consent records responded ${response.status}`)
     }
-    const choices = (await response.json()) as ConsentChoices
+    const choices = (await response.json()) as ConsentChoices & {
+      tutorialStatus?: unknown
+    }
     if (isCurrentAccount(uid)) {
       useConsentStore.getState().restoreChoices(uid, choices)
+      const { tutorialStatus } = choices
+      if (tutorialStatus === 'skipped' || tutorialStatus === 'completed') {
+        useTutorialStore
+          .getState()
+          .restoreAnnotationTutorialStatus(tutorialStatus)
+      }
     }
   })()
     .then(() => succeeded(uid, 'refresh'))

@@ -49,6 +49,11 @@ export const styles = StyleSheet.create((theme, rt) => ({
     paddingBottom: rt.insets.bottom + theme.spacing.md,
     zIndex: 2,
   },
+  // Tutorial ring (#601): a shadow, so ringing the button moves nothing.
+  highlightRing: {
+    borderRadius: theme.radius.full,
+    boxShadow: `0 0 0 ${theme.cropFrame.highlightStroke}px ${theme.colors.highlight}`,
+  },
   // #375: the reason "← Previous" is disabled.
   disabledReason: {
     ...theme.textVariants.bodySmall,

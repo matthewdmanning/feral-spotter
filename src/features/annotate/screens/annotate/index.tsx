@@ -1,10 +1,12 @@
 import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
-import { annotateCopy, formatCopy } from '@/src/shared/config/text'
+import { annotateCopy, commonCopy, formatCopy } from '@/src/shared/config/text'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
+import { TextButton } from '@/src/shared/ui/atoms/TextButton'
 import { AnnotateCarouselItem } from '@/src/features/annotate/components/AnnotateCarouselItem'
 import { InsetCropBubble } from '@/src/features/annotate/components/InsetCropBubble'
 import { TutorialOverlay } from '@/src/features/annotate/components/TutorialOverlay'
 import { ANNOTATION_TUTORIAL_STEPS } from '@/src/features/annotate/config/tutorial'
+import type { TutorialStep } from '@/src/shared/types/Tutorial'
 import { useAnnotationTutorial } from '@/src/features/annotate/hooks/useAnnotationTutorial'
 import { useAnnotatePass } from '@/src/features/annotate/hooks/useAnnotatePass'
 import { useBackHandler } from '@/src/shared/hooks/useBackHandler'
@@ -31,27 +33,31 @@ export default function AnnotateScreen() {
     handleNotInPhoto,
     handleBoxingComplete,
     handlePrevPhoto,
+    handleCancel,
+    handleBack,
     handleRemovePhoto,
   } = useAnnotatePass()
   const [carouselHeight, setCarouselHeight] = useState(0)
 
-  // Buttons only, no swipe/back exit mid-pass (annotate is a fullScreenModal
-  // with gestureEnabled/headerShown off). BackHandler can't distinguish an
-  // edge-swipe from a physical back-press — they're the same JS event — so
-  // swallowing it here blocks both. "Done With This Cat" already covers
-  // every exit case: it falls back to handleAbandonPass itself whenever
-  // there's no active cat or no confirmed boxes yet (useActiveCatFlow).
-  //
   // Annotate never shows empty (#503): once the last photo is removed, the
   // pass ends on Cat List, which asks what next. Nothing renders meanwhile.
   const isEmpty = photos.length === 0
   useEffect(() => {
     if (isEmpty) leaveEmptyPass()
   }, [isEmpty])
-  useBackHandler(() => true)
+  // Back and the Android edge-swipe are the same JS event: both step back one
+  // photo and leave from the first (#604). The stack's own swipe stays off, so
+  // it cannot compete with the photo pan.
+  useBackHandler(() => {
+    handleBack()
+    return true
+  })
   const { width: screenWidth } = useWindowDimensions()
 
   const tutorial = useAnnotationTutorial()
+  const [tutorialStep, setTutorialStep] = useState<TutorialStep>()
+  const ringed = tutorialStep?.highlight ?? []
+  const ringsDone = ringed.includes('doneButton')
 
   if (isEmpty) return null
 
@@ -62,6 +68,9 @@ export default function AnnotateScreen() {
       {/* Top bar */}
       <View style={styles.topBar}>
         <View style={styles.topRow}>
+          <TextButton onPress={handleCancel} tone="muted">
+            {commonCopy.cancel}
+          </TextButton>
           <Text style={styles.counter}>
             {formatCopy(annotateCopy.counter, {
               current: currentIndex + 1,
@@ -104,6 +113,7 @@ export default function AnnotateScreen() {
 
       {/* Carousel — flex 1 */}
       <View
+        testID="annotate-photo-area"
         style={styles.carousel}
         onLayout={(e) => setCarouselHeight(e.nativeEvent.layout.height)}
       >
@@ -125,6 +135,7 @@ export default function AnnotateScreen() {
                 height={carouselHeight}
                 onConfirm={(box) => handleConfirmBox(box, item.local_id)}
                 onNotInPhoto={() => handleNotInPhoto(item.local_id)}
+                highlight={ringed}
               />
             )}
           />
@@ -173,13 +184,22 @@ export default function AnnotateScreen() {
           >
             {annotateCopy.notInPhoto}
           </AppButton>
-          <AppButton size="compact" onPress={handleBoxingComplete}>
-            {annotateCopy.doneWithCat}
-          </AppButton>
+          <View
+            testID={ringsDone ? 'tutorial-highlight-doneButton' : undefined}
+            style={ringsDone && styles.highlightRing}
+          >
+            <AppButton size="compact" onPress={handleBoxingComplete}>
+              {annotateCopy.doneWithCat}
+            </AppButton>
+          </View>
         </ButtonRow>
       </ScrollView>
 
-      <TutorialOverlay {...tutorial} steps={ANNOTATION_TUTORIAL_STEPS} />
+      <TutorialOverlay
+        {...tutorial}
+        steps={ANNOTATION_TUTORIAL_STEPS}
+        onStepShown={setTutorialStep}
+      />
     </View>
   )
 }

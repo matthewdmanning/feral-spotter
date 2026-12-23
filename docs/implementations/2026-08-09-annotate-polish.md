@@ -42,3 +42,23 @@ Also unverified: whether a fast double-tap could leak into the fling threshold, 
 **Purpose** — Returning from Cat Form could reopen the dismissed empty-photo prompt even when the photo count never changed (#506).
 
 **Change** — An already-open Cat List re-arms the prompt when its last photo goes away while another screen is active. The flow test covers returning to an already-empty Cat List and the library draft’s Just Describe path.
+
+## 2026-12-23 — fix: leave Box Annotation (#604)
+
+**Purpose:** Annotate had no Cancel and swallowed Back on every photo, so a user who tapped Add a Cat could not leave.
+**Change:** Cancel (top bar) leaves from any photo. Back steps to the previous photo and leaves from the first. Both call `leaveAnnotate()` (`catPass.ts`): drop the unfinished cat's boxes and absence marks, then `router.back()` (Home when there is nothing to go back to). A future entry point, such as Manage Photos (#610), gets the same leave path by pushing Annotate over itself; `leaveAnnotate()` keeps boxes of a cat already saved, so a pass that edits a saved cat needs its own cleanup. iOS has Cancel only: the stack swipe stays off. Tests: `flow.leaveBoxAnnotation.model.test.tsx`, `flow.annotatePassCarouselNav.model.test.ts`. Not device-driven.
+
+## 2026-12-23 — fix: Tutorial visuals (#601)
+
+**Purpose:** The walkthrough showed text over a dark screen. No visual had ever been built: `TutorialOverlay` drew only a text card on a full-screen scrim (65% dark in the dark theme).
+**Change:** The scrim is gone and each step rings the real control it names (`TutorialStep.highlight`): crop box, photo area, edge handles, center dot and Done With This Cat. The card is opaque and sits away from the ringed control; Skip moved into it. No sample photo, no new dependency. Test: `flow.tutorialHighlights.model.test.tsx`. Ring placement and card overlap need a device drive.
+
+## 2026-12-23 — extension: more zoom (#602)
+
+**Purpose:** Small or distant cats could not be framed tightly.
+**Change:** `MAX_SCALE` 8 → 16, so the smallest crop at full zoom is half as wide. Tests: `boundingBoxFrame.test.ts`, `useBoundingBoxFrame.framing.test.ts`. Image sharpness at 16x is not device-checked.
+
+## 2026-12-23 — fix: Not in Photo flick too easy (#603)
+
+**Purpose:** The flick shares its pan with positioning the photo, and fired after 40 dp of upward travel.
+**Change:** `lib/notInPhotoFlick.ts` requires one finger, no zoom, upward travel of at least the larger of 120 dp and 30% of the canvas height, sideways travel no more than half of it, and 1000 dp/s. A drag from the center dot no longer flicks (changes the [#585 behavior](2026-12-21-annotate-pan-from-dot.md)). Test: `notInPhotoFlick.test.ts`. Thresholds are untuned: needs a device drive in portrait and landscape.

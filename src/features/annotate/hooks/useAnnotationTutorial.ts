@@ -6,7 +6,7 @@
  */
 
 import { FEATURE_FLAGS } from '@/src/shared/config/constants'
-import { useTutorialStore } from '@/src/features/annotate/hooks/useTutorialStore'
+import { useTutorialStore } from '@/src/shared/hooks/useTutorialStore'
 import { EVENTS, captureEvent } from '@/src/shared/analytics/analytics'
 import { useState } from 'react'
 

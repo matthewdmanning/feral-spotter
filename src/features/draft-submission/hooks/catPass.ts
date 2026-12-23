@@ -9,9 +9,11 @@
  * The rules, collected:
  * - Annotate is replaced in when Cat List lands with nothing recorded
  *   (#173), and pushed otherwise.
- * - Leaving a pass names its destination, never router.back() (#203): the
+ * - Ending a pass names its destination, never router.back() (#203): the
  *   first cat's Annotate has no Cat List beneath it after the auto-skip's
  *   replace.
+ * - Cancel and Back are the exception (#604): they return to the screen
+ *   Annotate covers, whichever it is.
  * - Returning to Cat List pops to the one already on the stack, adding one
  *   only when the auto-skip replaced it away. A replace stacked another Cat
  *   List, with its own draft sync, on every pass.
@@ -95,6 +97,18 @@ export function finishBoxing(): void {
 export function abandonCatPass(): void {
   startFreshPass()
   if (recordedCatIds().length > 0) router.dismissTo(CAT_LIST)
+  else goHome()
+}
+
+/**
+ * Cancel or Back out of Annotate (#604): drops the unfinished cat's boxes and
+ * id, then returns to whatever Annotate covers. Whoever opens Annotate is
+ * returned to without naming itself here: Cat List after a push; the screen
+ * under the submission flow after the auto-skip's replace.
+ */
+export function leaveAnnotate(): void {
+  startFreshPass()
+  if (router.canGoBack()) router.back()
   else goHome()
 }
 

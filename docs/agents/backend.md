@@ -156,7 +156,7 @@ precedence over the GitHub values pulled into `.env.development.local`.
 | `EXPO_PUBLIC_DELETE_ACCOUNT_URL`     | `http://<host>:5001/<project>/us-central1/deleteAccount`        | Optional. Unset hides account deletion in Settings (#433)                                     |
 | `EXPO_PUBLIC_DELETE_USER_DATA_URL`   | `http://<host>:5001/<project>/us-central1/deleteUserData`       | Optional. Unset hides Delete My Data in Settings (#537)                                       |
 | `EXPO_PUBLIC_EXPORT_USER_DATA_URL`   | `http://<host>:5001/<project>/us-central1/exportUserData`       | Optional. Unset hides Download My Data in Settings                                            |
-| `EXPO_PUBLIC_CONSENT_RECORDS_URL`    | `http://<host>:5001/<project>/us-central1/consentRecords`       | Optional. Unset keeps consent choices on the device (ADR-0009)                                |
+| `EXPO_PUBLIC_CONSENT_RECORDS_URL`    | `http://<host>:5001/<project>/us-central1/consentRecords`       | Optional. Unset keeps consent and Tutorial status local (ADR-0009)                            |
 | `EXPO_PUBLIC_UNLINK_PROVIDER_URL`    | `http://<host>:5001/<project>/us-central1/unlinkSignInProvider` | Optional. Unset hides switching to email sign-in in Settings (#400)                           |
 | `EXPO_PUBLIC_ORGANIZATIONS_API_URL`  | `http://<host>:5001/<project>/us-central1/organizationsApi`     | Optional. Needs `EXPO_PUBLIC_ORGANIZATIONS=true`. Seed data with `npm run organizations:seed` |
 
@@ -221,7 +221,7 @@ checks), see [test-driving.md](test-driving.md).
 
 ## Consent records (ADR-0009)
 
-- `consentRecords` (`functions/src/consent/`): GET returns the caller's current choices; POST records one. The uid comes from the ID token only.
+- `consentRecords` (`functions/src/consent/`): GET returns the caller's current choices and Tutorial status; POST records one choice, or saves the Tutorial status (`{ tutorialStatus }`). The uid comes from the ID token only.
 - Firestore: `consentRecords/{uid}` (current), `consentRecords/{uid}/events` (append-only), `consentTombstones/{hash}` (erasure marker), and `consentTombstoneEvents/{hash}` (retained proof).
 - Erasure shrinks records to a tombstone with no uid, email, platform or app version. Both collections use the `expireAt` TTL policies in `firestore.indexes.json`. Deploy the indexes with the function to enable expiration after three years.
 - Client: `src/features/auth/lib/accountConsent.ts`. Emulator test: `functions/src/consent/emulator-tests/`.

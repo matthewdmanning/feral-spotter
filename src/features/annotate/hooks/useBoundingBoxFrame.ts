@@ -25,8 +25,6 @@ import {
   MAX_SCALE,
   MIN_HALF_EXTENT,
   MIN_SCALE,
-  NOT_IN_PHOTO_SWIPE_MIN_DISTANCE,
-  NOT_IN_PHOTO_SWIPE_VELOCITY,
   SNAP_THRESHOLD,
   ZOOM_REACTIVE_THRESHOLD,
 } from '@/src/features/annotate/config/boundingBoxFrame'
@@ -44,6 +42,7 @@ import {
   halfExtentOnScreen,
   maxTranslateForScale,
 } from '@/src/features/annotate/lib/panClamp'
+import { isNotInPhotoFlick } from '@/src/features/annotate/lib/notInPhotoFlick'
 import type { BoundingBox } from '@/src/shared/types/BoundingBox'
 import { useCallback, useEffect } from 'react'
 import { Gesture } from 'react-native-gesture-handler'
@@ -116,6 +115,9 @@ export function useBoundingBoxFrame({
   const userTranslateX = useSharedValue(0)
   const userTranslateY = useSharedValue(0)
   const holdProgress = useSharedValue(0)
+  // A second finger touched during the current photo pan: a pinch, never a
+  // Not in Photo flick (#603).
+  const panMultiTouch = useSharedValue(false)
 
   const savedScale = useSharedValue(1)
   const savedTranslateX = useSharedValue(0)
@@ -257,15 +259,18 @@ export function useBoundingBoxFrame({
 
   // A factory: the photo and the center dot each need their own Pan instance,
   // because one gesture object can only be attached to one GestureDetector.
-  const createPhotoPan = () =>
+  // Only the photo's own pan can flick: a drag from the dot is positioning.
+  const createPhotoPan = (onFlick?: () => void) =>
     Gesture.Pan()
       .onStart(() => {
         'worklet'
         savedTranslateX.value = userTranslateX.value
         savedTranslateY.value = userTranslateY.value
+        panMultiTouch.value = false
       })
       .onUpdate((e) => {
         'worklet'
+        if (e.numberOfPointers > 1) panMultiTouch.value = true
         const nextX = savedTranslateX.value + e.translationX
         const nextY = savedTranslateY.value + e.translationY
         if (halfExtentX > 0 && halfExtentY > 0) {
@@ -284,19 +289,19 @@ export function useBoundingBoxFrame({
       })
       .onEnd((e) => {
         'worklet'
-        // #204: fast upward flick, not zoomed in, skips this photo — velocity-
-        // gated so it doesn't compete with a slow deliberate drag. The
-        // translationY floor rules out a fast double-tap's small pan updates
-        // (photoGesture runs pan and doubleTap Simultaneous, so a tap's
-        // release can carry nonzero velocity without the finger having
-        // actually moved far).
+        // #204: a deliberate upward flick skips this photo.
         if (
-          onNotInPhoto &&
-          userScale.value <= ZOOM_REACTIVE_THRESHOLD &&
-          e.translationY < -NOT_IN_PHOTO_SWIPE_MIN_DISTANCE &&
-          e.velocityY < -NOT_IN_PHOTO_SWIPE_VELOCITY
+          onFlick &&
+          isNotInPhotoFlick({
+            translationX: e.translationX,
+            translationY: e.translationY,
+            velocityY: e.velocityY,
+            canvasHeight,
+            scale: userScale.value,
+            multiTouch: panMultiTouch.value,
+          })
         ) {
-          runOnJS(onNotInPhoto)()
+          runOnJS(onFlick)()
         }
       })
 
@@ -350,7 +355,7 @@ export function useBoundingBoxFrame({
 
   // A handle drag must win over the photo's own pan — otherwise the photo
   // slides underneath the finger at the same time the box reshapes.
-  const pan = createPhotoPan().blocksExternalGesture(
+  const pan = createPhotoPan(onNotInPhoto).blocksExternalGesture(
     leftHandle,
     rightHandle,
     topHandle,

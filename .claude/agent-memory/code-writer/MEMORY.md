@@ -5,3 +5,4 @@
 - [lint-set-state-in-effect.md](lint-set-state-in-effect.md) — set-state-in-effect lint, app.config env at call time, jest.mock getter, Context7 may be down
 - [auth-emulator-probe.md](auth-emulator-probe.md) — password unlink clears the user's email on the Auth emulator; quick emulators:exec probe
 - [lint-refs-in-gesture-closure.md](lint-refs-in-gesture-closure.md) — ref read in a Gesture onEnd fails react-hooks/refs; RNGH jest utils recipe; unistyles mock does not switch themes
+- [flow-test-router-pitfalls.md](flow-test-router-pitfalls.md) — Android-only Back handler, toState on initial state, (home-tabs) route, shared consent requests

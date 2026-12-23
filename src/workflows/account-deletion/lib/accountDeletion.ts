@@ -11,7 +11,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Directory, Paths } from 'expo-file-system'
 import { authProvider } from '@/src/features/auth/lib'
-import { useTutorialStore } from '@/src/features/annotate/hooks/useTutorialStore'
+import { useTutorialStore } from '@/src/shared/hooks/useTutorialStore'
 import { discardDraft } from '@/src/features/draft-submission/lib/draft'
 import { useOrganizationDirectoryStore } from '@/src/features/organizations/hooks/useOrganizationDirectory'
 import { useOrganizationSharingStore } from '@/src/features/organizations/hooks/useOrganizationSharingStore'

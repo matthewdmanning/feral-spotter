@@ -251,6 +251,8 @@ const cropFrame = {
   dotSize: 14,
   handleBarThickness: 4,
   handleBarLength: 20,
+  /** The ring the Tutorial draws around the control a step talks about. */
+  highlightStroke: 4,
 } as const
 
 /**

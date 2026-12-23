@@ -1,7 +1,7 @@
 ---
 topic: box-annotation-crop-frame
 status: active
-last_reviewed: 2026-11-02
+last_reviewed: 2026-12-23
 governs:
   - src/features/annotate/hooks/useBoundingBoxFrame.ts
   - src/features/annotate/lib/boxResize.ts
@@ -31,7 +31,10 @@ derives_from: []
 - The annotate screen's carousel does not respond to horizontal swipe. Moving between photos happens only through the Previous button and automatic advance on Confirm / Not in Photo.
 - Add a Cat starts a fresh pass on the first photo. Nothing from an earlier unfinished pass shows or carries over: its cat and boxes are dropped.
 - Each photo shows the boxes of the cats already recorded, drawn in the photo's own pan and zoom. Each cat has one color from a fixed list of eight distinct colors (`catPalette` in `src/shared/config/themes.ts`). The color is set when the cat's first box or Not in Photo mark is saved, and never changes while the cat exists. Removing another cat does not change it. A removed cat's color is reused only after every color has been handed out once.
-- The hardware back button does not exit the annotation pass. It is swallowed entirely; "Done With This Cat" is the only way to leave.
+- Cancel leaves the pass from any photo. The hardware back button (and the Android edge-swipe) goes to the previous photo, and leaves from the first. Leaving drops the unfinished cat's boxes and returns to the screen Annotate covered.
+- Zoom goes up to 16 times the fitted photo.
+- Not in Photo by gesture takes a long, fast, mostly upward one-finger flick on the photo, not zoomed in. A drag from the center dot never flicks.
+- The Tutorial does not dim the screen: each step rings the real control it describes.
 
 ## Reason
 
@@ -41,4 +44,4 @@ derives_from: []
 - The aspect ratio cap prevents a degenerate sliver-thin frame that would be useless as a crop region.
 - Carousel swipe was disabled because it competed with handle-drag and pinch-zoom for the same touch input, causing accidental photo changes mid-resize. Navigation is already fully covered by the Previous button and confirm-driven auto-advance, so the swipe gesture added risk without adding capability.
 - Recorded cats' boxes appear so the user can see which cats are already boxed and avoid boxing one twice. A color per cat tells them apart. The color is stored per cat, not computed from its position, so removing a cat never recolors the others.
-- The hardware back button is swallowed, rather than exiting the pass, because it fires the same JS event as an edge-swipe and the two can't be told apart — allowing one would allow the other. "Done With This Cat" already covers every exit case the back button would have, so blocking it costs no capability while removing an accidental-exit risk mid-pass.
+- Back and an edge-swipe are the same JS event. Stepping back one photo at a time keeps a stray swipe from discarding a pass, while the first photo still has a way out (#604).

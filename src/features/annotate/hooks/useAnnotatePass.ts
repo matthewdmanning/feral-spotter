@@ -19,6 +19,7 @@ import type { ICarouselInstance } from 'react-native-reanimated-carousel'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
 import { removePhotoFromDraft } from '@/src/features/draft-submission/hooks/removePhotoFromDraft'
 import { useActiveCatFlow } from '@/src/features/draft-submission/hooks/useActiveCatFlow'
+import { leaveAnnotate } from '@/src/features/draft-submission/hooks/catPass'
 import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
 import { EVENTS, captureEvent } from '@/src/shared/analytics/analytics'
 import type { BoundingBox } from '@/src/shared/types/BoundingBox'
@@ -41,6 +42,10 @@ export interface AnnotatePass {
   clearActiveCat: () => void
   handleAbandonPass: () => void
   handlePrevPhoto: () => void
+  /** Leaves the pass from any photo, keeping no cat or box (#604) */
+  handleCancel: () => void
+  /** Back: the previous photo, or leaves from the first one (#604) */
+  handleBack: () => void
   handleRemovePhoto: () => void
   setCurrentIndex: (index: number) => void
 }
@@ -133,6 +138,21 @@ export function useAnnotatePass(): AnnotatePass {
     setCurrentIndex(prev)
   }, [currentIndex])
 
+  // ── Cancel / Back — leave the pass (#604) ─────────────────────────────────
+  // Once per visit: a second tap on the screen sliding away would pop the
+  // one beneath it too.
+  const left = useRef(false)
+  const handleCancel = useCallback(() => {
+    if (left.current) return
+    left.current = true
+    leaveAnnotate()
+  }, [])
+
+  const handleBack = useCallback(() => {
+    if (currentIndex > 0) handlePrevPhoto()
+    else handleCancel()
+  }, [currentIndex, handlePrevPhoto, handleCancel])
+
   // ── Long-press Remove ─────────────────────────────────────────────────────
   const handleRemovePhoto = useCallback(() => {
     const photo = photos[currentIndex]
@@ -174,6 +194,8 @@ export function useAnnotatePass(): AnnotatePass {
     clearActiveCat,
     handleAbandonPass,
     handlePrevPhoto,
+    handleCancel,
+    handleBack,
     handleRemovePhoto,
   }
 }
