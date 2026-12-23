@@ -33,8 +33,11 @@ Home at once (#590, #581). This replaces the upload wait and the
 - Sharing choices are fixed at Finished. An Organization revoked before the
   send gets no grant. Changed sharing settings hold the grant for the user to
   confirm again.
-- Entries are serial, so they never exceed the server's limit of open upload
-  grants. A draft uploading at the same time still counts toward it.
+- Entries are serial, but this does not keep them under the server's limit of
+  3 open upload grants (`MAX_GRANTED_SUBMISSIONS`). A grant lasts 30 minutes
+  (`UPLOAD_GRANT_TTL_MS`), and a failed entry can keep its grant while the
+  worker moves on. A later entry, or the current draft, can then be refused
+  `too_many_open_submissions` until a grant frees up. The queue retries.
 - An entry that can never be sent (a limit that does not lift) stays, with its
   reason on the Sightings screen. There is no control to delete one entry.
 - Queued files are in the documents folder, so device backups may include them.
