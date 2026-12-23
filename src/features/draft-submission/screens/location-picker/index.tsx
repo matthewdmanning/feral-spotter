@@ -15,13 +15,16 @@ import { router } from 'expo-router'
 import { MapPinIcon } from 'phosphor-react-native/src/icons/MapPin'
 import { useCallback } from 'react'
 import { Text } from '@/src/shared/ui/atoms/Text'
-import { View } from 'react-native'
+import { Platform, View } from 'react-native'
 import { useUnistyles } from 'react-native-unistyles'
 import { styles } from './index.styles'
+import { usePinCenter } from '@/src/features/draft-submission/screens/location-picker/usePinCenter'
+import { FEATURE_FLAGS, PLACE_SEARCH_URL } from '@/src/shared/config/constants'
 import {
-  DEFAULT_ZOOM,
-  usePinCenter,
-} from '@/src/features/draft-submission/screens/location-picker/usePinCenter'
+  hasAcceptedConsent,
+  useConsentStore,
+} from '@/src/shared/consent/useConsentStore'
+import { PlaceSearch } from './PlaceSearch'
 
 export default function LocationPickerScreen() {
   const { theme } = useUnistyles()
@@ -30,7 +33,26 @@ export default function LocationPickerScreen() {
   )
   const setLocationType = useSubmissionStore((s) => s.setLocationType)
 
-  const { seed, centerKnown, handleCameraMove, currentCenter } = usePinCenter()
+  const {
+    camera,
+    centerKnown,
+    searched,
+    handleCameraMove,
+    currentCenter,
+    moveTo,
+  } = usePinCenter()
+  const consented = useConsentStore(() => hasAcceptedConsent())
+  // Android only: Google forbids Places content with a non-Google map.
+  const canSearch =
+    FEATURE_FLAGS.placeSearch &&
+    Boolean(PLACE_SEARCH_URL) &&
+    Platform.OS === 'android' &&
+    consented
+  // Favors nearby results. A point the user has not chosen says nothing.
+  const searchBias = useCallback(
+    () => (centerKnown ? currentCenter() : null),
+    [centerKnown, currentCenter],
+  )
 
   const handleSetLocation = useCallback(() => {
     // Mark this as a manual pin first — the background Live-fix reacquire
@@ -47,10 +69,11 @@ export default function LocationPickerScreen() {
 
   return (
     <View style={styles.root}>
+      {canSearch ? <PlaceSearch bias={searchBias} onPlace={moveTo} /> : null}
       <View style={styles.map} testID="location-map-viewport">
         <PlatformMap
           style={styles.map}
-          cameraPosition={{ coordinates: seed, zoom: DEFAULT_ZOOM }}
+          cameraPosition={camera}
           onCameraMove={handleCameraMove}
         />
 
@@ -74,7 +97,9 @@ export default function LocationPickerScreen() {
         <Text style={styles.hint}>
           {centerKnown
             ? submissionCopy.locationPicker.placePin
-            : submissionCopy.locationPicker.noLocation}
+            : searched
+              ? submissionCopy.locationPicker.adjustPin
+              : submissionCopy.locationPicker.noLocation}
         </Text>
         <ButtonRow>
           <AppButton variant="secondary" onPress={handleCancel}>

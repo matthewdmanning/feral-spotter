@@ -63,6 +63,12 @@ export const FEATURE_FLAGS = {
    * links each policy whose URL is set.
    */
   publishedPolicies: false,
+  /**
+   * Off unless ALL_FEATURES_OPEN: address and place search in the Map picker
+   * (#612). Also needs PLACE_SEARCH_URL and the data-collection disclosure.
+   * Android only: Google forbids Places content with a non-Google map.
+   */
+  placeSearch: ALL_FEATURES_OPEN,
 } as const
 
 export type FeatureFlag = keyof typeof FEATURE_FLAGS
@@ -214,6 +220,25 @@ export const DATA_POLICY_URL: string | undefined =
  */
 export const UNLINK_PROVIDER_URL: string | undefined =
   process.env.EXPO_PUBLIC_UNLINK_PROVIDER_URL || undefined
+
+/**
+ * URL of the `searchPlaces` callable Cloud Function (#612). Unset hides the
+ * Map picker's search. Kept in env: it embeds the Firebase project id.
+ */
+export const PLACE_SEARCH_URL: string | undefined =
+  process.env.EXPO_PUBLIC_PLACE_SEARCH_URL || undefined
+
+/** Typing pause before a search is sent; fewer keystrokes are billed (ms). */
+export const PLACE_SEARCH_DEBOUNCE_MS = 400
+
+/** Characters before a search is sent (Google suggests three or four). */
+export const PLACE_SEARCH_MIN_CHARS = 3
+
+/** A search request gives up after this (ms). */
+export const PLACE_SEARCH_TIMEOUT_MS = 10 * 1000
+
+/** Share of the Map picker the search and its results may take. */
+export const PLACE_SEARCH_MAX_HEIGHT = '50%'
 
 /** Autosave debounce for text inputs (ms). */
 export const AUTOSAVE_TEXT_MS = 800

@@ -9,3 +9,4 @@
 - [panresponder-jest-timestamp.md](panresponder-jest-timestamp.md) — repeat PanResponder capture checks need a new render or timestamp
 - [new-route-typecheck.md](new-route-typecheck.md) — regenerate typed routes after adding a route; JS header to read titles in router tests
 - [module-state-hangs-jest.md](module-state-hangs-jest.md) — never-resolving upload mocks hang later tests in the file
+- [livefix-dev-stub-in-jest.md](livefix-dev-stub-in-jest.md) — mock expo-device isDevice or the Live fix watch never runs in Jest

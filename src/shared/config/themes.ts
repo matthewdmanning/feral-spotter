@@ -380,6 +380,8 @@ export const darkTheme = {
     // stroke with a dark halo reads on bright and dark regions alike.
     onPhoto: '#FFFFFF',
     onPhotoHalo: 'rgba(0,0,0,0.55)',
+    // Google's "Google Maps" text attribution: white, #1F1F1F or #5E5E5E only.
+    googleAttribution: '#FFFFFF',
   },
   // Dark surfaces separate by tint more than by shadow, so shadows run
   // heavier here just to stay visible at all.
@@ -477,6 +479,7 @@ export const lightTheme = {
     onCameraBorder: 'rgba(255,255,255,0.3)',
     onPhoto: '#FFFFFF',
     onPhotoHalo: 'rgba(0,0,0,0.55)',
+    googleAttribution: '#5E5E5E',
   },
   elevation: {
     raised: {

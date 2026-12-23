@@ -142,7 +142,8 @@ Functions params follow the Firebase standard:
   too, unless `functions/.secret.local` overrides them. For local uploads,
   set `UPLOAD_IDENTITY_KEY` in that file to a separate local value and keep
   it stable across emulator sessions that share data. Each project needs its
-  own `UPLOAD_IDENTITY_KEY`, `EMAIL_API_KEY` and `POSTHOG_PERSONAL_API_KEY`.
+  own `UPLOAD_IDENTITY_KEY`, `EMAIL_API_KEY`, `POSTHOG_PERSONAL_API_KEY` and
+  `PLACES_API_KEY` (place search, limited to Places API (New)).
   See [DEV_FIREBASE_SETUP.md](../../DEV_FIREBASE_SETUP.md).
 
 Export these values in the shell that starts Expo. Shell values take
@@ -159,6 +160,7 @@ precedence over the GitHub values pulled into `.env.development.local`.
 | `EXPO_PUBLIC_CONSENT_RECORDS_URL`    | `http://<host>:5001/<project>/us-central1/consentRecords`       | Optional. Unset keeps consent and Tutorial status local (ADR-0009)                            |
 | `EXPO_PUBLIC_UNLINK_PROVIDER_URL`    | `http://<host>:5001/<project>/us-central1/unlinkSignInProvider` | Optional. Unset hides switching to email sign-in in Settings (#400)                           |
 | `EXPO_PUBLIC_ORGANIZATIONS_API_URL`  | `http://<host>:5001/<project>/us-central1/organizationsApi`     | Optional. Needs `EXPO_PUBLIC_ORGANIZATIONS=true`. Seed data with `npm run organizations:seed` |
+| `EXPO_PUBLIC_PLACE_SEARCH_URL`       | `http://<host>:5001/<project>/us-central1/searchPlaces`         | Optional. Unset hides Map picker search. A real search calls Google and bills (#612)          |
 
 On a physical Android device, tunnel the ports before you open the app:
 `adb reverse tcp:9099 tcp:9099`, `adb reverse tcp:9199 tcp:9199` and

@@ -51,6 +51,7 @@ import { handleUnlinkSignInProvider } from './auth/unlinkSignInProvider'
 import { handleConsentRecords } from './consent/consentRecords'
 import { firestoreConsentDb } from './consent/firestoreConsentDb'
 import { backupSubmission } from './backups/submissionBackup'
+import { handlePlaceSearch } from './places/placeSearch'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
 import type { AuthBlockingEvent } from 'firebase-functions/v2/identity'
 import { beforeUserSignedIn } from 'firebase-functions/v2/identity'
@@ -466,6 +467,19 @@ export const admitPhotoUpload = onRequest(
       res.status(502).end()
     }
   },
+)
+
+// #612: the Map picker's place search. The Places key stays in Secret Manager;
+// maxInstances bounds the spend alongside the API's own daily quotas.
+const PLACES_API_KEY = defineSecret('PLACES_API_KEY')
+
+export const searchPlaces = onCall(
+  { secrets: [PLACES_API_KEY], maxInstances: 3 },
+  (request) =>
+    handlePlaceSearch(request, {
+      apiKey: () => PLACES_API_KEY.value(),
+      fetch,
+    }),
 )
 
 export { organizationsApi } from './organizations/features'

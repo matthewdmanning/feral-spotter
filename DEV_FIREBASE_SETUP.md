@@ -88,6 +88,7 @@ In the commands below, replace these placeholders:
    | `UPLOAD_IDENTITY_KEY`      | `admitPhotoUpload`                       | A random key. Generate it as shown below. |
    | `EMAIL_API_KEY`            | `syncEmailSubscription`, `deleteAccount` | A dev key from the email provider.        |
    | `POSTHOG_PERSONAL_API_KEY` | `deleteAccount`, `deleteUserData`        | A PostHog personal API key.               |
+   | `PLACES_API_KEY`           | `searchPlaces`                           | A key limited to Places API (New).        |
 
    `UPLOAD_IDENTITY_KEY` is the HMAC key that maps a verified email to a
    person's upload ledger. Storage never holds the address. Use a separate dev
@@ -100,9 +101,9 @@ In the commands below, replace these placeholders:
    $f = New-TemporaryFile; [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32)) | Set-Content $f -NoNewline; npx firebase functions:secrets:set UPLOAD_IDENTITY_KEY --data-file $f --project dev; Remove-Item $f
    ```
 
-   Set the other two with `npx firebase functions:secrets:set NAME --project dev`.
+   Set the others with `npx firebase functions:secrets:set NAME --project dev`.
    A function whose secret is missing fails to deploy. Deploy single functions
-   with `--only functions:NAME` until you have all three.
+   with `--only functions:NAME` until you have all four.
 
 ## Set the dev params
 

@@ -134,6 +134,7 @@ export const commonCopy = {
   catsCount: { one: '1 cat', other: '{count} cats' },
   cancel: 'Cancel',
   ok: 'OK',
+  notNow: 'Not now',
   error: 'Error',
   brand: 'FeralSpotter',
   notAvailable: 'not available',
@@ -286,6 +287,9 @@ export const permissionCopy = {
   emailSyncFailedTitle: 'Could not update Email Updates',
   emailSyncFailedMessage:
     'Your choice is saved. The app will send it again when it can.',
+  locationDeniedTitle: 'Location permission is off',
+  deviceLocationOffTitle: 'Device location is off',
+  locationOffMessage: 'Turn it on to record where you saw the cat.',
 } as const
 
 // No-photos prompt copy owner (#503): shown instead of an empty Annotate.
@@ -720,6 +724,12 @@ export const submissionCopy = {
     placePin: 'Drag the map to place the pin',
     noLocation: 'No location yet. Drag the map to where you saw the cat.',
     setLocation: 'Set location',
+    searchPlaceholder: 'Search address or place',
+    searchEmpty: 'No places found',
+    searchFailed: 'Search is unavailable',
+    adjustPin: 'Drag the map to the exact spot',
+    /** Google's required attribution. Never reword or translate it. */
+    googleAttribution: 'Google Maps',
   },
   /** Cat form screen and its dialogs. */
   cat: {
