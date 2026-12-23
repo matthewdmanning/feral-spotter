@@ -1,5 +1,12 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,6 +24,21 @@ function encodeVariable({ name, value }) {
   // Expo expands variable references even in quoted values.
   const escaped = value.replaceAll('$', () => '\\$')
   return `${name}=${quote}${escaped}${quote}\n`
+}
+
+const ENV_LINE = /^\s*(?:export\s+)?([\w.-]+)\s*=/
+
+// GitHub never returns secret values, so a pull cannot restore them. Keep the
+// local lines for keys GitHub did not send, such as ANDROID_GEOLOCATOR. The
+// last line wins, as in Expo's parser.
+function findLocalOnlyLines(path, githubNames) {
+  if (!existsSync(path)) return new Map()
+  const kept = new Map()
+  for (const line of readFileSync(path, 'utf8').split(/\r?\n/)) {
+    const name = line.match(ENV_LINE)?.[1]
+    if (name && !githubNames.has(name)) kept.set(name, `${line.trim()}\n`)
+  }
+  return kept
 }
 
 function pullVariables(mode, githubEnvironment = mode) {
@@ -37,8 +59,17 @@ function pullVariables(mode, githubEnvironment = mode) {
     },
   )
   const variables = JSON.parse(output)
-  const contents = variables.map(encodeVariable).join('')
   const filename = `.env.${mode}.local`
+  const kept = findLocalOnlyLines(
+    join(repoRoot, filename),
+    new Set(variables.map(({ name }) => name)),
+  )
+  const contents =
+    variables.map(encodeVariable).join('') +
+    (kept.size
+      ? `# Kept from the local file: not GitHub ${githubEnvironment} variables\n` +
+        [...kept.values()].join('')
+      : '')
   const stagingDirectory = mkdtempSync(join(repoRoot, '.env-pull-local-'))
   try {
     const stagedFile = join(stagingDirectory, filename)
@@ -61,6 +92,12 @@ function pullVariables(mode, githubEnvironment = mode) {
   console.log(
     `Wrote ${variables.length} variables from ${githubEnvironment} to ${filename}`,
   )
+  if (kept.size) {
+    console.log(
+      `Kept ${kept.size} local-only keys: ${[...kept.keys()].join(', ')}. ` +
+        'Delete any that GitHub removed on purpose.',
+    )
+  }
 }
 
 try {
