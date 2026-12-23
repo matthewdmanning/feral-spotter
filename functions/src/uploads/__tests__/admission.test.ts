@@ -11,6 +11,7 @@ import {
   uidIndexPath,
 } from '../../submissionLayout'
 import {
+  InvalidTokenError,
   RESERVATION_MS,
   admit,
   emptyLedger,
@@ -379,7 +380,7 @@ function fakePorts(stored: Map<string, number>, deleted: string[] = []) {
       // `unverified-` and `tester-` tokens carry an unverified email.
       const [kind, ...rest] = token.split('-')
       if (!['good', 'unverified', 'tester'].includes(kind))
-        throw new Error('bad token')
+        throw new InvalidTokenError('bad token')
       return {
         uid: rest.join('-'),
         email: 'me@example.com',
@@ -492,5 +493,15 @@ describe('handleAdmitPhotoUpload', () => {
       { submissionId: 's', slot: 0, raw: false, metadata: true },
     ])
       expect((await call(ports, body)).status).toBe(400)
+  })
+
+  it('propagates non-token errors from verifyIdToken instead of masking them as 401', async () => {
+    const { ports } = fakePorts(new Map())
+    ports.verifyIdToken = async () => {
+      throw new Error('auth/insufficient-permission')
+    }
+    await expect(
+      call(ports, { submissionId: 's', slot: 0, raw: false }),
+    ).rejects.toThrow('auth/insufficient-permission')
   })
 })

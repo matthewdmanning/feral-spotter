@@ -95,6 +95,23 @@ compare the live state with the repo:
 A repo rule that needs a deployed Function (for example the `uploadGrants`
 claim from `admitPhotoUpload`) breaks every upload if the rule ships first.
 
+### Public access for HTTP Functions
+
+HTTP Functions check the Firebase ID token themselves, so Cloud Run must let
+every caller through. Both projects sit under an organization policy that
+refuses `allUsers`. Do not set `invoker: 'public'`: every deploy then fails at
+"set invoker". Turn off the Cloud Run Invoker IAM check instead. The setting
+survives later deploys.
+
+1. Deploy a new `onRequest` Function. Its first deploy reports a failed
+   "set invoker" step. The Function itself is deployed.
+2. Run `gcloud run services update <service> --region <region> --project <project> --no-invoker-iam-check`.
+   The service name is the Function name in lower case.
+3. Send one unsigned `POST` to the Function URL. Stop when the result matches:
+   - A 401 with no Cloud Run message comes from the Function. Access is correct.
+   - "The request was not authorized to invoke this service" comes from Cloud
+     Run. The IAM check is still on. Repeat step 2.
+
 ## Dev Firebase project
 
 The dev build flavor uses a separate Firebase project. Never deploy to it
