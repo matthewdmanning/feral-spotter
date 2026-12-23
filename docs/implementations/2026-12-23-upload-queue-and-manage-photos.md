@@ -1,0 +1,56 @@
+# Submitted upload queue (#590, #581) and Manage Photos (#610)
+
+Part of #597. Design: [ADR-0013](../adr/0013-submitted-sighting-upload-queue.md).
+
+## Upload queue
+
+- `hooks/useSubmittedQueueStore.ts`: the saved entries.
+- `lib/queueFiles.ts`: each entry's photo copies; folders with no entry are
+  swept at start-up.
+- `lib/submittedQueue.ts`: the worker, retry delay, purge and hold.
+- `lib/send.ts`: sends from the entry, not the draft stores.
+- `components/SubmittedQueueRuntime.tsx`: retries on launch, sign-in,
+  reconnect and foreground.
+- `lib/draft.ts`: `submitDraft()` queues. A crash between saving the entry and
+  clearing the draft is settled at start-up.
+- Sightings cards show the photo count uploaded, and the refusal reason or
+  "Upload will retry".
+- The "Photos Still Uploading" popup is gone.
+
+### Lifecycle cases
+
+| Case                                      | Result                                                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| New Sighting, Reset, Discard              | The entry, its files and cloud objects stay.                                                                 |
+| App closed                                | The entry is read again and uploads resume.                                                                  |
+| Sign-out, another account                 | Entries wait for their owner.                                                                                |
+| Delete My Data                            | Refused while metadata is being written. Sending is held, then that account's entries and files are removed. |
+| Account deletion                          | That account's entries and files are removed; others are kept.                                               |
+| Photo swept after 7 days without metadata | It uploads again before metadata.                                                                            |
+| Server says the data was deleted          | The entry and its history row are removed.                                                                   |
+
+## Manage Photos
+
+- Route `submission/photos`; screen `screens/photos/`.
+- Entry points: Box Annotation, Cat Observations (below Clear), Sighting
+  Details, and the photo-limit popup.
+- Removal uses `removePhotoFromDraft`. It removes the photo's boxes and cat
+  links and the app's cache file. A Library original is never touched. A saved
+  cat stays, even with no photo left.
+- Opening it ends the cat pass. A saved cat keeps its boxes. An unsaved cat is
+  dropped only after "Remove this cat?" is confirmed.
+- Done: new photos open Box Annotation over Sighting Details. Otherwise
+  Sighting Details, headed "Submit Sighting".
+
+## Choices
+
+- Manage Photos asks before dropping an unsaved cat, so that "no new photos
+  returns to Sighting Details" never loses one silently.
+- Unsaved edits to a saved cat's form are lost, as with header Back.
+
+## Needs test drive
+
+- Finished, close the app, reopen: the upload completes (Sightings).
+- Queued files survive on both platforms; airplane mode, then reconnect.
+- Manage Photos from each entry point, the camera popup and Box Annotation on
+  iOS (both are full-screen modals); both themes and 200% text.

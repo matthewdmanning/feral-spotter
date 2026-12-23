@@ -10,6 +10,7 @@ import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
 import {
   openCatForm,
+  openManagePhotos,
   startCatPass,
   useCatListLanding,
 } from '@/src/features/draft-submission/hooks/catPass'
@@ -270,6 +271,15 @@ export default function CreateSubmissionScreen() {
             // record of a cat that was seen but can't be picked out of a photo.
             <AppButton onPress={() => openCatForm()} variant="secondary">
               {submissionCopy.create.describeCat}
+            </AppButton>
+          )}
+          {photos.length > 0 && (
+            <AppButton
+              variant="secondary"
+              onPress={() => openManagePhotos()}
+              disabled={isSubmitting}
+            >
+              {submissionCopy.managePhotos.title}
             </AppButton>
           )}
         </View>

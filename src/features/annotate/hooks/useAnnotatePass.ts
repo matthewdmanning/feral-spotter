@@ -11,16 +11,13 @@
  * when a pass starts.
  */
 
-import { annotateCopy, commonCopy } from '@/src/shared/config/text'
-import { showAlert } from '@/src/shared/hooks/useUIStore'
 import { useState, useCallback, useRef } from 'react'
 
 import type { ICarouselInstance } from 'react-native-reanimated-carousel'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
-import { removePhotoFromDraft } from '@/src/features/draft-submission/hooks/removePhotoFromDraft'
+import { confirmRemovePhoto } from '@/src/features/draft-submission/hooks/confirmRemovePhoto'
 import { useActiveCatFlow } from '@/src/features/draft-submission/hooks/useActiveCatFlow'
 import { leaveAnnotate } from '@/src/features/draft-submission/hooks/catPass'
-import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
 import { EVENTS, captureEvent } from '@/src/shared/analytics/analytics'
 import type { BoundingBox } from '@/src/shared/types/BoundingBox'
 import type { SubmissionPhoto } from '@/src/features/draft-submission/hooks/usePhotoStore'
@@ -52,8 +49,6 @@ export interface AnnotatePass {
 
 export function useAnnotatePass(): AnnotatePass {
   const photos = usePhotoStore((s) => s.photos)
-  const settings = useSettingsStore((s) => s.settings)
-  const updateSetting = useSettingsStore((s) => s.updateSetting)
 
   const {
     activeCatId,
@@ -158,28 +153,8 @@ export function useAnnotatePass(): AnnotatePass {
     const photo = photos[currentIndex]
     if (!photo) return
 
-    const doRemove = () => {
-      removePhotoFromDraft(photo.local_id)
-    }
-
-    if (settings.skip_photo_remove_confirm) {
-      doRemove()
-      return
-    }
-
-    showAlert(annotateCopy.removeTitle, annotateCopy.removeMessage, [
-      { text: commonCopy.cancel, style: 'cancel' },
-      {
-        text: annotateCopy.removeDontAsk,
-        style: 'destructive',
-        onPress: () => {
-          updateSetting('skip_photo_remove_confirm', true)
-          doRemove()
-        },
-      },
-      { text: commonCopy.remove, style: 'destructive', onPress: doRemove },
-    ])
-  }, [currentIndex, photos, settings.skip_photo_remove_confirm, updateSetting])
+    confirmRemovePhoto(photo.local_id)
+  }, [currentIndex, photos])
 
   return {
     photos,

@@ -10,6 +10,7 @@ import {
   reportError,
 } from '@/src/shared/analytics/analytics'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
+import { useSubmittedQueueStore } from '@/src/features/draft-submission/hooks/useSubmittedQueueStore'
 import {
   getAllSubmissionCaches,
   getCurrentCacheId,
@@ -45,6 +46,12 @@ interface History {
   all: SubmissionCacheFile[]
   resumableId: string | undefined
 }
+
+/** Changes when a queued Sighting is added, moves on or is sent. */
+const queueStatuses = ({
+  entries,
+}: ReturnType<typeof useSubmittedQueueStore.getState>) =>
+  entries.map((e) => `${e.id}:${e.status}`).join()
 
 /** `all` arrives newest-created first, the order Home's resume check reads. */
 async function readHistory(uid: string): Promise<History> {
@@ -125,7 +132,12 @@ export function useFeralReports(): FeralReportsResult {
     useCallback(() => {
       viewPending.current = true
       void read()
+      // #581: a queued Sighting changes its row while this screen is open.
+      const unsubscribe = useSubmittedQueueStore.subscribe((next, previous) => {
+        if (queueStatuses(next) !== queueStatuses(previous)) void read()
+      })
       return () => {
+        unsubscribe()
         viewPending.current = false
         latestRead.current++
       }

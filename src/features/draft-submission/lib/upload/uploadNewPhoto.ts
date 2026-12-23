@@ -45,19 +45,20 @@ const MAX_CONCURRENT_UPLOADS = 2
  */
 const PROGRESS_UPDATE_INTERVAL_MS = 250
 
+/** One upload, queued or in flight. A cancelled one writes no result. */
+interface Job {
+  submissionId: string
+  cancelled: boolean
+}
+
 const queued: {
   localId: string
   run: () => Promise<void>
   releaseSlot: () => void
 }[] = []
 // Queued or in flight, by local_id: the guard against double-queuing.
-const pending = new Set<string>()
+const pending = new Map<string, Job>()
 let activeUploadCount = 0
-// Bumped by cancelQueuedUploads. An upload started under an older draft
-// never writes its result into the next draft's photo store.
-let generation = 0
-// Photos removed from their draft: their upload must not write a result.
-const cancelled = new Set<string>()
 
 /**
  * Queued or in-flight uploads, published each time one ends or is dropped.
@@ -70,6 +71,11 @@ export const useUploadQueueStore = create<{ pendingCount: number }>(() => ({
 /** True when nothing is queued or in flight. */
 export function isQueueIdle(): boolean {
   return pending.size === 0
+}
+
+/** True while this photo's upload is queued or in flight. */
+export function isUploadPending(localId: string): boolean {
+  return pending.has(localId)
 }
 
 function notifyQueueChange(): void {
@@ -99,14 +105,12 @@ export function uploadNewPhoto(
   onStale?: (result?: PhotoUploadResponse) => Promise<void> | void,
 ): void {
   if (pending.has(photo.local_id)) return
-  pending.add(photo.local_id)
-  const startedIn = generation
-  cancelled.delete(photo.local_id)
+  const job: Job = { submissionId, cancelled: false }
+  pending.set(photo.local_id, job)
   const slotReservation = reservePhotoSlot(
     `${uid}/${submissionId}/${photo.upload_slot ?? photo.local_id}`,
   )
-  const isCurrent = () =>
-    startedIn === generation && !cancelled.has(photo.local_id)
+  const isCurrent = () => !job.cancelled
   queued.push({
     localId: photo.local_id,
     releaseSlot: slotReservation.release,
@@ -183,33 +187,52 @@ export function uploadNewPhoto(
   startNextUpload()
 }
 
+/** Drops a not-yet-started upload from the queue. */
+function unqueue(localId: string): void {
+  const index = queued.findIndex((item) => item.localId === localId)
+  if (index < 0) return
+  queued[index].releaseSlot()
+  queued.splice(index, 1)
+  pending.delete(localId)
+}
+
 /**
  * Drops one photo's queued upload, or detaches it if in flight, so a
  * removed photo's result never reaches the store.
  */
 export function cancelPhotoUpload(localId: string): void {
-  cancelled.add(localId)
-  const index = queued.findIndex((item) => item.localId === localId)
-  if (index >= 0) {
-    queued[index].releaseSlot()
-    queued.splice(index, 1)
-    pending.delete(localId)
-    notifyQueueChange()
-  }
+  const job = pending.get(localId)
+  if (!job) return
+  job.cancelled = true
+  unqueue(localId)
+  notifyQueueChange()
 }
 
 /**
- * Drops every queued upload and detaches in-flight ones from the store.
- * Called when a draft is torn down, so its uploads stop competing with the
- * next draft and never write into it. An in-flight Storage transfer still
- * finishes; the scheduled sweep removes the orphan object.
+ * Drops a Submission's queued uploads and detaches its in-flight ones, or
+ * every Submission's when none is named. Called when a draft is torn down,
+ * so its uploads stop competing with the next one and never write into it.
+ * An in-flight Storage transfer still finishes; its stale handler or the
+ * scheduled sweep removes the orphan object.
  */
-export function cancelQueuedUploads(): void {
-  generation += 1
-  for (const item of queued) {
-    item.releaseSlot()
-    pending.delete(item.localId)
+export function cancelQueuedUploads(submissionId?: string): void {
+  for (const [localId, job] of [...pending]) {
+    if (submissionId !== undefined && job.submissionId !== submissionId)
+      continue
+    job.cancelled = true
+    unqueue(localId)
   }
-  queued.length = 0
+  notifyQueueChange()
+}
+
+/**
+ * Drops a Submission's not-yet-started uploads without cancelling the ones
+ * in flight: the saved queue takes over, and queues them again from its own
+ * copies of the files.
+ */
+export function dropQueuedUploads(submissionId: string): void {
+  for (const [localId, job] of [...pending]) {
+    if (job.submissionId === submissionId) unqueue(localId)
+  }
   notifyQueueChange()
 }

@@ -1,5 +1,10 @@
 import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
-import { annotateCopy, commonCopy, formatCopy } from '@/src/shared/config/text'
+import {
+  annotateCopy,
+  commonCopy,
+  formatCopy,
+  submissionCopy,
+} from '@/src/shared/config/text'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
 import { TextButton } from '@/src/shared/ui/atoms/TextButton'
 import { AnnotateCarouselItem } from '@/src/features/annotate/components/AnnotateCarouselItem'
@@ -10,7 +15,10 @@ import type { TutorialStep } from '@/src/shared/types/Tutorial'
 import { useAnnotationTutorial } from '@/src/features/annotate/hooks/useAnnotationTutorial'
 import { useAnnotatePass } from '@/src/features/annotate/hooks/useAnnotatePass'
 import { useBackHandler } from '@/src/shared/hooks/useBackHandler'
-import { leaveEmptyPass } from '@/src/features/draft-submission/hooks/catPass'
+import {
+  leaveEmptyPass,
+  openManagePhotos,
+} from '@/src/features/draft-submission/hooks/catPass'
 import { TrashIcon } from 'phosphor-react-native/src/icons/Trash'
 import { useEffect, useState } from 'react'
 import { Text } from '@/src/shared/ui/atoms/Text'
@@ -193,6 +201,12 @@ export default function AnnotateScreen() {
             </AppButton>
           </View>
         </ButtonRow>
+        <TextButton
+          onPress={() => openManagePhotos({ fromAnnotate: true })}
+          tone="muted"
+        >
+          {submissionCopy.managePhotos.title}
+        </TextButton>
       </ScrollView>
 
       <TutorialOverlay

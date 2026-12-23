@@ -4,6 +4,7 @@ import * as Crypto from 'expo-crypto'
 import { router } from 'expo-router'
 import { Platform } from 'react-native'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
+import { recordUpload } from '@/src/features/draft-submission/lib/upload/draftUploads'
 import { uploadNewPhoto } from '@/src/features/draft-submission/lib/upload/uploadNewPhoto'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
@@ -144,8 +145,7 @@ it.each(['android', 'ios'] as const)(
       ImagePicker.requestMediaLibraryPermissionsAsync,
     ).not.toHaveBeenCalled()
 
-    const { photos, source, submissionId, updatePhoto } =
-      usePhotoStore.getState()
+    const { photos, source, submissionId } = usePhotoStore.getState()
     expect(source).toBe('library')
     expect(submissionId).toEqual(expect.any(String))
     expect(photos).toHaveLength(2)
@@ -163,7 +163,8 @@ it.each(['android', 'ios'] as const)(
         photos[index],
         'picker-user',
         submissionId,
-        updatePhoto,
+        // Records into the draft, or the upload queue after Finished.
+        recordUpload,
         expect.any(Function),
       )
     })

@@ -19,6 +19,11 @@ import {
   hasDraft,
   isDraftBusy,
 } from '@/src/features/draft-submission/lib/draft'
+import {
+  holdSubmittedQueue,
+  isSubmittedQueueSending,
+  purgeSubmittedQueueOf,
+} from '@/src/features/draft-submission/lib/submittedQueue'
 import type { UserDataDeletionStep } from '@/src/features/settings/config/deletionSteps'
 import { userDataDeletionCopy } from '@/src/features/settings/copy/settingsCopy'
 import { reportError } from '@/src/shared/analytics/analytics'
@@ -64,7 +69,7 @@ export function useUserDataDeletion() {
       }
       // A send started since the warning opened: its Sighting is not yet
       // on the server, so deleting now would leave it behind.
-      if (isDraftBusy()) {
+      if (isDraftBusy() || isSubmittedQueueSending(uid)) {
         close()
         showError(
           userDataDeletionCopy.failedTitle,
@@ -73,6 +78,8 @@ export function useUserDataDeletion() {
         return
       }
       running.current = true
+      // No queued Sighting is sent while the server erases.
+      const resumeSending = holdSubmittedQueue(uid)
       try {
         let analyticsEpoch = 0
         let sent = false
@@ -163,6 +170,12 @@ export function useUserDataDeletion() {
           reportError('[userDataDeletion] discard draft', error)
         }
         try {
+          await purgeSubmittedQueueOf(uid)
+        } catch (error) {
+          cleared = false
+          reportError('[userDataDeletion] clear upload queue', error)
+        }
+        try {
           await deleteSubmissionCachesOf(uid)
         } catch (error) {
           cleared = false
@@ -184,6 +197,7 @@ export function useUserDataDeletion() {
         }
       } finally {
         running.current = false
+        resumeSending()
       }
     },
     [close, queryClient, usesPassword],
@@ -204,7 +218,7 @@ export function useUserDataDeletion() {
     open: () => {
       const uid = authProvider.getCurrentUser()?.uid ?? null
       if (!uid) return
-      if (isDraftBusy()) {
+      if (isDraftBusy() || isSubmittedQueueSending(uid)) {
         showError(
           userDataDeletionCopy.failedTitle,
           userDataDeletionCopy.sendRunningMessage,

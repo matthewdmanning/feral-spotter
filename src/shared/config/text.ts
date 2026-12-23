@@ -52,6 +52,7 @@ export const navigationCopy = {
   agreement: 'Data Usage Agreement',
   sightingDetails: 'Sighting Details',
   catObservations: 'Cat Observations',
+  submitSighting: 'Submit Sighting',
   locateCat: 'Locate Cat',
   pickLocation: 'Pick Location',
   openSystemSettings: 'Open Settings',
@@ -82,6 +83,11 @@ export const historyCopy = {
   catProfile: 'Profile Pic of cat {number}',
   spotSightings: 'Sightings at this spot',
   photoCount: { one: '1 photo', other: '{count} photos' },
+  /** A submitted Sighting still in the upload queue (#581). */
+  upload: {
+    progress: '{uploaded} of {total} photos uploaded',
+    retry: 'Upload will retry',
+  },
   card: 'Sighting, {status}, {when}',
   resumeHint: 'Continues this sighting',
   openHint: 'Opens the Sighting’s details',
@@ -678,6 +684,13 @@ export const submissionCopy = {
     takeMorePhotos: 'Take More Photos',
     selectMorePhotos: 'Select More Photos',
   },
+  managePhotos: {
+    title: 'Manage Photos',
+    done: 'Done',
+    empty: 'This Sighting has no photos.',
+    photo: 'Photo {number}',
+    removePhoto: 'Remove photo {number}',
+  },
   /** Why a Home photo entrypoint is disabled; one full sentence per case. */
   photoNotice: {
     restored: {
@@ -755,17 +768,12 @@ export const submissionCopy = {
   alerts: {
     incompleteTitle: 'Sighting Incomplete',
     sharingUnconfirmedTitle: 'Confirm organization sharing',
-    uploadStalledTitle: 'Photos Still Uploading',
-    uploadRefusedTitle: 'Photos Could Not Upload',
     failedTitle: 'Sighting Failed',
     submitTitle: 'Submit Sighting',
     cancel: commonCopy.cancel,
     submit: 'Submit',
-    uploadStalled:
-      'Your photos did not finish uploading. This sighting is saved on this device. Check your connection.',
     uploadRefused: uploadRefusedCopy,
-    failed:
-      'The sighting did not reach the server. It is saved on this device. Not sent yet.',
+    failed: 'The sighting could not be saved for upload. Your draft is kept.',
     confirm: 'Submit {catCount} {catLabel} and {photoCount} {photoLabel}?',
     cat: 'cat',
     cats: 'cats',

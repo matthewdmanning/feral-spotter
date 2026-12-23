@@ -20,8 +20,8 @@ import { CameraThumb } from '@/src/features/camera-control/components/CameraThum
 import {
   usePhotoStore,
   isAtPhotoLimit,
-  showPhotoLimitReached,
 } from '@/src/features/draft-submission/hooks/usePhotoStore'
+import { showPhotoLimitReached } from '@/src/features/draft-submission/hooks/showPhotoLimitReached'
 import {
   captureEvent,
   EVENTS,

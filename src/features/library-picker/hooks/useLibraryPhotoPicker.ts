@@ -18,8 +18,8 @@ import {
   usePhotoStore,
   isAtPhotoLimit,
   photoSlotsLeft,
-  showPhotoLimitReached,
 } from '@/src/features/draft-submission/hooks/usePhotoStore'
+import { showPhotoLimitReached } from '@/src/features/draft-submission/hooks/showPhotoLimitReached'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import { draftReadyOrAlert } from '@/src/features/draft-submission/hooks/useDraftStartupStore'
 import {

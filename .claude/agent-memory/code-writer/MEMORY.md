@@ -7,3 +7,5 @@
 - [lint-refs-in-gesture-closure.md](lint-refs-in-gesture-closure.md) — ref read in a Gesture onEnd fails react-hooks/refs; RNGH jest utils recipe; unistyles mock does not switch themes
 - [flow-test-router-pitfalls.md](flow-test-router-pitfalls.md) — Android-only Back handler, toState on initial state, (home-tabs) route, shared consent requests
 - [panresponder-jest-timestamp.md](panresponder-jest-timestamp.md) — repeat PanResponder capture checks need a new render or timestamp
+- [new-route-typecheck.md](new-route-typecheck.md) — regenerate typed routes after adding a route; JS header to read titles in router tests
+- [module-state-hangs-jest.md](module-state-hangs-jest.md) — never-resolving upload mocks hang later tests in the file

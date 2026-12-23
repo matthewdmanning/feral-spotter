@@ -51,3 +51,8 @@ Needs test drive: the layout in each form factor, both themes and at 200% text; 
 Deploy: the organizations function must be deployed before `second_color` reaches shared Sightings.
 
 Related: [organization sharing](2026-11-09-feat-organization-sharing.md), [inset crop bubble](2026-08-06-cats-174-inset-crop-bubble.md).
+
+## 2026-12-23 — Manage Photos button
+
+**Purpose:** #610.
+**Change:** a "Manage Photos" button below Clear. See [the note](2026-12-23-upload-queue-and-manage-photos.md).

@@ -16,6 +16,7 @@ import { useCatSubmit } from '@/src/features/draft-submission/hooks/useCatSubmit
 import { useRemoveCat } from '@/src/features/draft-submission/hooks/useRemoveCat'
 import { useLocalSearchParams } from 'expo-router'
 import {
+  openManagePhotos,
   returnToCatList,
   returnToCatListAfterRemoval,
 } from '@/src/features/draft-submission/hooks/catPass'
@@ -139,6 +140,9 @@ export default function CatObservationScreen() {
               </AppButton>
               <AppButton variant="warning" onPress={form.handleClear}>
                 {commonCopy.clear}
+              </AppButton>
+              <AppButton variant="secondary" onPress={() => openManagePhotos()}>
+                {submissionCopy.managePhotos.title}
               </AppButton>
               <AppButton variant="secondary" onPress={addMoreAndReturn}>
                 {addMore.label}

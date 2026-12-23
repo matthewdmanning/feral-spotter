@@ -23,6 +23,8 @@
  * - Annotate never opens or stays empty (#503): no photos means no
  *   auto-skip, and removing the last one ends the pass on Cat List.
  * - A cat left unfinished keeps no boxes and no id (#304).
+ * - Manage Photos ends any pass, asking first when a cat would be lost. It
+ *   goes on to Annotate after new photos, else to Cat List (#610).
  *
  * Plain functions read the stores fresh, so a confirm handler never acts on
  * a value captured before the user tapped.
@@ -31,7 +33,13 @@
 import { useActiveCatFlowStore } from '@/src/features/draft-submission/hooks/useActiveCatFlowStore'
 import { useBoundingBoxStore } from '@/src/features/draft-submission/hooks/useBoundingBoxStore'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
+import {
+  commonCopy,
+  navigationCopy,
+  submissionCopy,
+} from '@/src/shared/config/text'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
+import { showAlert } from '@/src/shared/hooks/useUIStore'
 import { goHome } from '@/src/shared/lib/navigation'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -39,8 +47,10 @@ import { useEffect, useState } from 'react'
 const CAT_LIST = '/submission/create'
 const ANNOTATE = '/submission/annotate'
 const CAT_FORM = '/submission/cats'
-// Private to this module: Cat List reads it through useCatListLanding.
+const PHOTOS = '/submission/photos'
+// Private to this module: Cat List reads them through useCatListLanding.
 const NO_AUTO_SKIP_PARAM = 'noAutoSkip'
+const READY_PARAM = 'readyToSubmit'
 
 const recordedCatIds = () =>
   useSubmissionStore.getState().cats.map((cat) => cat.local_id)
@@ -147,6 +157,50 @@ export function leaveEmptyPass(): void {
 }
 
 /**
+ * Opens Manage Photos, from any screen. The pass ends there: a saved cat
+ * keeps its boxes, and an unsaved one is only dropped once the user agrees.
+ * `fromAnnotate` replaces Annotate, so it is not left beneath.
+ */
+export function openManagePhotos({
+  fromAnnotate = false,
+}: { fromAnnotate?: boolean } = {}): void {
+  const open = () => {
+    startFreshPass()
+    if (fromAnnotate) router.replace(PHOTOS)
+    else router.navigate(PHOTOS)
+  }
+  const { activeCatId } = useActiveCatFlowStore.getState()
+  if (!activeCatId || recordedCatIds().includes(activeCatId)) {
+    open()
+    return
+  }
+  showAlert(submissionCopy.cat.removeTitle, submissionCopy.cat.abandonMessage, [
+    { text: commonCopy.cancel, style: 'cancel' },
+    {
+      text: submissionCopy.cat.abandonAction,
+      style: 'destructive',
+      onPress: open,
+    },
+  ])
+}
+
+/**
+ * Done on Manage Photos. New photos: Annotate, over Cat List. None: Cat List,
+ * headed "Submit Sighting".
+ */
+export function leaveManagePhotos(addedPhotos: boolean): void {
+  if (addedPhotos) {
+    returnToCatListWithoutAutoSkip()
+    startCatPass()
+    return
+  }
+  router.dismissTo({
+    pathname: CAT_LIST,
+    params: { [NO_AUTO_SKIP_PARAM]: '1', [READY_PARAM]: '1' },
+  })
+}
+
+/**
  * Cat List's landing rule (#173, #189, #299). Landing with nothing recorded
  * skips straight into Annotate, once, decided at mount: a live watch would
  * also fire when Reset empties the cats and race its navigation Home.
@@ -169,4 +223,14 @@ export function useCatListLanding(): { autoSkipPending: boolean } {
     router.replace(ANNOTATE)
   }, [autoSkipPending])
   return { autoSkipPending }
+}
+
+/** Cat List's header: "Submit Sighting" after Manage Photos (#610). */
+export function catListTitle(params: object | undefined): string {
+  const ready = (params as { [READY_PARAM]?: string } | undefined)?.[
+    READY_PARAM
+  ]
+  return ready === '1'
+    ? navigationCopy.submitSighting
+    : navigationCopy.sightingDetails
 }

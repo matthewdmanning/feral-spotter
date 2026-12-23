@@ -270,7 +270,7 @@ describe('an unfinished device wipe is retried, not reported done', () => {
       'storage clear fails',
       () =>
         jest
-          .spyOn(AsyncStorage, 'clear')
+          .spyOn(AsyncStorage, 'multiRemove')
           .mockRejectedValueOnce(new Error('disk busy')),
     ],
     [

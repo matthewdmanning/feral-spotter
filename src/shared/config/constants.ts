@@ -224,6 +224,9 @@ export const AUTOSAVE_INSTANT_MS = 400
 /** A draft untouched for longer than this is stale: Home stops offering "Continue Observation" and the start-up check discards its photos (ms). */
 export const SUBMISSION_STALE_MS = 48 * 60 * 60 * 1000
 
+/** Delay before a failed queued Sighting is tried again: doubles up to max. */
+export const SUBMITTED_RETRY = { baseMs: 30 * 1000, maxMs: 15 * 60 * 1000 }
+
 /** When this app process started. A draft last changed before it was restored from a previous session. */
 export const APP_STARTED_AT = Date.now()
 

@@ -3,9 +3,7 @@
  * Persisted Zustand store for photos attached to the in-progress submission.
  */
 
-import { formatCopy, submissionCopy } from '@/src/shared/config/text'
 import { MAX_PHOTOS } from '@/src/shared/config/constants'
-import { showAlert } from '@/src/shared/hooks/useUIStore'
 import { asyncStorage } from '@/src/shared/lib/storage'
 import type { SubmissionPhoto } from '@/src/shared/types'
 import { deleteCapturedPhotoFile } from '@/src/features/draft-submission/lib/capturedPhotoFiles'
@@ -199,12 +197,4 @@ export function photoSlotsLeft(): number {
 
 export function isAtPhotoLimit(): boolean {
   return photoSlotsLeft() === 0
-}
-
-/** Shown at either entrypoint when the pool is full. */
-export function showPhotoLimitReached(): void {
-  showAlert(
-    submissionCopy.photoLimitTitle,
-    formatCopy(submissionCopy.photoLimitMessage, { max: MAX_PHOTOS }),
-  )
 }
