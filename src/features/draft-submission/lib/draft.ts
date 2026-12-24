@@ -380,7 +380,8 @@ async function queueDraft(
   if (
     now.submissionId !== submissionId ||
     now.photos.length !== photos.length ||
-    now.photos.some((p) => !owned.has(p.local_id))
+    now.photos.some((p) => !owned.has(p.local_id)) ||
+    missingContent().length > 0
   ) {
     return null
   }

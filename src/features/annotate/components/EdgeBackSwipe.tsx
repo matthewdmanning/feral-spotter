@@ -17,7 +17,7 @@ import {
   EDGE_BACK_SWIPE_MIN_DISTANCE,
   HANDLE_HITBOX_SIZE,
 } from '@/src/features/annotate/config/boundingBoxFrame'
-import type { ReactNode } from 'react'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Platform, View, type StyleProp, type ViewStyle } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { useUnistyles } from 'react-native-unistyles'
@@ -27,18 +27,38 @@ export const EDGE_BACK_UPPER_TEST_ID = 'edge-back-upper'
 export const EDGE_BACK_LOWER_TEST_ID = 'edge-back-lower'
 
 // One gesture object per detector.
-const createSwipe = (testId: string, onBack: () => void) =>
-  Gesture.Pan()
-    .withTestId(testId)
-    .runOnJS(true)
-    // A positive number: only rightward travel starts it.
-    .activeOffsetX(EDGE_BACK_SWIPE_ACTIVATE_DISTANCE)
-    .failOffsetY([-EDGE_BACK_SWIPE_MAX_DRIFT, EDGE_BACK_SWIPE_MAX_DRIFT])
-    .onEnd((e, success) => {
-      if (success && e.translationX >= EDGE_BACK_SWIPE_MIN_DISTANCE) onBack()
-    })
+function useEdgeSwipe(
+  testId: string,
+  onBack: () => void,
+  hitSlopWidth?: number,
+) {
+  const onBackRef = useRef(onBack)
+  useEffect(() => {
+    onBackRef.current = onBack
+  }, [onBack])
+  return useMemo(() => {
+    const pan = Gesture.Pan()
+      .withTestId(testId)
+      .runOnJS(true)
+      // A positive number: only rightward travel starts it.
+      .activeOffsetX(EDGE_BACK_SWIPE_ACTIVATE_DISTANCE)
+      .failOffsetY([-EDGE_BACK_SWIPE_MAX_DRIFT, EDGE_BACK_SWIPE_MAX_DRIFT])
+      // eslint-disable-next-line react-hooks/refs -- onBackRef is only read when the gesture ends, not during render
+      .onEnd((e, success) => {
+        if (success && e.translationX >= EDGE_BACK_SWIPE_MIN_DISTANCE) {
+          onBackRef.current()
+        }
+      })
+    return hitSlopWidth === undefined
+      ? pan
+      : pan.hitSlop({ left: 0, width: hitSlopWidth })
+  }, [testId, hitSlopWidth])
+}
 
 export function EdgeBackSwipe({ onBack }: { onBack: () => void }) {
+  const upper = useEdgeSwipe(EDGE_BACK_UPPER_TEST_ID, onBack)
+  const lower = useEdgeSwipe(EDGE_BACK_LOWER_TEST_ID, onBack)
+
   if (Platform.OS !== 'ios') return null
 
   return (
@@ -50,11 +70,11 @@ export function EdgeBackSwipe({ onBack }: { onBack: () => void }) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <GestureDetector gesture={createSwipe(EDGE_BACK_UPPER_TEST_ID, onBack)}>
+      <GestureDetector gesture={upper}>
         <View style={styles.strip} />
       </GestureDetector>
       <View pointerEvents="none" style={{ height: HANDLE_HITBOX_SIZE }} />
-      <GestureDetector gesture={createSwipe(EDGE_BACK_LOWER_TEST_ID, onBack)}>
+      <GestureDetector gesture={lower}>
         <View style={styles.strip} />
       </GestureDetector>
     </View>
@@ -78,11 +98,8 @@ export function EdgeBackSwipeBar({
   children: ReactNode
 }) {
   const { theme } = useUnistyles()
+  const swipe = useEdgeSwipe(testId, onBack, theme.spacing.xl)
   if (Platform.OS !== 'ios') return children
-  const swipe = createSwipe(testId, onBack).hitSlop({
-    left: 0,
-    width: theme.spacing.xl,
-  })
   return (
     <GestureDetector gesture={swipe}>
       <View collapsable={false} style={style}>

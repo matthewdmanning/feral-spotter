@@ -171,6 +171,7 @@ async function markFailed(
     refusal,
     nextAttemptAt: Date.now() + delay,
   })
+  await persistSubmittedQueue()
 }
 
 async function fail(
