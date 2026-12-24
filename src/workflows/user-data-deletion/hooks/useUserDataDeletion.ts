@@ -204,9 +204,22 @@ export function useUserDataDeletion() {
   )
 
   const confirmWarning = useCallback(() => {
+    const uid = targetUid.current
+    if (!uid || authProvider.getCurrentUser()?.uid !== uid) {
+      close()
+      return
+    }
+    if (isDraftBusy() || isSubmittedQueueSending(uid)) {
+      close()
+      showError(
+        userDataDeletionCopy.failedTitle,
+        userDataDeletionCopy.sendRunningMessage,
+      )
+      return
+    }
     if (usesPassword) setStep('password')
     else void run()
-  }, [run, usesPassword])
+  }, [close, run, usesPassword])
 
   return {
     // Offered to a signed-in account where its server endpoint is set.

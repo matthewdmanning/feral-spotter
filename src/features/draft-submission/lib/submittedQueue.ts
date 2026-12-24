@@ -104,12 +104,14 @@ async function dropEntry(entry: QueuedSubmission): Promise<void> {
 
 /**
  * Removes an account's entries and files, unsent ones included: the user
- * deleted their account or their data.
+ * deleted their account or their data. With no uid, removes every entry.
  */
-export async function purgeSubmittedQueueOf(uid: string): Promise<void> {
+export async function purgeSubmittedQueueOf(uid?: string): Promise<void> {
   await hydrateSubmittedQueue()
   const { entries } = useSubmittedQueueStore.getState()
-  for (const entry of entries.filter((e) => e.uid === uid)) {
+  for (const entry of uid === undefined
+    ? entries
+    : entries.filter((e) => e.uid === uid)) {
     cancelQueuedUploads(entry.id)
     await dropEntry(entry)
   }
@@ -229,7 +231,7 @@ async function sendEntry(queued: QueuedSubmission): Promise<void> {
     if (!entry.photos.every(isFullyUploaded)) {
       await fail(
         entry,
-        entry.photos.find((p) => !p.uploaded && p.upload_refusal)
+        entry.photos.find((p) => !isFullyUploaded(p) && p.upload_refusal)
           ?.upload_refusal,
       )
       return

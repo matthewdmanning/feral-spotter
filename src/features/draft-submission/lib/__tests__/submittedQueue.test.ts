@@ -201,3 +201,33 @@ it.each([
   expect(entries()[0].refusal).toBe(why)
   if (why) expect(submissionCopy.alerts.uploadRefused[why]).toBeTruthy()
 })
+
+// Failure caught: dropping the refusal reason when the JPEG uploaded but its
+// RAW/DNG sidecar did not.
+it('keeps the refusal reason when the main photo uploaded but its RAW failed', async () => {
+  const rawFile = new File(Paths.document, 'photo-raw.dng')
+  useSubmittedQueueStore.setState({
+    entries: [
+      queuedSubmission({
+        uid: 'owner',
+        photos: [
+          submissionPhoto({
+            uploaded: true,
+            ...landed,
+            raw_uri: rawFile.uri,
+            raw_cloud_storage_path: undefined,
+            upload_refusal: 'photo_file_missing',
+          }),
+        ],
+      }),
+    ],
+  })
+  jest
+    .mocked(uploadSubmissionPhoto)
+    .mockRejectedValue(new Error('storage/unknown'))
+
+  await act(() => processSubmittedQueue())
+
+  expect(entries()[0].status).toBe('failed')
+  expect(entries()[0].refusal).toBe('photo_file_missing')
+})

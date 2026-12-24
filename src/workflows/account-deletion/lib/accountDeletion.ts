@@ -164,6 +164,10 @@ function deleteCacheFiles(): void {
  * the step so a retry trims them.
  */
 async function clearSavedState(uid?: string): Promise<void> {
+  if (uid === undefined) {
+    await clearStorageExcept([], () => false)
+    return
+  }
   const ofOtherAccount = (row: SubmissionCacheFile) =>
     row.user_id !== undefined && row.user_id !== uid
   try {
@@ -200,7 +204,7 @@ export async function wipeDeviceData(uid?: string): Promise<boolean> {
       if (!(await discardDraft())) complete = false
     },
     async () => {
-      if (uid) await purgeSubmittedQueueOf(uid)
+      await purgeSubmittedQueueOf(uid)
     },
     ...ACCOUNT_STORES.map(reset),
     () => mmkvInstance.clearAll(),

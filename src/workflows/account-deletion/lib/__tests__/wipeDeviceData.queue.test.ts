@@ -135,3 +135,22 @@ it('removes the erased account queue and files and keeps another account', async
   expect(file('gone').exists).toBe(false)
   expect(file('kept').exists).toBe(true)
 })
+
+// Failure caught: wipeDeviceData() without uid keeping every account's queue
+// entries and history rows on disk.
+it('clears every queue entry, file, and history row when called without a uid', async () => {
+  await hydrateSubmittedQueue()
+  useSubmittedQueueStore.getState().add(queued('a', 'erased'))
+  useSubmittedQueueStore.getState().add(queued('b', 'other'))
+  await persistSubmittedQueue()
+  await historyRow('row-a', 'erased')
+  await historyRow('row-b', 'other')
+
+  expect(await wipeDeviceData()).toBe(true)
+
+  expect(useSubmittedQueueStore.getState().entries).toEqual([])
+  expect(await AsyncStorage.getItem('submitted-queue')).toBeNull()
+  expect(await rowIds()).toEqual([])
+  expect(file('a').exists).toBe(false)
+  expect(file('b').exists).toBe(false)
+})

@@ -182,13 +182,14 @@ export function openManagePhotos({
     return
   }
   // Keep any in-progress pass or unsaved Cat Form mounted beneath when opened
-  // from a popup (e.g. photo limit over the camera or Cat Observations).
+  // from a popup (e.g. photo limit over the camera, Annotate, or Cat Observations).
   const { activeCatId } = useActiveCatFlowStore.getState()
-  if (
-    (activeCatId && !recordedCatIds().includes(activeCatId)) ||
-    useUnsavedCatFormStore.getState().hasUnsavedAnswers
-  ) {
+  if (useUnsavedCatFormStore.getState().hasUnsavedAnswers) {
     router.push({ pathname: PHOTOS, params: { [RETURN_TO_PARAM]: 'cats' } })
+    return
+  }
+  if (activeCatId && !recordedCatIds().includes(activeCatId)) {
+    router.push({ pathname: PHOTOS, params: { [RETURN_TO_PARAM]: 'annotate' } })
     return
   }
   startFreshPass()
@@ -210,9 +211,7 @@ export function leaveManagePhotos(
     return
   }
   if (returnTo === 'cats') {
-    if (addedPhotos && usePhotoStore.getState().photos.length > 0) {
-      router.replace(ANNOTATE)
-    } else router.back()
+    router.back()
     return
   }
   if (addedPhotos) {
