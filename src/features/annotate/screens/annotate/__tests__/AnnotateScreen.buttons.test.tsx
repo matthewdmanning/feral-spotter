@@ -1,5 +1,6 @@
 import { act, userEvent, render, screen } from '@testing-library/react-native'
 import { useWindowDimensions } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import React from 'react'
 import { useAnnotatePass } from '@/src/features/annotate/hooks/useAnnotatePass'
 import AnnotateScreen from '@/src/features/annotate/screens/annotate/index'
@@ -31,13 +32,6 @@ jest.mock('@/src/features/annotate/hooks/useAnnotatePass', () => ({
 }))
 jest.mock('@/src/shared/hooks/useBackHandler', () => ({
   useBackHandler: jest.fn(),
-}))
-jest.mock('@/src/features/annotate/hooks/useTutorialStore', () => ({
-  useTutorialStore: (sel: (s: object) => unknown) =>
-    sel({
-      annotation_tutorial_status: 'unseen',
-      setAnnotationTutorialStatus: jest.fn(),
-    }),
 }))
 jest.mock('react-native-reanimated-carousel', () => 'Carousel')
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -81,10 +75,13 @@ const baseAnnotatePass: ReturnType<typeof useAnnotatePass> = {
   carouselRef: { current: null },
   handleConfirmBox,
   handleNotInPhoto,
+  handleForwardSwipe: jest.fn(),
   handleBoxingComplete,
   clearActiveCat,
   handleAbandonPass,
   handlePrevPhoto,
+  handleCancel: jest.fn(),
+  handleBack: jest.fn(),
   handleRemovePhoto,
 }
 
@@ -105,7 +102,7 @@ describe('AnnotateScreen buttons', () => {
     jest
       .mocked(useAnnotatePass)
       .mockReturnValue({ ...baseAnnotatePass, currentIndex: 0 })
-    await render(<AnnotateScreen />)
+    await render(<AnnotateScreen />, { wrapper: GestureHandlerRootView })
 
     const prevButton = screen.getByText('← Previous')
     await userEvent.press(prevButton)
@@ -119,7 +116,7 @@ describe('AnnotateScreen buttons', () => {
     jest
       .mocked(useAnnotatePass)
       .mockReturnValue({ ...baseAnnotatePass, currentIndex: 1 })
-    await render(<AnnotateScreen />)
+    await render(<AnnotateScreen />, { wrapper: GestureHandlerRootView })
 
     await userEvent.press(screen.getByText('← Previous'))
 
@@ -130,7 +127,7 @@ describe('AnnotateScreen buttons', () => {
 
   it('each annotate action calls its handler', async () => {
     jest.mocked(useAnnotatePass).mockReturnValue(baseAnnotatePass)
-    await render(<AnnotateScreen />)
+    await render(<AnnotateScreen />, { wrapper: GestureHandlerRootView })
 
     await userEvent.press(screen.getByLabelText('Not in this photo'))
     await userEvent.press(screen.getByText('Done With This Cat'))
@@ -146,7 +143,7 @@ describe('AnnotateScreen buttons', () => {
       ...baseAnnotatePass,
       currentIndex: 1,
     })
-    await render(<AnnotateScreen />)
+    await render(<AnnotateScreen />, { wrapper: GestureHandlerRootView })
     const row = layoutTarget(screen.getByText('← Previous'))
 
     await act(async () =>
@@ -171,7 +168,7 @@ describe('AnnotateScreen buttons', () => {
 
   it('long-pressing Remove photo calls handleRemovePhoto', async () => {
     jest.mocked(useAnnotatePass).mockReturnValue(baseAnnotatePass)
-    await render(<AnnotateScreen />)
+    await render(<AnnotateScreen />, { wrapper: GestureHandlerRootView })
 
     await userEvent.longPress(screen.getByLabelText('Remove photo'))
 

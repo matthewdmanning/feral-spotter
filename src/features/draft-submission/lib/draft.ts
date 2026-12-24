@@ -11,11 +11,13 @@
  * previous draft's boxes to the next one.
  *
  * `submissionCache` is *history*, not draft: it stays outside the boundary
- * and is disposed differently per verb — hard-deleted on discard, flipped to
- * 'Submitted' on complete. `stopLocationCapture()` lives behind the seam
- * because the GPS watch is draft-scoped and is precisely the side effect a
- * third caller forgets; without it `location.ts`'s recheck timer reacquires
- * GPS for the rest of the process lifetime.
+ * and is disposed differently per verb — hard-deleted on discard, moved to
+ * 'Sending' on complete, where the saved upload queue takes it on (#590,
+ * ADR-0013). Teardown never touches what a queued Sighting owns.
+ * `stopLocationCapture()` lives behind the seam because the GPS watch is
+ * draft-scoped and is precisely the side effect a third caller forgets;
+ * without it `location.ts`'s recheck timer reacquires GPS for the rest of the
+ * process lifetime.
  *
  * Plain async functions, not a hook and not a store: every caller already
  * runs inside a callback, and zustand `getState()` works outside React.
@@ -25,38 +27,55 @@
  * the non-atomic window `2357000` fixed. It follows the photo-pool work.
  */
 
-import { organizationCopy } from '@/src/shared/config/text'
+import { randomUUID } from 'expo-crypto'
 import { create } from 'zustand'
-import { SUBMISSION_STALE_MS } from '@/src/shared/config/constants'
+import { stopLocationCapture } from '@/src/core/location/liveFix'
+import { authProvider } from '@/src/features/auth/lib'
+import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { useActiveCatFlowStore } from '@/src/features/draft-submission/hooks/useActiveCatFlowStore'
 import { useBoundingBoxStore } from '@/src/features/draft-submission/hooks/useBoundingBoxStore'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
+import {
+  hydrateSubmittedQueue,
+  persistSubmittedQueue,
+  useSubmittedQueueStore,
+  type QueuedSubmission,
+} from '@/src/features/draft-submission/hooks/useSubmittedQueueStore'
+import { fireAnalyticsEvent } from '@/src/features/draft-submission/lib/analytics'
+import {
+  buildCacheMetadata,
+  toCachedPhoto,
+} from '@/src/features/draft-submission/lib/payload'
+import { toCachedCat } from '@/src/features/draft-submission/lib/profilePhoto'
+import {
+  copyPhotoIntoQueue,
+  deleteQueuedFiles,
+  sweepQueuedFiles,
+} from '@/src/features/draft-submission/lib/queueFiles'
+import { processSubmittedQueue } from '@/src/features/draft-submission/lib/submittedQueue'
+import {
+  cancelPhotoUploads,
+  handOffPhotoUploads,
+  syncPhotoUploads,
+} from '@/src/features/draft-submission/lib/upload/draftUploads'
+import { deleteSubmissionUploads } from '@/src/features/draft-submission/lib/upload/firebaseUpload'
+import { useOrganizationsFlag } from '@/src/features/organizations/hooks/useOrganizationsFlag'
+import { confirmedSharing } from '@/src/features/organizations/sharing/lib/consent'
+import { EVENTS, reportError } from '@/src/shared/analytics/analytics'
+import { SUBMISSION_STALE_MS } from '@/src/shared/config/constants'
+import { organizationCopy } from '@/src/shared/config/text'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import {
   clearCurrentCacheId,
+  createSubmissionCache,
   deleteSubmissionCache,
   getCurrentCacheId,
   getSubmissionCache,
   transitionSubmission,
   type SubmissionCacheFile,
 } from '@/src/shared/lib/submissionCache'
-import { EVENTS, reportError } from '@/src/shared/analytics/analytics'
-import { fireAnalyticsEvent } from '@/src/features/draft-submission/lib/analytics'
-import { authProvider } from '@/src/features/auth/lib'
-import { useAuthStore } from '@/src/features/auth/lib/authStore'
-import { stopLocationCapture } from '@/src/core/location/liveFix'
-import { confirmedSharing } from '@/src/features/organizations/sharing/lib/consent'
-import {
-  sendDraft,
-  type ConfirmedSharing,
-} from '@/src/features/draft-submission/lib/send'
-import {
-  cancelPhotoUploads,
-  syncPhotoUploads,
-  whenUploadsSettled,
-} from '@/src/features/draft-submission/lib/upload/draftUploads'
-import { deleteSubmissionUploads } from '@/src/features/draft-submission/lib/upload/firebaseUpload'
 import { missingDraftContent } from '@/src/shared/utils/validation'
+import type { SubmissionPhoto } from '@/src/shared/types'
 
 // ─── The draft lock ──────────────────────────────────────────────────────────
 //
@@ -82,15 +101,34 @@ export function useDraftBusy(): boolean {
 
 /**
  * Wipes the four draft-owned stores, stops the draft-scoped GPS watch and
- * drops the draft's queued uploads.
+ * drops the draft's uploads — unless the saved queue now holds the
+ * Submission, whose uploads carry on.
  */
 function tearDownDraftState(deferFileDeletion = false): void {
+  const { submissionId } = usePhotoStore.getState()
+  if (submissionId && !isQueued(submissionId)) cancelPhotoUploads(submissionId)
   useSubmissionStore.getState().clearDraft()
   usePhotoStore.getState().clearPhotos(deferFileDeletion)
   useBoundingBoxStore.getState().clearAll()
   useActiveCatFlowStore.getState().setActiveCatId(null)
   stopLocationCapture()
-  cancelPhotoUploads()
+}
+
+const isQueued = (submissionId: string): boolean =>
+  useSubmittedQueueStore.getState().entries.some((e) => e.id === submissionId)
+
+/**
+ * Reads the saved queue. False when it cannot be read: then nothing in the
+ * cloud may be deleted, since a queued Sighting might own it.
+ */
+async function queueReadable(): Promise<boolean> {
+  try {
+    await hydrateSubmittedQueue()
+    return true
+  } catch (error) {
+    reportError('[draft] read upload queue', error)
+    return false
+  }
 }
 
 /** True when a draft exists: a current history row or a minted submission id. */
@@ -119,9 +157,11 @@ export async function discardDraft(): Promise<boolean> {
   const cacheId = await getCurrentCacheId()
   if (cacheId) await deleteSubmissionCache(cacheId)
 
+  const readable = await queueReadable()
   const submissionId = usePhotoStore.getState().submissionId
   const uid = authProvider.getCurrentUser()?.uid
-  if (submissionId && uid) void deleteSubmissionUploads(uid, submissionId)
+  if (readable && submissionId && uid && !isQueued(submissionId))
+    void deleteSubmissionUploads(uid, submissionId)
 
   tearDownDraftState()
   return true
@@ -161,8 +201,20 @@ export async function discardUnsurvivingDraft(
   onCaptureReady?: () => void,
 ): Promise<void> {
   await Promise.all(draftStores.map(whenHydrated))
-  const { photos, updated_at } = usePhotoStore.getState()
+  const readable = await queueReadable()
+  const { entries } = useSubmittedQueueStore.getState()
+  if (readable) sweepQueuedFiles(entries.map((e) => e.id))
+  const { photos, updated_at, submissionId } = usePhotoStore.getState()
   const oldCacheId = await getCurrentCacheId()
+  // The process died after the queue saved this draft and before the draft
+  // was cleared. The queue owns it now.
+  const queued = entries.find((e) => e.id === submissionId)
+  if (queued) {
+    tearDownDraftState(true)
+    if (oldCacheId === queued.cacheId) await clearCurrentCacheId()
+    onCaptureReady?.()
+    return
+  }
   const row = oldCacheId ? await getSubmissionCache(oldCacheId) : null
   // The process died mid-send, so whether it landed is unknown. 'Failed'
   // makes it resumable and tells the user to send it again; a resend
@@ -199,7 +251,7 @@ export async function discardUnsurvivingDraft(
 
     if (sendStarted) return
     if (oldCacheId) await deleteSubmissionCache(oldCacheId)
-    if (oldSubmissionId && uid)
+    if (readable && oldSubmissionId && uid)
       void deleteSubmissionUploads(uid, oldSubmissionId)
     return
   }
@@ -208,17 +260,25 @@ export async function discardUnsurvivingDraft(
 }
 
 /**
- * Submit semantics: the history row survives as 'Submitted' and only the
- * current pointer is released. Returns the post-flip snapshot, taken before
- * the pointer is cleared, for SUBMISSION_SUBMITTED. Only submitDraft calls
- * it; exported for the teardown invariant test.
+ * Submit semantics: the history row survives as 'Sending' and only the
+ * current pointer is released. Returns the post-move snapshot, taken before
+ * the pointer is cleared, for SUBMISSION_SENDING. Only submitDraft calls it,
+ * once the queue has saved the Submission; exported for the teardown
+ * invariant test.
  */
-export async function completeDraft(): Promise<SubmissionCacheFile | null> {
-  const cacheId = await getCurrentCacheId()
+export async function completeDraft(
+  patch: Parameters<typeof transitionSubmission>[2] = {},
+): Promise<SubmissionCacheFile | null> {
   let snapshot: SubmissionCacheFile | null = null
-  if (cacheId) {
-    snapshot = await transitionSubmission(cacheId, 'Submitted')
-    await clearCurrentCacheId()
+  try {
+    const cacheId = await getCurrentCacheId()
+    if (cacheId) {
+      snapshot = await transitionSubmission(cacheId, 'Sending', patch)
+      await clearCurrentCacheId()
+    }
+  } catch (error) {
+    // The queue already holds the Submission; the draft must still clear.
+    reportError('[draft] release history row', error)
   }
   tearDownDraftState()
   return snapshot
@@ -226,21 +286,11 @@ export async function completeDraft(): Promise<SubmissionCacheFile | null> {
 
 // ─── Submit ──────────────────────────────────────────────────────────────────
 
-/**
- * Background uploads are waited out silently: the Firebase SDK already
- * retries through a spotty connection, so there is nothing for the user to
- * do. Only a stall past this, or an upload that failed outright, is
- * reported.
- */
-const UPLOAD_WAIT_TIMEOUT_MS = 30_000
-
 export type SubmitOutcome =
-  | { kind: 'sent' }
+  | { kind: 'queued' }
   | { kind: 'busy' }
   | { kind: 'incomplete'; messages: string[] }
   | { kind: 'sharing-unconfirmed'; message: string }
-  /** `refusal` is the server's reason when it refused an upload grant. */
-  | { kind: 'uploads-unfinished'; refusal?: string }
   | { kind: 'superseded' }
   | { kind: 'failed' }
 
@@ -252,12 +302,120 @@ function missingContent(): string[] {
   )
 }
 
+/** The Organization choices to send with the queued Sighting. */
+function queuedChoices(
+  uid: string,
+  sharing: ReturnType<typeof confirmedSharing>,
+): Pick<QueuedSubmission, 'sharing' | 'declines'> {
+  const draft = useSubmissionStore.getState().organizationSharing
+  const declined =
+    useOrganizationsFlag.getState().enabled && draft?.ownerUid === uid
+      ? (draft.declinedIds ?? []).filter(
+          (id) => !draft.selectedIds.includes(id),
+        )
+      : []
+  return {
+    sharing: sharing && {
+      selectedIds: sharing.draft.selectedIds,
+      organizationNames: sharing.draft.organizationNames,
+      anonymous: sharing.draft.anonymous,
+      catalogVersion: sharing.draft.catalogVersion,
+      settings: sharing.settings,
+      epochs: sharing.epochs,
+      email: useAuthStore.getState().user?.email ?? null,
+    },
+    declines:
+      draft && declined.length
+        ? { organizationIds: declined, catalogVersion: draft.catalogVersion }
+        : null,
+  }
+}
+
+/** The history row every queued Sighting shows its status on. */
+async function currentRowId(): Promise<string> {
+  const current = await getCurrentCacheId()
+  if (current) return current
+  const { submission } = useSubmissionStore.getState()
+  const row = await createSubmissionCache(
+    randomUUID(),
+    buildCacheMetadata(submission),
+  )
+  return row.id
+}
+
 /**
- * Sends the current draft, start to finish, under the draft lock:
- * validate, wait for uploads, send, then flip the row to 'Submitted' and
- * tear the draft down. Every store is read after the wait, so an edit
- * made while waiting is sent. A failure marks the row 'Failed' and keeps
- * every draft store for the retry.
+ * Saves the queue entry, taking over its uploads, and waits for the write.
+ * Undone on failure, so the draft stays the only owner.
+ */
+async function saveEntry(entry: QueuedSubmission): Promise<void> {
+  useSubmittedQueueStore.getState().add(entry)
+  // At once, before the queue's worker can find the draft's waiting uploads.
+  handOffPhotoUploads(entry.id)
+  try {
+    await persistSubmittedQueue()
+  } catch (error) {
+    useSubmittedQueueStore.getState().remove(entry.id)
+    syncPhotoUploads()
+    throw error
+  }
+}
+
+/**
+ * Builds the queue entry from the draft, with its own copies of the photo
+ * files. Null when the draft's photos changed during the copy.
+ */
+async function queueDraft(
+  submissionId: string,
+  uid: string,
+  sharing: ReturnType<typeof confirmedSharing>,
+): Promise<QueuedSubmission | null> {
+  const { photos } = usePhotoStore.getState()
+  const cacheId = await currentRowId()
+  const owned = new Map<string, Pick<SubmissionPhoto, 'uri' | 'raw_uri'>>()
+  for (const photo of photos) {
+    owned.set(photo.local_id, await copyPhotoIntoQueue(submissionId, photo))
+  }
+  // Read again: uploads that landed during the copy are kept.
+  const now = usePhotoStore.getState()
+  if (
+    now.submissionId !== submissionId ||
+    now.photos.length !== photos.length ||
+    now.photos.some((p) => !owned.has(p.local_id)) ||
+    missingContent().length > 0
+  ) {
+    return null
+  }
+  const { cats, submission } = useSubmissionStore.getState()
+  const entry: QueuedSubmission = {
+    id: submissionId,
+    uid,
+    cacheId,
+    submission,
+    cats,
+    // Confirmation order — the Profile Pic fallback is the first box.
+    boxes: Object.fromEntries(
+      cats.map((cat) => [
+        cat.local_id,
+        useBoundingBoxStore.getState().getBoxesForCat(cat.local_id),
+      ]),
+    ),
+    photos: now.photos.map((photo) => ({
+      ...photo,
+      ...owned.get(photo.local_id),
+    })),
+    ...queuedChoices(uid, sharing),
+    status: 'waiting',
+    attempts: 0,
+  }
+  await saveEntry(entry)
+  return entry
+}
+
+/**
+ * Hands the current draft to the saved upload queue (#590), under the draft
+ * lock: validate, give the queue its own copies of the photo files, save the
+ * entry, then move the row to 'Sending' and tear the draft down. Nothing
+ * waits on an upload. A failure keeps every draft store for the retry.
  *
  * Navigation stays with the caller: its ordering against the create
  * screen's auto-skip effect is load-bearing (#189).
@@ -269,7 +427,7 @@ export async function submitDraft(): Promise<SubmitOutcome> {
 
   // Organization sharing must be confirmed as it stands now; a changed
   // choice needs the user, so it is reported before the lock is taken.
-  let sharing: ConfirmedSharing = null
+  let sharing: ReturnType<typeof confirmedSharing> = null
   const uid = useAuthStore.getState().user?.uid
   try {
     if (uid) sharing = confirmedSharing(uid)
@@ -283,53 +441,35 @@ export async function submitDraft(): Promise<SubmitOutcome> {
     }
   }
 
-  // The draft this submit is for. Reset or Discard cannot run while busy,
-  // but a teardown from elsewhere mints a new id (or none).
-  const startedFor = usePhotoStore.getState().submissionId
+  const { submissionId } = usePhotoStore.getState()
   setBusy(true)
-  let cacheId: string | null = null
   try {
-    syncPhotoUploads()
-    const uploads = await whenUploadsSettled(UPLOAD_WAIT_TIMEOUT_MS)
-    if (uploads !== 'uploaded') {
-      console.error('[draft] uploads', uploads)
-      const refusal = usePhotoStore
-        .getState()
-        .photos.find((p) => !p.uploaded && p.upload_refusal)?.upload_refusal
-      return { kind: 'uploads-unfinished', ...(refusal && { refusal }) }
-    }
-    if (usePhotoStore.getState().submissionId !== startedFor) {
-      return { kind: 'superseded' }
-    }
-    const missingNow = missingContent()
-    if (missingNow.length > 0) {
-      return { kind: 'incomplete', messages: missingNow }
-    }
-    const userId = useAuthStore.getState().user?.uid
-    if (!userId || !startedFor) {
+    if (!uid || !submissionId) {
       throw new Error('Missing uid/submissionId for submission')
     }
-    await sendDraft(
-      userId,
-      startedFor,
-      (id) => {
-        cacheId = id
-      },
-      sharing,
-    )
-    const snapshot = await completeDraft()
-    if (snapshot) fireAnalyticsEvent(EVENTS.SUBMISSION_SUBMITTED, snapshot)
-    return { kind: 'sent' }
+    await hydrateSubmittedQueue()
+    let entry: QueuedSubmission | null = null
+    try {
+      entry = await queueDraft(submissionId, uid, sharing)
+    } finally {
+      if (!entry) deleteQueuedFiles(submissionId)
+    }
+    if (!entry) return { kind: 'superseded' }
+
+    // The history row outlives the draft and its files.
+    const { boxes, cats, photos, submission } = entry
+    const row = await completeDraft({
+      cats: cats.map((cat) => toCachedCat(cat, boxes[cat.local_id] ?? [])),
+      photos: photos.map(toCachedPhoto),
+      user_id: uid,
+      submitted_at: new Date().toISOString(),
+      metadata: buildCacheMetadata(submission),
+    })
+    if (row) fireAnalyticsEvent(EVENTS.SUBMISSION_SENDING, row)
+    void processSubmittedQueue()
+    return { kind: 'queued' }
   } catch (error) {
     reportError('[draft] submit', error)
-    if (cacheId) {
-      try {
-        const failed = await transitionSubmission(cacheId, 'Failed')
-        if (failed) fireAnalyticsEvent(EVENTS.SUBMISSION_FAILED, failed)
-      } catch (markError) {
-        reportError('[draft] mark failed', markError)
-      }
-    }
     return { kind: 'failed' }
   } finally {
     setBusy(false)

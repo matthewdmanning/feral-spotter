@@ -73,7 +73,7 @@ describe('useAnnotatePass — handleRemovePhoto confirmation branching', () => {
 
     expect(ui.useUIStore.getState().dialog).toEqual(
       expect.objectContaining({
-        title: 'Remove photo from submission?',
+        title: 'Remove photo from Sighting?',
         message: 'This cannot be undone.',
       }),
     )

@@ -187,7 +187,7 @@ builds that do not test analytics. Use `.env.example` for their names.
   `EXPO_PUBLIC_UPLOAD_ADMISSION_URL`, `EXPO_PUBLIC_CONSENT_RECORDS_URL` and
   `EXPO_PUBLIC_DELETE_ACCOUNT_URL`, `EXPO_PUBLIC_DELETE_USER_DATA_URL`,
   `EXPO_PUBLIC_EXPORT_USER_DATA_URL`, `EXPO_PUBLIC_PRIVACY_POLICY_URL`,
-  `EXPO_PUBLIC_DATA_POLICY_URL`
+  `EXPO_PUBLIC_DATA_POLICY_URL`, `EXPO_PUBLIC_PLACE_SEARCH_URL`
   and `EXPO_PUBLIC_UNLINK_PROVIDER_URL` are GitHub variables.
 - `EXPO_PUBLIC_*` values are embedded in the bundle. Restart Metro after changing
   them for a debug drive. Rebuild standalone artifacts to update their bundle.

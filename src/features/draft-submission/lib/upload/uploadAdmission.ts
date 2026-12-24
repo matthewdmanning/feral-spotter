@@ -54,6 +54,14 @@ export function admitMetadataUpload(
   )
 }
 
+/** Whether this process still holds a live grant for the Submission. */
+export function hasOpenUploadGrant(submissionId: string): boolean {
+  return [...held].some(
+    ([key, expiresAt]) =>
+      key.startsWith(`${submissionId}/`) && expiresAt > Date.now(),
+  )
+}
+
 async function requestGrant(
   key: string,
   request: Record<string, unknown>,

@@ -124,3 +124,11 @@ earlier rule that Submit's validation, upload wait and status transitions
 stay with the caller is superseded; navigation still stays with the caller
 (#189).
 _2026-11-01: code paths updated for the feature-folder layout ([PROJECT_STRUCTURE.md](../PROJECT_STRUCTURE.md)). Decision unchanged._
+
+## Amendment 2026-12-23: Finished hands over to the upload queue
+
+[ADR-0013](0013-submitted-sighting-upload-queue.md). `submitDraft()` returns
+`queued`, `busy`, `incomplete`, `sharing-unconfirmed`, `superseded` or
+`failed`. It no longer waits for uploads or sends. `completeDraft()` moves the
+row to Sending; the queue moves it on. Teardown leaves a queued Sighting's
+uploads running. The draft is still exactly four stores.

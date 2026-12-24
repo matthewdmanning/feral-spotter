@@ -8,7 +8,7 @@
 export const MIN_SCALE = 0.5
 // The box has a fixed on-screen floor (MIN_HALF_EXTENT), so max zoom sets the
 // smallest photo region it can frame — distant cats need a high ceiling.
-export const MAX_SCALE = 8
+export const MAX_SCALE = 16
 export const SNAP_THRESHOLD = 0.08 // zoom-out snap-to-1 band
 export const DOUBLE_TAP_SCALE = 2.5
 export const ZOOM_REACTIVE_THRESHOLD = 1.02 // above this, treat as "zoomed in"
@@ -37,15 +37,26 @@ export const MIN_HALF_EXTENT =
 // Ceiling on MIN_HALF_EXTENT / MAX_SCALE: the smallest box half-extent, in
 // dp at fit zoom, that a fully zoomed-in user can frame. Regression guard for
 // distant-cat framing — the current shipped value, not a measured target.
-export const MAX_MIN_FRAMED_HALF_EXTENT = 10
+export const MAX_MIN_FRAMED_HALF_EXTENT = 5
 export const MAX_ASPECT_RATIO = 3 // widest/tallest the box can go, either axis
 export const DEFAULT_BOX_FRACTION = 0.85 // initial box size, as a fraction of the shorter canvas axis
 export const A11Y_RESIZE_STEP = 8 // screen-reader grow/shrink step, per side
 
-// ─── #204: swipe-up-to-"Not in Photo" ───────────────────────────────────────
-// Needs on-device tuning — a starting point, not a measured value. Gated on
-// not-zoomed-in so a fast upward flick while framing a zoomed photo doesn't
-// get misread as the skip gesture.
-export const NOT_IN_PHOTO_SWIPE_VELOCITY = 800 // dp/sec, upward (negative velocityY)
-// Minimum upward travel, so a fast double-tap's small pan updates don't count.
-export const NOT_IN_PHOTO_SWIPE_MIN_DISTANCE = 40 // upward
+// ─── #204, #603: swipe up or forward for "Not in Photo" ─────────────────────
+// Needs on-device tuning — starting points, not measured values. The same pan
+// positions the photo, so the bar is high (#603, lib/notInPhotoFlick.ts).
+export const NOT_IN_PHOTO_SWIPE_VELOCITY = 1000 // dp/sec, along the swipe
+// Minimum travel: the larger of the two, the fraction being of the canvas
+// height (up) or width (forward). The floor matters on a short landscape
+// canvas, where any fraction is within reach of an ordinary pan.
+export const NOT_IN_PHOTO_SWIPE_MIN_DISTANCE = 120 // dp
+export const NOT_IN_PHOTO_SWIPE_CANVAS_FRACTION = 0.3
+// Drift across the swipe allowed per unit of travel along it.
+export const NOT_IN_PHOTO_SWIPE_MAX_SIDEWAYS = 0.5
+
+// ─── #604: iOS left-edge back swipe ─────────────────────────────────────────
+// Rightward travel: to start the gesture, and to count on release.
+export const EDGE_BACK_SWIPE_ACTIVATE_DISTANCE = 10 // dp
+export const EDGE_BACK_SWIPE_MIN_DISTANCE = 60 // dp
+// Vertical drift that gives the gesture up before it starts.
+export const EDGE_BACK_SWIPE_MAX_DRIFT = 20 // dp

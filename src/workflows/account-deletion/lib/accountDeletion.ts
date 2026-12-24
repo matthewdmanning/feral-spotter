@@ -8,11 +8,16 @@
  * They belong to the user, not the app.
  */
 
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Directory, Paths } from 'expo-file-system'
 import { authProvider } from '@/src/features/auth/lib'
-import { useTutorialStore } from '@/src/features/annotate/hooks/useTutorialStore'
+import { useTutorialStore } from '@/src/shared/hooks/useTutorialStore'
+import {
+  SUBMITTED_QUEUE_KEY,
+  hydrateSubmittedQueue,
+  useSubmittedQueueStore,
+} from '@/src/features/draft-submission/hooks/useSubmittedQueueStore'
 import { discardDraft } from '@/src/features/draft-submission/lib/draft'
+import { purgeSubmittedQueueOf } from '@/src/features/draft-submission/lib/submittedQueue'
 import { useOrganizationDirectoryStore } from '@/src/features/organizations/hooks/useOrganizationDirectory'
 import { useOrganizationSharingStore } from '@/src/features/organizations/hooks/useOrganizationSharingStore'
 import { useMembershipOrderStore } from '@/src/features/organizations/membership/hooks/useMembershipOrderStore'
@@ -28,6 +33,10 @@ import {
   setPendingDeletion,
   type PendingDeletion,
 } from '@/src/shared/lib/pendingDeletion'
+import {
+  clearStorageExcept,
+  type SubmissionCacheFile,
+} from '@/src/shared/lib/submissionCache'
 
 /** The server needs a sign-in from the last few minutes. */
 export class RecentSignInRequiredError extends Error {
@@ -148,24 +157,60 @@ function deleteCacheFiles(): void {
 }
 
 /**
- * Forget the deleted account on this device: the draft, Sighting history,
- * consent and permission choices, settings, analytics identity, and the
- * app's own camera files. Each step runs even if an earlier one failed.
- * Idempotent; resolves false when any step failed, or the draft could not
- * be discarded because a send was running, so the caller retries.
+ * Everything saved on the device, except the upload queue, which may hold
+ * another account's unsent Sightings, and those Sightings' history rows. The
+ * erased account's entries are removed by purgeSubmittedQueueOf; its rows
+ * never stay. An unreadable queue keeps every other account's rows, and fails
+ * the step so a retry trims them.
  */
-export async function wipeDeviceData(): Promise<boolean> {
+async function clearSavedState(uid?: string): Promise<void> {
+  if (uid === undefined) {
+    await clearStorageExcept([], () => false)
+    return
+  }
+  const ofOtherAccount = (row: SubmissionCacheFile) =>
+    row.user_id !== undefined && row.user_id !== uid
+  try {
+    await hydrateSubmittedQueue()
+  } catch (error) {
+    await clearStorageExcept([SUBMITTED_QUEUE_KEY], ofOtherAccount)
+    throw error
+  }
+  const queuedRows = new Set(
+    useSubmittedQueueStore
+      .getState()
+      .entries.filter((entry) => entry.uid !== uid)
+      .map((entry) => entry.cacheId),
+  )
+  await clearStorageExcept(
+    [SUBMITTED_QUEUE_KEY],
+    (row) => queuedRows.has(row.id) && ofOtherAccount(row),
+  )
+}
+
+/**
+ * Forget the deleted account on this device: the draft, its queued
+ * Sightings, Sighting history, consent and permission choices, settings,
+ * analytics identity, and the app's own camera files. Each step runs even if
+ * an earlier one failed. Idempotent; resolves false when any step failed, or
+ * the draft could not be discarded because a send was running, so the caller
+ * retries.
+ */
+export async function wipeDeviceData(uid?: string): Promise<boolean> {
   forgetPostHogDevice()
   let complete = true
   const steps: (() => unknown)[] = [
     async () => {
       if (!(await discardDraft())) complete = false
     },
+    async () => {
+      await purgeSubmittedQueueOf(uid)
+    },
     ...ACCOUNT_STORES.map(reset),
     () => mmkvInstance.clearAll(),
     () => useDevicePreferencesStore.getState().resetToDefaults(),
     // History rows, the current-draft pointer and every store's saved state.
-    () => AsyncStorage.clear(),
+    () => clearSavedState(uid),
     () => deleteCacheFiles(),
   ]
   for (const step of steps) {
@@ -188,7 +233,7 @@ export async function completeAccountDeletion(
   pending: PendingDeletion,
 ): Promise<boolean> {
   setPendingDeletion({ ...pending, phase: 'deleted' })
-  const wiped = await wipeDeviceData()
+  const wiped = await wipeDeviceData(pending.uid)
   await authProvider.signOut().catch(() => undefined)
   if (wiped) setPendingDeletion(null)
   return wiped

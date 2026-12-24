@@ -156,3 +156,13 @@ at that moment. Test: `DevicePermissionRuntime.test.tsx`.
 **Purpose:** Verify that accepting the current disclosure queues a versioned device permission baseline for the signed-in account.
 
 **Change:** `DevicePermissionRuntime.test.tsx` now drives the runtime effect through the real location permission adapter and asserts the queued baseline in the consent store. The observer substitute delegates to that adapter because the Jest runner does not execute its dynamic imports.
+
+## 2026-12-23 — fix: saved analytics choice asked again on sign-in (#599)
+
+**Purpose:** Sign-in waited 4 s for the saved choices, and a failed first read ended the wait at once. Either way the analytics question showed, and stayed even when the answer arrived.
+**Change:** `RESTORE_TIMEOUT_MS` equals the request deadline (10 s). The analytics step closes itself when the saved choice lands. `.env.example` lists `EXPO_PUBLIC_CONSENT_RECORDS_URL`. Test: `flow.restoreAnalyticsChoice.model.test.tsx`. The test-drive failure is not confirmed fixed: check that the dev build had the URL and that the dev project runs the function.
+
+## 2026-12-23 — extension: Tutorial status on the account (#600)
+
+**Purpose:** A reinstall showed the Box Annotation Tutorial again.
+**Change:** `consentRecords/{uid}.tutorialStatus` (`skipped` or `completed`), saved by `POST { tutorialStatus }` and returned by GET; not a consent choice (no event, no revision). The store moved to `shared/hooks/useTutorialStore.ts` and records which account is owed the status; a signed-in choice is sent after the consent records and retried like them. A function without this change answers 400, and the status stays owed. A status chosen before this change is not uploaded. Erasure removes it with the record; Download My Data includes it. Tests: `flow.tutorialStatusAccount.model.test.ts`, `consentRecords.test.ts`. Deploy `consentRecords`; no rules or index change.

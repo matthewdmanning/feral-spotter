@@ -264,3 +264,42 @@ covered is gone.
 **Verified:** typecheck, `expo lint` (0 errors), full Jest (152 suites, 728
 tests). **Unverified:** device run on Android and iOS; `NativeCameraScreen`'s
 gate has no direct test.
+
+## 2026-12-23 — extension
+
+**Purpose:** Ask again for Location access after it is lost (#611, part of #598).
+**Change:**
+
+- `features/permissions/lib/locationAccessPrompt.ts`: at each camera visit,
+  asks the OS while it can; else shows "Location permission is off" with Open
+  Settings. Location off for the device shows "Device location is off", which
+  opens Android's Location settings (iOS: the app's settings page). One dialog
+  at a time; a refusal at the OS prompt gets no second dialog.
+- `liveFix.ts`: a prompting call asks even while a watch runs. Capture starts
+  again on return from Settings. With device Location off, the watch no longer
+  opens Google's own settings dialog.
+- Test: `core/location/__tests__/flow.locationAccessLost.model.test.tsx`.
+- **Needs test drive (Pixel 7):** revoke the permission, and turn device
+  Location off. Both dialogs over the Camera, the settings pages they open,
+  and the fix arriving after return are unverified.
+
+## 2026-12-23 — regression
+
+**Purpose:** #419, blank Map picker tiles in a release build.
+**Change:** None. **Cause not proven.** Code reading only:
+
+- `app.config.js` puts `ANDROID_GEOLOCATOR` in the manifest, and the release
+  workflow passes it. Prebuild now stops when it is empty (commit 02378c94).
+- The dev flavor's blank map (2026-12-22) was cleared with a new key for the
+  `.dev` package. That says nothing about the release package.
+- Still open: whether the release key allows `com.mmanning.feralspotter` with
+  the SHA-1 that signs the tested APK.
+
+**Needs test drive:** install a release build, open the Map picker, and read
+logcat for `Authorization failure` from the Maps SDK, which names the package
+and SHA-1 it sent. Compare them with the key's Android restriction.
+
+## 2026-12-23 — fix
+
+**Purpose:** Review of #614: core location should not raise dialogs.
+**Change:** `startLocationCapture` never prompts. The camera calls `startCameraLiveFix`, which asks first. `locationAccessPrompt` moved to `permissions/hooks/`.

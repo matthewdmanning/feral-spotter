@@ -95,6 +95,23 @@ compare the live state with the repo:
 A repo rule that needs a deployed Function (for example the `uploadGrants`
 claim from `admitPhotoUpload`) breaks every upload if the rule ships first.
 
+### Public access for HTTP Functions
+
+HTTP Functions check the Firebase ID token themselves, so Cloud Run must let
+every caller through. Both projects sit under an organization policy that
+refuses `allUsers`. Do not set `invoker: 'public'`: every deploy then fails at
+"set invoker". Turn off the Cloud Run Invoker IAM check instead. The setting
+survives later deploys.
+
+1. Deploy a new `onRequest` Function. Its first deploy reports a failed
+   "set invoker" step. The Function itself is deployed.
+2. Run `gcloud run services update <service> --region <region> --project <project> --no-invoker-iam-check`.
+   The service name is the Function name in lower case.
+3. Send one unsigned `POST` to the Function URL. Stop when the result matches:
+   - A 401 with no Cloud Run message comes from the Function. Access is correct.
+   - "The request was not authorized to invoke this service" comes from Cloud
+     Run. The IAM check is still on. Repeat step 2.
+
 ## Dev Firebase project
 
 The dev build flavor uses a separate Firebase project. Never deploy to it
@@ -142,7 +159,8 @@ Functions params follow the Firebase standard:
   too, unless `functions/.secret.local` overrides them. For local uploads,
   set `UPLOAD_IDENTITY_KEY` in that file to a separate local value and keep
   it stable across emulator sessions that share data. Each project needs its
-  own `UPLOAD_IDENTITY_KEY`, `EMAIL_API_KEY` and `POSTHOG_PERSONAL_API_KEY`.
+  own `UPLOAD_IDENTITY_KEY`, `EMAIL_API_KEY`, `POSTHOG_PERSONAL_API_KEY` and
+  `PLACES_API_KEY` (place search, limited to Places API (New)).
   See [DEV_FIREBASE_SETUP.md](../../DEV_FIREBASE_SETUP.md).
 
 Export these values in the shell that starts Expo. Shell values take
@@ -156,9 +174,10 @@ precedence over the GitHub values pulled into `.env.development.local`.
 | `EXPO_PUBLIC_DELETE_ACCOUNT_URL`     | `http://<host>:5001/<project>/us-central1/deleteAccount`        | Optional. Unset hides account deletion in Settings (#433)                                     |
 | `EXPO_PUBLIC_DELETE_USER_DATA_URL`   | `http://<host>:5001/<project>/us-central1/deleteUserData`       | Optional. Unset hides Delete My Data in Settings (#537)                                       |
 | `EXPO_PUBLIC_EXPORT_USER_DATA_URL`   | `http://<host>:5001/<project>/us-central1/exportUserData`       | Optional. Unset hides Download My Data in Settings                                            |
-| `EXPO_PUBLIC_CONSENT_RECORDS_URL`    | `http://<host>:5001/<project>/us-central1/consentRecords`       | Optional. Unset keeps consent choices on the device (ADR-0009)                                |
+| `EXPO_PUBLIC_CONSENT_RECORDS_URL`    | `http://<host>:5001/<project>/us-central1/consentRecords`       | Optional. Unset keeps consent and Tutorial status local (ADR-0009)                            |
 | `EXPO_PUBLIC_UNLINK_PROVIDER_URL`    | `http://<host>:5001/<project>/us-central1/unlinkSignInProvider` | Optional. Unset hides switching to email sign-in in Settings (#400)                           |
 | `EXPO_PUBLIC_ORGANIZATIONS_API_URL`  | `http://<host>:5001/<project>/us-central1/organizationsApi`     | Optional. Needs `EXPO_PUBLIC_ORGANIZATIONS=true`. Seed data with `npm run organizations:seed` |
+| `EXPO_PUBLIC_PLACE_SEARCH_URL`       | `http://<host>:5001/<project>/us-central1/searchPlaces`         | Optional. Unset hides Map picker search. A real search calls Google and bills (#612)          |
 
 On a physical Android device, tunnel the ports before you open the app:
 `adb reverse tcp:9099 tcp:9099`, `adb reverse tcp:9199 tcp:9199` and
@@ -221,7 +240,7 @@ checks), see [test-driving.md](test-driving.md).
 
 ## Consent records (ADR-0009)
 
-- `consentRecords` (`functions/src/consent/`): GET returns the caller's current choices; POST records one. The uid comes from the ID token only.
+- `consentRecords` (`functions/src/consent/`): GET returns the caller's current choices and Tutorial status; POST records one choice, or saves the Tutorial status (`{ tutorialStatus }`). The uid comes from the ID token only.
 - Firestore: `consentRecords/{uid}` (current), `consentRecords/{uid}/events` (append-only), `consentTombstones/{hash}` (erasure marker), and `consentTombstoneEvents/{hash}` (retained proof).
 - Erasure shrinks records to a tombstone with no uid, email, platform or app version. Both collections use the `expireAt` TTL policies in `firestore.indexes.json`. Deploy the indexes with the function to enable expiration after three years.
 - Client: `src/features/auth/lib/accountConsent.ts`. Emulator test: `functions/src/consent/emulator-tests/`.

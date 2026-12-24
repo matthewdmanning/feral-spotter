@@ -27,9 +27,9 @@ it('confirms the minimum crop size available at maximum zoom', async () => {
   expect(result.current.boxHalfHeight.value).toBe(MIN_HALF_EXTENT)
   await act(() => result.current.confirmNow())
   expect(onConfirm).toHaveBeenCalledWith({
-    lowerLeftX: 0.475,
-    lowerLeftY: 0.525,
-    upperRightX: 0.525,
-    upperRightY: 0.475,
+    lowerLeftX: 0.4875,
+    lowerLeftY: 0.5125,
+    upperRightX: 0.5125,
+    upperRightY: 0.4875,
   })
 })

@@ -1,7 +1,8 @@
 /**
  * Firestore layout for consent records (ADR-0009):
  *   consentRecords/{uid}                 current choices, one field per kind,
- *                                        revision, analyticsEpoch (#537)
+ *                                        revision, analyticsEpoch (#537),
+ *                                        tutorialStatus (#600)
  *   consentRecords/{uid}/events/{hash}   every choice, append-only
  *   consentTombstones/{sha256}           marker blocking writes after erasure
  *   consentTombstoneEvents/{hash}      retained minimal events with individual TTLs
@@ -78,6 +79,7 @@ export const firestoreConsentDb: ConsentRecordDb = {
     const snapshot: ConsentSnapshot = {
       revision: data?.revision ?? 0,
       analyticsEpoch: data?.analyticsEpoch ?? 0,
+      ...(data?.tutorialStatus && { tutorialStatus: data.tutorialStatus }),
     }
     for (const kind of CONSENT_KINDS) {
       const choice = data?.[kind]
@@ -105,6 +107,18 @@ export const firestoreConsentDb: ConsentRecordDb = {
         transaction.set(ref, { analyticsEpoch: next }, { merge: true })
       }
       return next
+    }),
+
+  setTutorialStatus: (uid, status) =>
+    db().runTransaction(async (transaction) => {
+      const retired = await transaction.get(tombstoneRef(tombstoneKey(uid)))
+      if (retired.exists) return false
+      transaction.set(
+        recordRef(uid),
+        { tutorialStatus: status },
+        { merge: true },
+      )
+      return true
     }),
 
   events: async (uid) => {

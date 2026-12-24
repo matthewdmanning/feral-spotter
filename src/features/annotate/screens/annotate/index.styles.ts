@@ -33,6 +33,9 @@ export const styles = StyleSheet.create((theme, rt) => ({
     gap: theme.spacing.sm,
     marginTop: theme.spacing.xs,
   },
+  // iOS wrappers for the back swipe: same stacking and shrinking as the bars.
+  topBarSwipe: { zIndex: 2 },
+  actionSwipe: { flexShrink: 1 },
   dot: { height: theme.spacing.sm, borderRadius: theme.radius.full },
   carousel: { flex: 1, backgroundColor: theme.colors.background },
   actionScroll: {
@@ -48,6 +51,11 @@ export const styles = StyleSheet.create((theme, rt) => ({
     // the system bar instead of the button.
     paddingBottom: rt.insets.bottom + theme.spacing.md,
     zIndex: 2,
+  },
+  // Tutorial ring (#601): a shadow, so ringing the button moves nothing.
+  highlightRing: {
+    borderRadius: theme.radius.full,
+    boxShadow: `0 0 0 ${theme.cropFrame.highlightStroke}px ${theme.colors.highlight}`,
   },
   // #375: the reason "← Previous" is disabled.
   disabledReason: {

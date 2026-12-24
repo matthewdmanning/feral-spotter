@@ -1,8 +1,8 @@
 /**
  * lib/upload/draftUploads.ts
  * The current draft's photo uploads, as one facade. Callers say what they
- * want ("make sure every photo is uploading", "this photo is gone", "wait
- * until uploads settle"); the facade reads the signed-in uid, the draft's
+ * want ("make sure every photo is uploading", "this photo is gone", "the
+ * saved queue has it now"); the facade reads the signed-in uid, the draft's
  * Submission id and each photo's stored (slotted) copy itself. Callers used
  * to assemble those by hand at five call sites, and one uploaded a photo
  * before its slot existed.
@@ -12,12 +12,12 @@
  */
 
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
+import { useSubmittedQueueStore } from '@/src/features/draft-submission/hooks/useSubmittedQueueStore'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import {
   cancelPhotoUpload as cancelQueuedPhoto,
   cancelQueuedUploads,
-  isQueueIdle,
-  useUploadQueueStore,
+  dropQueuedUploads,
   uploadNewPhoto,
 } from '@/src/features/draft-submission/lib/upload/uploadNewPhoto'
 import { deleteSubmissionPhoto } from '@/src/features/draft-submission/lib/upload/firebaseUpload'
@@ -28,8 +28,20 @@ import {
 import { reservePhotoSlot } from '@/src/features/draft-submission/lib/upload/photoSlotQueue'
 import type { PhotoUploadResponse, SubmissionPhoto } from '@/src/shared/types'
 
+/**
+ * Writes an upload's progress or result wherever its photo now lives: the
+ * draft, or the saved queue once Finished has handed it over.
+ */
+export function recordUpload(
+  localId: string,
+  patch: Partial<SubmissionPhoto>,
+): void {
+  usePhotoStore.getState().updatePhoto(localId, patch)
+  useSubmittedQueueStore.getState().updatePhoto(localId, patch)
+}
+
 /** Use this function to remove artifacts from a canceled upload after its slot tail. */
-async function cleanupStaleUpload(
+export async function cleanupStaleUpload(
   photo: SubmissionPhoto,
   uid: string,
   submissionId: string,
@@ -91,7 +103,7 @@ export function deletePhotoUploads(
  */
 export function syncPhotoUploads(): void {
   const uid = useAuthStore.getState().user?.uid
-  const { photos, submissionId, updatePhoto } = usePhotoStore.getState()
+  const { photos, submissionId } = usePhotoStore.getState()
   if (!uid || !submissionId) {
     if (photos.some((p) => !p.uploaded)) {
       console.error('[draftUploads] no uid/submissionId: uploads not queued')
@@ -102,7 +114,7 @@ export function syncPhotoUploads(): void {
     const needsRaw =
       photo.raw_uri != null && photo.raw_cloud_storage_path == null
     if (!photo.uploaded && !needsRaw) {
-      uploadNewPhoto(photo, uid, submissionId, updatePhoto, (result) =>
+      uploadNewPhoto(photo, uid, submissionId, recordUpload, (result) =>
         cleanupStaleUpload(photo, uid, submissionId, result),
       )
       continue
@@ -111,8 +123,8 @@ export function syncPhotoUploads(): void {
       // A pre-pair persisted photo may have marked the JPEG uploaded. Until
       // the DNG succeeds it is not a complete upload and must remain retryable.
       if (photo.uploaded)
-        updatePhoto(photo.local_id, { uploaded: false, upload_progress: 0 })
-      uploadNewPhoto(photo, uid, submissionId, updatePhoto, (result) =>
+        recordUpload(photo.local_id, { uploaded: false, upload_progress: 0 })
+      uploadNewPhoto(photo, uid, submissionId, recordUpload, (result) =>
         cleanupStaleUpload(photo, uid, submissionId, result),
       )
     }
@@ -124,46 +136,12 @@ export function cancelPhotoUpload(localId: string): void {
   cancelQueuedPhoto(localId)
 }
 
-/** The draft is gone: drop every upload. */
-export function cancelPhotoUploads(): void {
-  cancelQueuedUploads()
+/** The draft is gone: drop its uploads. Queued Sightings keep theirs. */
+export function cancelPhotoUploads(submissionId?: string): void {
+  cancelQueuedUploads(submissionId)
 }
 
-export type UploadsOutcome = 'uploaded' | 'failed' | 'timeout'
-
-/**
- * Resolves once the draft's uploads settle:
- * - 'uploaded' when every photo is uploaded,
- * - 'failed' when nothing is uploading but some photo is not uploaded
- *   (a failure is reported at once, not after the timeout),
- * - 'timeout' when uploads are still running after `timeoutMs`.
- */
-export function whenUploadsSettled(timeoutMs: number): Promise<UploadsOutcome> {
-  return new Promise((resolve) => {
-    let done = false
-    const finish = (outcome: UploadsOutcome) => {
-      if (done) return
-      done = true
-      clearTimeout(timer)
-      unsubscribeStore()
-      unsubscribeQueue()
-      resolve(outcome)
-    }
-    const check = () => {
-      const { photos } = usePhotoStore.getState()
-      if (
-        photos.every(
-          (p) =>
-            p.uploaded &&
-            (p.raw_uri == null || p.raw_cloud_storage_path != null),
-        )
-      )
-        finish('uploaded')
-      else if (isQueueIdle()) finish('failed')
-    }
-    const timer = setTimeout(() => finish('timeout'), timeoutMs)
-    const unsubscribeStore = usePhotoStore.subscribe(check)
-    const unsubscribeQueue = useUploadQueueStore.subscribe(check)
-    check()
-  })
+/** Finished: the saved queue owns this Submission's uploads from here on. */
+export function handOffPhotoUploads(submissionId: string): void {
+  dropQueuedUploads(submissionId)
 }

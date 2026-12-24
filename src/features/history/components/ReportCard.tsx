@@ -1,5 +1,6 @@
 import { catCountLabel } from '@/src/shared/utils/catCountLabel'
 import { formatCopy, formatCount, historyCopy } from '@/src/shared/config/text'
+import { useUploadStatus } from '@/src/features/history/hooks/useUploadStatus'
 import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { memo } from 'react'
 import {
@@ -53,6 +54,7 @@ export const ReportCard = memo(function ReportCard({
   const when = formatDateTime(time)
   const action = sightingCardAction(cache, resumableId)
   const route = sightingRoute(cache, resumableId)
+  const upload = useUploadStatus(cache.id)
 
   const row = (
     <View style={[styles.row, stacked && styles.rowStacked]}>
@@ -79,11 +81,22 @@ export const ReportCard = memo(function ReportCard({
     </View>
   )
 
+  const body = (
+    <>
+      {row}
+      {upload?.map((line) => (
+        <Text key={line} style={styles.upload}>
+          {line}
+        </Text>
+      ))}
+    </>
+  )
+
   const content = plain ? (
-    <View style={styles.plainCard}>{row}</View>
+    <View style={styles.plainCard}>{body}</View>
   ) : (
     <GlassSurface kind="card" style={styles.card}>
-      {row}
+      {body}
     </GlassSurface>
   )
 
@@ -99,10 +112,13 @@ export const ReportCard = memo(function ReportCard({
         openSighting(route)
       }}
       accessibilityRole="button"
-      accessibilityLabel={formatCopy(historyCopy.card, {
-        status: historyCopy.statuses[cache.status],
-        when,
-      })}
+      accessibilityLabel={[
+        formatCopy(historyCopy.card, {
+          status: historyCopy.statuses[cache.status],
+          when,
+        }),
+        ...(upload ?? []),
+      ].join(', ')}
       accessibilityHint={
         action === 'resume' ? historyCopy.resumeHint : historyCopy.openHint
       }

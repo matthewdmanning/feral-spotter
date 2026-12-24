@@ -1,6 +1,7 @@
 import * as ui from '@/src/shared/hooks/useUIStore'
 import { router } from 'expo-router'
 import { act, renderHook } from '@testing-library/react-native'
+import { boundingBox } from '@/src/test-utils/boxFixtures'
 import { pressDialogButton } from '@/src/test-utils/dialog'
 
 import { useCatSubmit } from '@/src/features/draft-submission/hooks/useCatSubmit'
@@ -32,6 +33,7 @@ const untouchedForm: CatFormValues = {
   pattern: undefined,
   hairLength: undefined,
   color: undefined,
+  secondColor: undefined,
   sex: undefined,
   healthLabel: undefined,
 }
@@ -43,6 +45,7 @@ const deliberatelyUnknownForm: CatFormValues = {
   pattern: 'unknown',
   hairLength: 'short',
   color: 'black',
+  secondColor: undefined,
   sex: 'unknown',
   healthLabel: 'unknown',
 }
@@ -53,12 +56,9 @@ describe('useCatSubmit — missing-field warning (#205)', () => {
     useSubmissionStore.getState().clearDraft()
     useBoundingBoxStore.getState().clearAll()
     useActiveCatFlowStore.getState().setActiveCatId('active-cat-id')
-    useBoundingBoxStore.getState().addBox('active-cat-id', 'photo-1', {
-      lowerLeftX: 1,
-      lowerLeftY: 1,
-      upperRightX: 9,
-      upperRightY: 9,
-    })
+    useBoundingBoxStore
+      .getState()
+      .addBox('active-cat-id', 'photo-1', boundingBox())
   })
 
   it('warns about every field left untouched (undefined)', async () => {

@@ -51,6 +51,16 @@ export const styles = StyleSheet.create((theme) => ({
     width: theme.cropFrame.handleBarLength,
     height: theme.cropFrame.handleBarThickness,
   },
+  // Tutorial rings (#601): shadows, so ringing a control moves nothing.
+  highlightRing: {
+    boxShadow: `0 0 0 ${theme.cropFrame.highlightStroke}px ${theme.colors.highlight}, 0 0 0 ${theme.cropFrame.highlightStroke * 2}px ${theme.colors.onPhotoHalo}`,
+  },
+  // The photo area fills the canvas, so its ring is drawn inward.
+  highlightInset: {
+    ...StyleSheet.absoluteFillObject,
+    boxShadow: `inset 0 0 0 ${theme.cropFrame.highlightStroke}px ${theme.colors.highlight}, inset 0 0 0 ${theme.cropFrame.highlightStroke * 2}px ${theme.colors.onPhotoHalo}`,
+  },
+  round: { borderRadius: theme.radius.full },
   confirmWrap: {
     position: 'absolute',
     bottom: theme.spacing.xxl,

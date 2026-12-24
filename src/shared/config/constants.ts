@@ -63,6 +63,12 @@ export const FEATURE_FLAGS = {
    * links each policy whose URL is set.
    */
   publishedPolicies: false,
+  /**
+   * Off unless ALL_FEATURES_OPEN: address and place search in the Map picker
+   * (#612). Also needs PLACE_SEARCH_URL and the data-collection disclosure.
+   * Android only: Google forbids Places content with a non-Google map.
+   */
+  placeSearch: ALL_FEATURES_OPEN,
 } as const
 
 export type FeatureFlag = keyof typeof FEATURE_FLAGS
@@ -215,6 +221,25 @@ export const DATA_POLICY_URL: string | undefined =
 export const UNLINK_PROVIDER_URL: string | undefined =
   process.env.EXPO_PUBLIC_UNLINK_PROVIDER_URL || undefined
 
+/**
+ * URL of the `searchPlaces` callable Cloud Function (#612). Unset hides the
+ * Map picker's search. Kept in env: it embeds the Firebase project id.
+ */
+export const PLACE_SEARCH_URL: string | undefined =
+  process.env.EXPO_PUBLIC_PLACE_SEARCH_URL || undefined
+
+/** Typing pause before a search is sent; fewer keystrokes are billed (ms). */
+export const PLACE_SEARCH_DEBOUNCE_MS = 400
+
+/** Characters before a search is sent (Google suggests three or four). */
+export const PLACE_SEARCH_MIN_CHARS = 3
+
+/** A search request gives up after this (ms). */
+export const PLACE_SEARCH_TIMEOUT_MS = 10 * 1000
+
+/** Share of the Map picker the search and its results may take. */
+export const PLACE_SEARCH_MAX_HEIGHT = '50%'
+
 /** Autosave debounce for text inputs (ms). */
 export const AUTOSAVE_TEXT_MS = 800
 
@@ -223,6 +248,12 @@ export const AUTOSAVE_INSTANT_MS = 400
 
 /** A draft untouched for longer than this is stale: Home stops offering "Continue Observation" and the start-up check discards its photos (ms). */
 export const SUBMISSION_STALE_MS = 48 * 60 * 60 * 1000
+
+/** Delay before a failed queued Sighting is tried again: doubles up to max. */
+export const SUBMITTED_RETRY = { baseMs: 30 * 1000, maxMs: 15 * 60 * 1000 }
+
+/** Queued Sightings that may hold an open upload grant at once. One below the server's limit (MAX_GRANTED_SUBMISSIONS in functions/), so the current draft can still upload. */
+export const MAX_QUEUED_UPLOAD_GRANTS = 2
 
 /** When this app process started. A draft last changed before it was restored from a previous session. */
 export const APP_STARTED_AT = Date.now()

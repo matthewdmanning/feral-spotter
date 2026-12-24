@@ -23,6 +23,7 @@ import {
   type RenderRouterResult,
 } from 'expo-router/testing-library'
 import { Pressable, Text } from 'react-native'
+import { GestureHandlerRootView } from 'react-native-gesture-handler'
 
 /**
  * Flow: no photos to annotate (#503)
@@ -63,7 +64,11 @@ function CatList() {
 }
 
 const routes = {
-  _layout: () => <Stack />,
+  _layout: () => (
+    <GestureHandlerRootView>
+      <Stack />
+    </GestureHandlerRootView>
+  ),
   index: () => <Text>Home</Text>,
   camera: () => <Text>Camera</Text>,
   'submission/_layout': () => <Stack />,

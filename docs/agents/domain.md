@@ -81,7 +81,7 @@ First-run flow explaining the app's purpose and why each permission is needed. I
 _Avoid_: tutorial, walkthrough.
 
 **Tutorial**:
-In-feature guidance for a _complex_ operation — here, Box Annotation. Distinct from Onboarding. Implemented, gated by the `annotationTutorial` feature flag (`FEATURE_FLAGS` in `src/shared/config/constants.ts`). Per-device status in `useTutorialStore` as `annotation_tutorial_status`: `unseen` opens it on first Box Annotation entry; `skipped`/`completed` keep it closed. No replay path yet (matthewdmanning/feral-spotter#386).
+In-feature guidance for a _complex_ operation — here, Box Annotation. Distinct from Onboarding. Implemented, gated by the `annotationTutorial` feature flag (`FEATURE_FLAGS` in `src/shared/config/constants.ts`). Status in `useTutorialStore` (per device, and saved to the account when signed in) as `annotation_tutorial_status`: `unseen` opens it on first Box Annotation entry; `skipped`/`completed` keep it closed. No replay path yet (matthewdmanning/feral-spotter#386).
 _Avoid_: this word for anything in Onboarding.
 
 **Box Annotation**:
@@ -145,9 +145,13 @@ Two modes of one screen and code path (`src/features/draft-submission/screens/ca
 _Avoid_: treating these as separate screens/flows — one implementation, branched on `existingCat`.
 
 **Unknown / Unsure**:
-Persisted value for a cat attribute (age, sex, ear tipped, owned/domesticated, pattern, hair length, color, health) the observer can't determine — a first-class value, not an absence, and every attribute's default. Same concept, two labels by attribute. Saved on `ObservedCat` and sent to the backend, converted from frontend form state at save.
-_Avoid_: unanswered, not-yet-selected, undefined, Touched — _at the persisted layer_, leaving the default and choosing Unknown/Unsure are identical.
-Frontend form state is a separate, transient layer: every attribute starts `undefined`. Only 3 of 8 (sex, ear tipped, owned/domesticated) have an explicit Unknown/Unsure button, so only they distinguish "left blank" from "confirmed Unknown" before save (for the missing-field warning). The other 5 (age, hair length, pattern, color, health) have no button, so their frontend state collapses to the persisted meaning. These frontend values also set the selected state when reopening a saved cat.
+Persisted value for a cat attribute (age, sex, ear tipped, owned/domesticated, pattern, hair length, color, second color, health) the observer can't determine — a first-class value, not an absence, and every attribute's default. Same concept, three labels by attribute: Unknown (sex), Unsure (ear tipped, owned/domesticated), Uncertain (the rest). Saved on `ObservedCat` and sent to the backend, converted from frontend form state at save.
+_Avoid_: unanswered, not-yet-selected, undefined, Touched — _at the persisted layer_, leaving the default and choosing it are identical.
+Frontend form state is a separate, transient layer: every attribute starts `undefined`. Every attribute offers its default as a choice, so the form tells "left blank" from "confirmed unknown" before save (for the missing-field warning). These frontend values also set the selected state when reopening a saved cat. An Uncertain pattern also answers color.
+
+**Second Color**:
+The color beside the white on a Two-Color cat, persisted as `second_color`. Color holds the white amount. Only a Two-Color cat has one; cats saved before it existed have none.
+_Avoid_: color 2, secondary color (`secondary` names a theme color).
 
 ### Organizations (concept stage, not released)
 

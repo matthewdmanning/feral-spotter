@@ -137,7 +137,9 @@ describe('Cat List actions', () => {
       expect(screen.getByText(field)).toBeTruthy()
     }
     // Sex, Ear Tipped, Owned, Color and Health are missing on this cat.
-    expect(screen.getAllByText('Unknown')).toHaveLength(3)
+    // Color and Health have an Uncertain choice, so their default reads so.
+    expect(screen.getByText('Unknown')).toBeTruthy()
+    expect(screen.getAllByText('Uncertain')).toHaveLength(2)
     expect(screen.getAllByText('Unsure')).toHaveLength(2)
   })
 

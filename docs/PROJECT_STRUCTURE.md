@@ -19,7 +19,7 @@ src/
 │   ├── permissions/       # onboarding, consent, photo, location, email opt-in
 │   ├── settings/          # Settings hub + Account, Privacy and Data, Preferences pages; page layout and dialogs (components/); store, photo toggles, policies
 │   ├── organizations/     # directory and core permissions; optional sharing/ (Organization Sharing screen), membership/ (Organizations tab), interactions/
-│   ├── draft-submission/  # the draft (ADR-0006), create/cats/Map picker screens, upload
+│   ├── draft-submission/  # the draft (ADR-0006), create/cats/Map picker/Manage Photos screens, upload and the submitted upload queue (ADR-0013)
 │   ├── camera-control/    # Camera screen and capture hooks (JS side of the Camera seam)
 │   ├── library-picker/    # Library pick
 │   ├── annotate/          # Box Annotation, Tutorial, inset crop bubble
@@ -31,7 +31,7 @@ src/
 │   ├── ui/{atoms,molecules,organisms}/   # Atomic Design UI kit
 │   ├── analytics/         # PostHog: client lifetime + identity (posthogClient), distinct id per account epoch (analyticsId), consent-gated capture + reportError (analytics), remote flags (featureFlags)
 │   ├── consent/           # consent store (disclosure, analytics, email opt-ins) + consent flow order
-│   ├── hooks/  lib/       # incl. the Submission store + shared history cache
+│   ├── hooks/  lib/       # incl. the Submission store, Tutorial status store + shared history cache
 │   └── config/  types/  utils/
 ├── server-types/  # tsconfig.server.json includes it by path
 └── test-utils/

@@ -19,6 +19,7 @@ import type {
   HairLength,
   HealthLabel,
   Owned,
+  CatSecondColor,
 } from '@/src/shared/types'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
@@ -33,6 +34,8 @@ export interface ObservedCat {
   pattern: CatPattern
   hair_length: HairLength
   color: CatColor
+  /** Two-Color only; absent for other patterns and on older cats. */
+  second_color?: CatSecondColor
   sex: CatSex
   health_label: HealthLabel
   photo_local_ids: string[]

@@ -1,149 +1,218 @@
 /**
- * lib/submission/send.ts
- * One send of the current draft: the history row moves to 'Sending', the
- * payload is built from the stores as they are now, each photo's
- * customMetadata is patched, and metadata.json is uploaded. Private to
- * draft.ts's submitDraft(), which owns the lock, the upload wait, the
- * failure mark and the teardown after a successful send.
+ * lib/send.ts
+ * Sends a queued Sighting once all its photos are up: patches each photo's
+ * customMetadata, uploads metadata.json, then records the Organization
+ * sharing confirmed at Finished. Everything comes from the queue entry, never
+ * from the draft stores. Private to submittedQueue.ts.
  */
 
-import { useBoundingBoxStore } from '@/src/features/draft-submission/hooks/useBoundingBoxStore'
-import {
-  persistOrganizationSharing,
-  useOrganizationSharingStore,
-} from '@/src/features/organizations/hooks/useOrganizationSharingStore'
-import { useOrganizationsFlag } from '@/src/features/organizations/hooks/useOrganizationsFlag'
-import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
-import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
-import { EVENTS, captureHandledError } from '@/src/shared/analytics/analytics'
-import { fireAnalyticsEvent } from '@/src/features/draft-submission/lib/analytics'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import {
-  getCurrentCacheId,
-  transitionSubmission,
-  updateSubmissionCache,
-} from '@/src/shared/lib/submissionCache'
-import { confirmedSharing } from '@/src/features/organizations/sharing/lib/consent'
-import {
-  buildCacheMetadata,
   buildSubmissionPayload,
   foldBoxesIntoCat,
-  toCachedPhoto,
 } from '@/src/features/draft-submission/lib/payload'
-import {
-  resolveProfileBox,
-  toCachedCat,
-} from '@/src/features/draft-submission/lib/profilePhoto'
+import { resolveProfileBox } from '@/src/features/draft-submission/lib/profilePhoto'
 import {
   finalizeSubmissionPhotoMetadata,
   uploadSubmissionMetadata,
 } from '@/src/features/draft-submission/lib/upload/firebaseUpload'
 import {
+  EMPTY_ORGANIZATION_ACCOUNT,
+  persistOrganizationSharing,
+  useOrganizationSharingStore,
+} from '@/src/features/organizations/hooks/useOrganizationSharingStore'
+import {
   SHARING_DISCLOSURE_VERSION,
   buildGrant,
 } from '@/src/features/organizations/lib/permissions'
 import { FALLBACK_ORGANIZATION_NAME } from '@/src/features/organizations/sharing/lib/sharing'
+import { captureHandledError } from '@/src/shared/analytics/analytics'
+import type {
+  QueuedSharing,
+  QueuedSubmission,
+} from '@/src/features/draft-submission/hooks/useSubmittedQueueStore'
 import type { SubmissionPhoto } from '@/src/shared/types'
 
-/** The sharing choice submitDraft confirmed, or null when nothing is shared. */
-export type ConfirmedSharing = ReturnType<typeof confirmedSharing>
+type UploadedPhoto = SubmissionPhoto & {
+  cloud_storage_path: string
+  cloud_storage_url: string
+}
+
+/** Photos the bucket no longer holds, so they must upload again. */
+export class MissingPhotoObjectsError extends Error {
+  constructor(readonly localIds: string[]) {
+    super(`[send] uploaded photos are gone: ${localIds.join(', ')}`)
+  }
+}
+
+/** A photo, and its DNG if it has one, are both in the bucket. */
+export function isFullyUploaded(
+  photo: SubmissionPhoto,
+): photo is UploadedPhoto {
+  return (
+    photo.uploaded &&
+    photo.cloud_storage_path != null &&
+    photo.cloud_storage_url != null &&
+    (photo.raw_uri == null || photo.raw_cloud_storage_path != null)
+  )
+}
 
 /**
- * Queues the decline the user made for this Sighting, one per organization,
- * so each receipt names the Sighting it covers. Read after the upload wait: a
- * decline made while the upload ran still counts. An organization the user
- * went on to select is not declined.
+ * #264 amendment to ADR-0002: each photo's Storage object is self-describing.
+ * A failed patch does not fail the send, except when the object is gone: the
+ * server sweeps photos that never got metadata, and metadata.json must not
+ * list a photo that is not there.
  */
-async function enqueueDeclines(
-  userId: string,
-  cloudSubmissionId: string,
+async function finalizePhotos(
+  entry: QueuedSubmission,
+  photos: UploadedPhoto[],
 ): Promise<void> {
-  if (
-    !useOrganizationsFlag.getState().enabled ||
-    useAuthStore.getState().user?.uid !== userId
+  const { latitude, longitude } = entry.submission
+  const targets = photos.flatMap((photo) =>
+    [photo.cloud_storage_path, photo.raw_cloud_storage_path]
+      .filter((path): path is string => path != null)
+      .map((path) => ({ path, photo })),
   )
-    return
-  const draft = useSubmissionStore.getState().organizationSharing
-  if (draft?.ownerUid !== userId) return
-  const declined = (draft.declinedIds ?? []).filter(
-    (id) => !draft.selectedIds.includes(id),
+  const results = await Promise.allSettled(
+    targets.map(({ path, photo }) =>
+      finalizeSubmissionPhotoMetadata(
+        path,
+        entry.uid,
+        latitude,
+        longitude,
+        photo.camera_config,
+      ),
+    ),
   )
-  if (!declined.length) return
-  const sharingState = useOrganizationSharingStore.getState()
-  for (const organizationId of declined) {
-    sharingState.enqueue(userId, {
+  const gone = new Set<string>()
+  results.forEach((result, i) => {
+    if (result.status !== 'rejected') return
+    const localId = targets[i].photo.local_id
+    const { code } = (result.reason ?? {}) as { code?: string }
+    if (code === 'storage/object-not-found') {
+      gone.add(localId)
+      return
+    }
+    console.error(
+      '[send] finalizeSubmissionPhotoMetadata failed:',
+      localId,
+      result.reason,
+    )
+    captureHandledError('[send] finalizeSubmissionPhotoMetadata')
+  })
+  if (gone.size > 0) throw new MissingPhotoObjectsError([...gone])
+}
+
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((item, i) => sameValue(item, b[i]))
+    )
+  }
+  const keysA = Object.keys(a as Record<string, unknown>)
+  const keysB = Object.keys(b as Record<string, unknown>)
+  if (keysA.length !== keysB.length) return false
+  return keysA.every(
+    (key) =>
+      Object.prototype.hasOwnProperty.call(b, key) &&
+      sameValue(
+        (a as Record<string, unknown>)[key],
+        (b as Record<string, unknown>)[key],
+      ),
+  )
+}
+
+/**
+ * Grants for the Organizations chosen at Finished. One revoked since then
+ * gets nothing; changed sharing settings hold the grant for the user to
+ * confirm again.
+ */
+function enqueueGrants(
+  submissionId: string,
+  uid: string,
+  sharing: QueuedSharing,
+): void {
+  const state = useOrganizationSharingStore.getState()
+  const account = state.accounts[uid] ?? EMPTY_ORGANIZATION_ACCOUNT
+  const email = useAuthStore.getState().user?.email ?? null
+  const changed =
+    email !== sharing.email || !sameValue(account.settings, sharing.settings)
+  const granted = sharing.selectedIds.filter(
+    (id) =>
+      (account.ledger.epochs[id] ?? 0) === (sharing.epochs[id] ?? 0) &&
+      !account.outbox.some(
+        (item) =>
+          item.action === 'revokeOrganization' && item.organizationId === id,
+      ),
+  )
+  if (granted.length === 0) return
+  state.remember(uid, granted)
+  for (const organizationId of granted) {
+    useOrganizationSharingStore.getState().enqueue(uid, {
+      action: 'grant',
+      organizationId,
+      organizationName:
+        sharing.organizationNames?.[organizationId] ??
+        FALLBACK_ORGANIZATION_NAME,
+      grant: buildGrant({
+        submissionId,
+        organizationId,
+        catalogVersion: sharing.catalogVersion,
+        epoch: sharing.epochs[organizationId] ?? 0,
+        anonymous: sharing.anonymous,
+        settings: sharing.settings,
+        email: sharing.email,
+      }),
+      ...(changed && { requiresConfirmation: true }),
+    })
+  }
+}
+
+/** Queues the grants and declines in the sharing outbox. */
+async function enqueueSharing(entry: QueuedSubmission): Promise<void> {
+  const { sharing, declines, uid } = entry
+  if (!sharing && !declines) return
+  const { persist } = useOrganizationSharingStore
+  if (!persist.hasHydrated()) await persist.rehydrate()
+  if (sharing) enqueueGrants(entry.id, uid, sharing)
+  const { organizationIds = [], catalogVersion = '' } = declines ?? {}
+  for (const organizationId of organizationIds) {
+    useOrganizationSharingStore.getState().enqueue(uid, {
       action: 'decline',
       organizationId,
-      submissionId: cloudSubmissionId,
-      catalogVersion: draft.catalogVersion,
+      submissionId: entry.id,
+      catalogVersion,
       disclosureVersion: SHARING_DISCLOSURE_VERSION,
     })
   }
   await persistOrganizationSharing()
-  void sharingState.sync(userId)
+  if (useAuthStore.getState().user?.uid === uid) {
+    void useOrganizationSharingStore.getState().sync(uid)
+  }
 }
 
 /**
- * Sends the current draft. Every store is read here, after the upload wait,
- * so a cat edited during the wait is sent as edited. `onRow` hands the
- * history row id back before anything can throw, so the caller can mark it
- * Failed.
+ * Sends a queued Sighting's metadata. Throws, sending nothing, unless every
+ * photo is uploaded and still in the bucket.
  */
-export async function sendDraft(
-  userId: string,
-  cloudSubmissionId: string,
-  onRow: (cacheId: string) => void,
-  sharing: ConfirmedSharing = null,
+export async function sendQueuedSubmission(
+  entry: QueuedSubmission,
 ): Promise<void> {
-  const freshPhotos = usePhotoStore.getState().photos
-  const { cats, submission } = useSubmissionStore.getState()
-  // Confirmation order — the Profile Pic fallback is the first box.
-  const boxesByCat = new Map(
-    cats.map((cat) => [
-      cat.local_id,
-      useBoundingBoxStore.getState().getBoxesForCat(cat.local_id),
-    ]),
-  )
-
-  const cId = await getCurrentCacheId()
-  if (cId) {
-    onRow(cId)
-    // metadata is replaced wholesale on update (no deep merge), so resend
-    // the full current snapshot here — not just the fields this submit
-    // touches — or fields set after cache creation (e.g. manual_time, filled
-    // in after the initial snapshot on an EXIF-less Library pick) get
-    // silently dropped. The history row must outlive the draft: camera
-    // files are deleted at teardown, so it keeps each photo's cloud URL and
-    // each cat's resolved Profile Pic crop.
-    const snap = await transitionSubmission(cId, 'Sending', {
-      cats: cats.map((cat) =>
-        toCachedCat(cat, boxesByCat.get(cat.local_id) ?? []),
-      ),
-      photos: freshPhotos.map(toCachedPhoto),
-      user_id: userId,
-      submitted_at: new Date().toISOString(),
-      metadata: buildCacheMetadata(submission),
-    })
-    if (snap) fireAnalyticsEvent(EVENTS.SUBMISSION_SENDING, snap)
+  const photos = entry.photos.filter(isFullyUploaded)
+  if (photos.length !== entry.photos.length) {
+    throw new Error('[send] photos are still uploading')
   }
-
-  const uploadedPhotos = freshPhotos.filter(
-    (
-      p,
-    ): p is SubmissionPhoto & {
-      cloud_storage_path: string
-      cloud_storage_url: string
-    } =>
-      p.uploaded && p.cloud_storage_path != null && p.cloud_storage_url != null,
-  )
-  // #264: box geometry lived only in useBoundingBoxStore's local
-  // AsyncStorage — never left the device. Fold it in per cat here so it's
-  // part of the upload payload.
+  // #264: box geometry is folded into each cat, with its photo's path.
   const cloudPathByLocalId = new Map(
-    uploadedPhotos.map((p) => [p.local_id, p.cloud_storage_path]),
+    photos.map((p) => [p.local_id, p.cloud_storage_path]),
   )
-  const catsWithBoxes = cats.map((cat) => {
-    const boxes = boxesByCat.get(cat.local_id) ?? []
+  const catsWithBoxes = entry.cats.map((cat) => {
+    const boxes = entry.boxes[cat.local_id] ?? []
     return foldBoxesIntoCat(
       {
         ...cat,
@@ -156,107 +225,13 @@ export async function sendDraft(
       cloudPathByLocalId,
     )
   })
-
-  if (
-    sharing &&
-    confirmedSharing(userId)?.draft.confirmedSignature !==
-      sharing.draft.confirmedSignature
-  ) {
-    throw new Error(
-      'Sharing choices changed during submission; review and try again',
-    )
-  }
   const payload = buildSubmissionPayload({
-    submission,
+    submission: entry.submission,
     catsWithBoxes,
-    uploadedPhotos,
+    uploadedPhotos: photos,
   })
 
-  // #264 amendment to ADR-0002/ADR-0003: each photo's Storage object must be
-  // self-describing — images get exported/consumed separately from
-  // metadata.json downstream (ML pipeline), so a fetch back to the
-  // submission record can't be assumed.
-  // One Submission location, shared by every photo (ADR 0002).
-  const { latitude, longitude } = submission
-
-  // Best-effort: the P0 this app guards hard against is silently missing
-  // photos (blocked above), not a metadata patch on an already-fully-
-  // uploaded photo — don't fail an otherwise-successful submission over a
-  // flaky-network patch failure. Photo times are not in this patch:
-  // metadata.json's `photo_times` holds them (ADR-0003, 2026-11-24).
-  const finalizeTargets = uploadedPhotos.flatMap((p) => {
-    const paths = [p.cloud_storage_path]
-    if (p.raw_cloud_storage_path) paths.push(p.raw_cloud_storage_path)
-    return paths.map((path) => ({ localId: p.local_id, path, photo: p }))
-  })
-  const finalizeResults = await Promise.allSettled(
-    finalizeTargets.map(({ path, photo }) =>
-      finalizeSubmissionPhotoMetadata(
-        path,
-        userId,
-        latitude,
-        longitude,
-        photo.camera_config,
-      ),
-    ),
-  )
-  finalizeResults.forEach((result, i) => {
-    if (result.status === 'rejected') {
-      console.error(
-        '[send] finalizeSubmissionPhotoMetadata failed:',
-        finalizeTargets[i].localId,
-        result.reason,
-      )
-      captureHandledError('[send] finalizeSubmissionPhotoMetadata')
-    }
-  })
-
-  await uploadSubmissionMetadata(payload, userId, cloudSubmissionId)
-
-  // Uploads yield to editable sharing controls. A withdrawn or changed choice
-  // must not grant access, but the uploaded sighting still completed normally.
-  let currentSharing: ConfirmedSharing = null
-  if (sharing && useAuthStore.getState().user?.uid === userId) {
-    try {
-      currentSharing = confirmedSharing(userId)
-    } catch {
-      // Changed settings need fresh consent on the form, never the old grant.
-    }
-  }
-  // The durable outbox survives draft teardown and has its own sync status.
-  if (
-    sharing &&
-    currentSharing?.draft.confirmedSignature ===
-      sharing.draft.confirmedSignature
-  ) {
-    const sharingState = useOrganizationSharingStore.getState()
-    const email = useAuthStore.getState().user?.email ?? null
-    sharingState.remember(userId, sharing.draft.selectedIds)
-    for (const organizationId of sharing.draft.selectedIds) {
-      sharingState.enqueue(userId, {
-        action: 'grant',
-        organizationId,
-        organizationName:
-          sharing.draft.organizationNames?.[organizationId] ??
-          FALLBACK_ORGANIZATION_NAME,
-        grant: buildGrant({
-          submissionId: cloudSubmissionId,
-          organizationId,
-          catalogVersion: sharing.draft.catalogVersion,
-          epoch: sharing.epochs[organizationId] ?? 0,
-          anonymous: sharing.draft.anonymous,
-          settings: sharing.settings,
-          email,
-        }),
-      })
-    }
-    await persistOrganizationSharing()
-    void sharingState.sync(userId)
-  }
-  await enqueueDeclines(userId, cloudSubmissionId)
-  if (cId) {
-    await updateSubmissionCache(cId, {
-      cloud_submission_id: cloudSubmissionId,
-    })
-  }
+  await finalizePhotos(entry, photos)
+  await uploadSubmissionMetadata(payload, entry.uid, entry.id)
+  await enqueueSharing(entry)
 }

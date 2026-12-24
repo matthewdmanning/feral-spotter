@@ -11,6 +11,7 @@ const step = (n: number): TutorialStep => ({
   title: `Step ${n}`,
   body: `Body ${n}`,
   primaryLabel: `Next ${n}`,
+  highlight: [],
 })
 const handlers = {
   onShow: jest.fn(),

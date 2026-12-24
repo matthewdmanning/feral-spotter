@@ -329,3 +329,8 @@ email hash and a Submission count outlive erasure.
 - `functions/src/uploads/__tests__/admission.test.ts`: an unverified email is refused; an allowlisted tester is admitted and its email stays out of the person index.
 
 **Verification** — Jest admission suite passes (27 tests). The new test fails without the change. `tsc` is clean. Not run: prettier, the emulator suite, a device drive. **Deploy:** the claim exists only if `gateTesterAllowlist` is deployed, Identity Platform is on, and `TESTER_ALLOWLIST_EMAILS` is set.
+
+## 2026-12-23 — sent from the upload queue
+
+**Purpose:** #590, #581.
+**Change:** Finished queues the Submission and returns Home; `metadata.json` is sent later by the queue. See [the note](2026-12-23-upload-queue-and-manage-photos.md).

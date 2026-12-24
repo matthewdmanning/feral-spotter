@@ -19,6 +19,7 @@ import {
   useConsentHydrated,
   useConsentStore,
 } from '@/src/shared/consent/useConsentStore'
+import { useTutorialStore } from '@/src/shared/hooks/useTutorialStore'
 
 /** How often a session in the foreground re-reads the account's choices. */
 export const CHOICES_REFRESH_MS = 15 * 60 * 1000
@@ -33,11 +34,15 @@ export function useAccountConsentSync(): void {
   const uid = useAuthStore((s) => s.user?.uid ?? null)
   const authReady = useAuthStore((s) => s.isReady)
   const consentHydrated = useConsentHydrated()
-  const pending = useConsentStore(
+  const pendingConsent = useConsentStore(
     (s) =>
       s.pendingRecords.length +
       (uid ? (s.devicePermissionRecords[uid]?.length ?? 0) : 0),
   )
+  const tutorialOwed = useTutorialStore(
+    (s) => uid !== null && s.owed_to === uid,
+  )
+  const pending = pendingConsent + (tutorialOwed ? 1 : 0)
   const isOnline = useUIStore((s) => s.isOnline)
   const boundUid = useConsentStore((s) => s.choicesUid)
 

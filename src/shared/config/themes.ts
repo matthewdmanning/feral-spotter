@@ -251,6 +251,8 @@ const cropFrame = {
   dotSize: 14,
   handleBarThickness: 4,
   handleBarLength: 20,
+  /** The ring the Tutorial draws around the control a step talks about. */
+  highlightStroke: 4,
 } as const
 
 /**
@@ -349,6 +351,8 @@ export const darkTheme = {
     accentRim: '#E1EA7F',
     secondaryRim: 'rgba(255,240,228,0.28)',
     dangerRim: '#FFDAD6',
+    onWarning: '#3F2E00',
+    warningRim: '#FFDF96',
     success: '#A0D756',
     danger: '#FFB4AB',
     warning: '#EEC148',
@@ -372,6 +376,8 @@ export const darkTheme = {
     // stroke with a dark halo reads on bright and dark regions alike.
     onPhoto: '#FFFFFF',
     onPhotoHalo: 'rgba(0,0,0,0.55)',
+    // Google's "Google Maps" text attribution: white, #1F1F1F or #5E5E5E only.
+    googleAttribution: '#FFFFFF',
   },
   // Dark surfaces separate by tint more than by shadow, so shadows run
   // heavier here just to stay visible at all.
@@ -412,6 +418,8 @@ export const darkTheme = {
       'linear-gradient(135deg, rgba(199,202,153,0.10) 0%, rgba(199,202,153,0.20) 100%)',
     danger: 'linear-gradient(135deg, #FFC4BC 0%, #FFA399 100%)',
     dangerPressed: 'linear-gradient(135deg, #FFA399 0%, #FFB4AB 100%)',
+    warning: 'linear-gradient(135deg, #FFD363 0%, #EEC148 50%, #D4A82F 100%)',
+    warningPressed: 'linear-gradient(135deg, #D4A82F 0%, #EEC148 100%)',
   },
   depth: {
     // A crisp inner rim on top, a softer one along the bottom, and a soft
@@ -450,6 +458,8 @@ export const lightTheme = {
     accentRim: '#454B00',
     secondaryRim: 'rgba(94,97,57,0.32)',
     dangerRim: '#690005',
+    onWarning: '#FFFFFF',
+    warningRim: '#3F2E00',
     success: '#426900',
     danger: '#BA1A1A',
     warning: '#765A00',
@@ -465,6 +475,7 @@ export const lightTheme = {
     onCameraBorder: 'rgba(255,255,255,0.3)',
     onPhoto: '#FFFFFF',
     onPhotoHalo: 'rgba(0,0,0,0.55)',
+    googleAttribution: '#5E5E5E',
   },
   elevation: {
     raised: {
@@ -494,6 +505,8 @@ export const lightTheme = {
       'linear-gradient(135deg, rgba(94,97,57,0.12) 0%, rgba(255,255,255,0.50) 100%)',
     danger: 'linear-gradient(135deg, #C82623 0%, #AC0C12 100%)',
     dangerPressed: 'linear-gradient(135deg, #AC0C12 0%, #BA1A1A 100%)',
+    warning: 'linear-gradient(135deg, #7F6100 0%, #765A00 50%, #624A00 100%)',
+    warningPressed: 'linear-gradient(135deg, #624A00 0%, #765A00 100%)',
   },
   depth: {
     raised:

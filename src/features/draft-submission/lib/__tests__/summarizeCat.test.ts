@@ -1,5 +1,8 @@
 import type { ObservedCat } from '@/src/shared/hooks/useSubmissionStore'
-import { summarizeCat } from '@/src/features/draft-submission/lib/attributes'
+import {
+  describeCat,
+  summarizeCat,
+} from '@/src/features/draft-submission/lib/attributes'
 
 /**
  * The one-line title of a cat on Submission Details: the first three known
@@ -58,6 +61,25 @@ describe('summarizeCat', () => {
     expect(summarizeCat(cat({ pattern: 'calico_tortie', sex: 'female' }))).toBe(
       'Calico & tortie · female',
     )
+  })
+
+  it('leads a Two-Color coat with its second color (#607)', () => {
+    const twoColor = { pattern: 'bicolor', color: 'medium_white' } as const
+    expect(summarizeCat(cat({ ...twoColor, second_color: 'black' }))).toBe(
+      'Black tuxedo',
+    )
+    // Saved before the second color existed.
+    expect(summarizeCat(cat(twoColor))).toBe('Tuxedo')
+  })
+
+  it('lists a second color only for a Two-Color cat (#607)', () => {
+    const secondColor = (patch: Partial<ObservedCat>) =>
+      describeCat(cat(patch)).find((row) => row.label === 'Second Color')?.value
+    expect(secondColor({ pattern: 'bicolor', second_color: 'orange' })).toBe(
+      'Orange',
+    )
+    expect(secondColor({ pattern: 'bicolor' })).toBe('Uncertain')
+    expect(secondColor({ pattern: 'solid' })).toBeUndefined()
   })
 
   it('words a No so it reads alone', () => {

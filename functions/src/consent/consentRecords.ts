@@ -65,17 +65,23 @@ export type CurrentChoice = Pick<
   'granted' | 'version' | 'chosenAt'
 > & { revision: number }
 
+/** How the account left the Box Annotation Tutorial (#600). */
+export const TUTORIAL_STATUSES = ['skipped', 'completed'] as const
+export type TutorialStatus = (typeof TUTORIAL_STATUSES)[number]
+
 /**
  * Current choices, one field per kind, plus the account's revision: a
  * server counter raised by every recorded choice. `analyticsEpoch` (#537) is
  * not a choice and never raises the revision: it counts the account's
- * deletions of its analytics data (0 when none).
+ * deletions of its analytics data (0 when none). `tutorialStatus` (#600) is
+ * an account setting, not a choice either.
  */
 export type ConsentSnapshot = Partial<
   Record<AccountConsentKind, CurrentChoice>
 > & {
   revision?: number
   analyticsEpoch?: number
+  tutorialStatus?: TutorialStatus
 }
 
 /**
@@ -120,6 +126,11 @@ export interface ConsentRecordDb {
    * `from + 1` resolves: the account's records are gone.
    */
   advanceAnalyticsEpoch(uid: string, from: number): Promise<number>
+  /**
+   * Save the account's Tutorial status. Not a consent choice: no event and no
+   * revision. False, with nothing written, once erasure has begun.
+   */
+  setTutorialStatus(uid: string, status: TutorialStatus): Promise<boolean>
   events(uid: string): Promise<ConsentEvent[]>
   tombstone(key: string): Promise<Omit<ConsentTombstone, 'events'> | null>
   /** Block new writes before reading events to retire. */
@@ -256,8 +267,9 @@ export interface ConsentResponse {
 }
 
 /**
- * GET: the caller's current choices. POST: record one choice. The uid comes
- * from the verified ID token only. An erased account's leftover token is
+ * GET: the caller's current choices. POST: record one choice, or save the
+ * Tutorial status (`{ tutorialStatus }`). The uid comes from the verified ID
+ * token only. An erased account's leftover token is
  * refused (410), so an in-flight request cannot recreate its records.
  */
 export async function handleConsentRecords(
@@ -278,6 +290,21 @@ export async function handleConsentRecords(
   if (await db.tombstone(tombstoneKey(uid))) return { status: 410 }
 
   if (method === 'GET') return { status: 200, body: await db.snapshot(uid) }
+
+  const rawBody = body as Record<string, unknown> | null | undefined
+  const hasTutorialStatus =
+    rawBody != null &&
+    typeof rawBody === 'object' &&
+    'tutorialStatus' in rawBody &&
+    rawBody.tutorialStatus !== undefined
+  const tutorialStatus = TUTORIAL_STATUSES.find(
+    (status) => status === rawBody?.tutorialStatus,
+  )
+  if (hasTutorialStatus) {
+    if (!tutorialStatus || 'kind' in rawBody) return { status: 400 }
+    const saved = await db.setTutorialStatus(uid, tutorialStatus)
+    return { status: saved ? 204 : 410 }
+  }
 
   const choice = parseConsentChoice(body)
   if (!choice) return { status: 400 }

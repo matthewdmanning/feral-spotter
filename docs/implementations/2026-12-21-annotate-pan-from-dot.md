@@ -25,3 +25,13 @@ Reading of the issue: "pan the image within the box" means moving the photo unde
 - Typecheck, eslint and related Jest pass.
 - Not tested: gesture handling (no Jest coverage for it; see `docs/agents/testing.md`).
 - Needs a device drive: drag from the dot pans without confirming; hold on the dot still confirms; handle drags do not move the photo.
+
+## 2026-12-23 — fix
+
+**Purpose:** Positioning drags that started on the dot could mark the photo Not in Photo (#603).
+**Change:** The dot's pan no longer carries the flick; only the photo's own pan does. Details in [annotate polish](2026-08-09-annotate-polish.md).
+
+## 2026-12-23 — extension
+
+**Purpose:** The photo pan now also carries a forward swipe (#603), and a zoomed-in photo could blur (#602).
+**Change:** A fast right-to-left swipe from the photo, never from the dot or a handle, skips the photo; details in [annotate polish](2026-08-09-annotate-polish.md). The Box Annotation `Image` sets `allowDownscaling={false}`. Sharpness and memory use at 16x are not device-checked.
