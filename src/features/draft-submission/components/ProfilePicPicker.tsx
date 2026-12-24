@@ -193,7 +193,6 @@ export function ProfilePicPicker({
                         cachePolicy="memory-disk"
                         style={styles.modalImage}
                         contentFit="contain"
-                        allowDownscaling={false}
                         accessibilityLabel={formatCopy(catCopy.photo, {
                           number: index + 1,
                         })}

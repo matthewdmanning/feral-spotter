@@ -103,6 +103,30 @@ async function finalizePhotos(
   if (gone.size > 0) throw new MissingPhotoObjectsError([...gone])
 }
 
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((item, i) => sameValue(item, b[i]))
+    )
+  }
+  const keysA = Object.keys(a as Record<string, unknown>)
+  const keysB = Object.keys(b as Record<string, unknown>)
+  if (keysA.length !== keysB.length) return false
+  return keysA.every(
+    (key) =>
+      Object.prototype.hasOwnProperty.call(b, key) &&
+      sameValue(
+        (a as Record<string, unknown>)[key],
+        (b as Record<string, unknown>)[key],
+      ),
+  )
+}
+
 /**
  * Grants for the Organizations chosen at Finished. One revoked since then
  * gets nothing; changed sharing settings hold the grant for the user to
@@ -117,8 +141,7 @@ function enqueueGrants(
   const account = state.accounts[uid] ?? EMPTY_ORGANIZATION_ACCOUNT
   const email = useAuthStore.getState().user?.email ?? null
   const changed =
-    email !== sharing.email ||
-    JSON.stringify(account.settings) !== JSON.stringify(sharing.settings)
+    email !== sharing.email || !sameValue(account.settings, sharing.settings)
   const granted = sharing.selectedIds.filter(
     (id) =>
       (account.ledger.epochs[id] ?? 0) === (sharing.epochs[id] ?? 0) &&
@@ -143,7 +166,7 @@ function enqueueGrants(
         epoch: sharing.epochs[organizationId] ?? 0,
         anonymous: sharing.anonymous,
         settings: sharing.settings,
-        email,
+        email: sharing.email,
       }),
       ...(changed && { requiresConfirmation: true }),
     })
@@ -154,7 +177,6 @@ function enqueueGrants(
 async function enqueueSharing(entry: QueuedSubmission): Promise<void> {
   const { sharing, declines, uid } = entry
   if (!sharing && !declines) return
-  if (useAuthStore.getState().user?.uid !== uid) return
   const { persist } = useOrganizationSharingStore
   if (!persist.hasHydrated()) await persist.rehydrate()
   if (sharing) enqueueGrants(entry.id, uid, sharing)
@@ -169,7 +191,9 @@ async function enqueueSharing(entry: QueuedSubmission): Promise<void> {
     })
   }
   await persistOrganizationSharing()
-  void useOrganizationSharingStore.getState().sync(uid)
+  if (useAuthStore.getState().user?.uid === uid) {
+    void useOrganizationSharingStore.getState().sync(uid)
+  }
 }
 
 /**

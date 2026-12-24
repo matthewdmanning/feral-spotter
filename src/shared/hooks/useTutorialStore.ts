@@ -29,8 +29,8 @@ interface TutorialState {
   setAnnotationTutorialStatus: (status: TutorialStatus) => void
   /** Apply the account's saved status; a choice made here wins. */
   restoreAnnotationTutorialStatus: (status: SeenTutorialStatus) => void
-  /** The account `uid` now holds the status. */
-  acknowledgeTutorialStatus: (uid: string) => void
+  /** The account `uid` now holds `status`. */
+  acknowledgeTutorialStatus: (uid: string, status: SeenTutorialStatus) => void
 }
 
 // ─── Store ────────────────────────────────────────────────────────────────────
@@ -53,8 +53,12 @@ export const useTutorialStore = create<TutorialState>()(
             ? { annotation_tutorial_status: status }
             : {},
         ),
-      acknowledgeTutorialStatus: (uid) =>
-        set((s) => (s.owed_to === uid ? { owed_to: null } : {})),
+      acknowledgeTutorialStatus: (uid, status) =>
+        set((s) =>
+          s.owed_to === uid && s.annotation_tutorial_status === status
+            ? { owed_to: null }
+            : {},
+        ),
     }),
     {
       name: 'tutorial-store',

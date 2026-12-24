@@ -291,11 +291,17 @@ export async function handleConsentRecords(
 
   if (method === 'GET') return { status: 200, body: await db.snapshot(uid) }
 
+  const rawBody = body as Record<string, unknown> | null | undefined
+  const hasTutorialStatus =
+    rawBody != null &&
+    typeof rawBody === 'object' &&
+    'tutorialStatus' in rawBody &&
+    rawBody.tutorialStatus !== undefined
   const tutorialStatus = TUTORIAL_STATUSES.find(
-    (status) =>
-      status === (body as { tutorialStatus?: unknown })?.tutorialStatus,
+    (status) => status === rawBody?.tutorialStatus,
   )
-  if (tutorialStatus) {
+  if (hasTutorialStatus) {
+    if (!tutorialStatus || 'kind' in rawBody) return { status: 400 }
     const saved = await db.setTutorialStatus(uid, tutorialStatus)
     return { status: saved ? 204 : 410 }
   }

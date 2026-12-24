@@ -25,13 +25,14 @@ function openDeviceLocationSettings() {
   )
 }
 
-/** Runs once, the next time the app is back in front. */
-function onNextReturn(callback: () => void) {
+/** Runs once, the next time the app is back in front. Returns a cancel fn. */
+function onNextReturn(callback: () => void): () => void {
   const subscription = AppState.addEventListener('change', (state) => {
     if (state !== 'active') return
     subscription.remove()
     callback()
   })
+  return () => subscription.remove()
 }
 
 function offerSettings(
@@ -45,8 +46,13 @@ function offerSettings(
     {
       text: navigationCopy.openSystemSettings,
       onPress: async () => {
-        onNextReturn(onReturn)
-        await open()
+        const cancel = onNextReturn(onReturn)
+        try {
+          await open()
+        } catch (error) {
+          cancel()
+          throw error
+        }
       },
     },
   ])

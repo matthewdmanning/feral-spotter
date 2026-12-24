@@ -195,6 +195,9 @@ describe('handleConsentRecords', () => {
     expect(await post(db, { tutorialStatus: 'unseen' })).toEqual({
       status: 400,
     })
+    expect(await post(db, { ...choice, tutorialStatus: 'completed' })).toEqual({
+      status: 400,
+    })
 
     expect(await db.snapshot('u1')).toMatchObject({
       revision: 0,

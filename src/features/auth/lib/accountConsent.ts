@@ -175,18 +175,21 @@ async function sendPending(uid: string): Promise<void> {
  * with no retry loop.
  */
 async function sendTutorialStatus(uid: string, url: string): Promise<void> {
-  const { annotation_tutorial_status: status, owed_to } =
-    useTutorialStore.getState()
-  if (owed_to !== uid || status === 'unseen') return
-  const response = await request(uid, url, {
-    method: 'POST',
-    body: JSON.stringify({ tutorialStatus: status }),
-  })
-  if (!response || response.status === 400) return
-  if (!response.ok && response.status !== 410) {
-    throw new Error(`Consent records responded ${response.status}`)
+  while (isCurrentAccount(uid)) {
+    const { annotation_tutorial_status: status, owed_to } =
+      useTutorialStore.getState()
+    if (owed_to !== uid || status === 'unseen') return
+    const response = await request(uid, url, {
+      method: 'POST',
+      body: JSON.stringify({ tutorialStatus: status }),
+    })
+    if (!response || response.status === 400) return
+    if (!response.ok && response.status !== 410) {
+      throw new Error(`Consent records responded ${response.status}`)
+    }
+    useTutorialStore.getState().acknowledgeTutorialStatus(uid, status)
+    if (response.status === 410) return
   }
-  useTutorialStore.getState().acknowledgeTutorialStatus(uid)
 }
 
 // ─── Refresh ─────────────────────────────────────────────────────────────────

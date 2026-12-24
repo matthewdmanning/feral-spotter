@@ -24,10 +24,37 @@ const MAX_INPUT = 200
 const BIAS_RADIUS_M = 50_000
 const SESSION_TOKEN = /^[A-Za-z0-9_-]{16,64}$/
 const PLACE_ID = /^[A-Za-z0-9_-]{1,512}$/
+const FETCH_TIMEOUT_MS = 10_000
+const RATE_LIMIT_MAX = 30
+const RATE_LIMIT_WINDOW_MS = 60_000
+
+const requestTimestampsByUid = new Map<string, number[]>()
+
+/** Test seam: clears in-memory per-user rate limit windows. */
+export function resetPlaceSearchRateLimits(): void {
+  requestTimestampsByUid.clear()
+}
+
+function enforceRateLimit(uid: string, now: number): void {
+  const cutoff = now - RATE_LIMIT_WINDOW_MS
+  const recent = (requestTimestampsByUid.get(uid) ?? []).filter(
+    (time) => time > cutoff,
+  )
+  if (recent.length >= RATE_LIMIT_MAX) {
+    requestTimestampsByUid.set(uid, recent)
+    throw new HttpsError(
+      'resource-exhausted',
+      'Too many place searches. Try again shortly.',
+    )
+  }
+  recent.push(now)
+  requestTimestampsByUid.set(uid, recent)
+}
 
 export interface PlaceSearchPorts {
   apiKey(): string
   fetch: typeof fetch
+  now?: () => number
 }
 
 export interface PlaceSuggestion {
@@ -78,6 +105,7 @@ async function google(
         'X-Goog-FieldMask': fieldMask,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     })
   } catch {
     console.error('[places] request failed')
@@ -101,6 +129,7 @@ export async function handlePlaceSearch(
   if (!request.auth) {
     throw new HttpsError('unauthenticated', 'Sign in first.')
   }
+  enforceRateLimit(request.auth.uid, (ports.now ?? Date.now)())
   const data = (request.data ?? {}) as Record<string, unknown>
   const sessionToken = matching(
     data.sessionToken,

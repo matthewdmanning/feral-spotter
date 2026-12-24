@@ -1,4 +1,8 @@
-import { handlePlaceSearch, type PlaceSearchPorts } from '../placeSearch'
+import {
+  handlePlaceSearch,
+  resetPlaceSearchRateLimits,
+  type PlaceSearchPorts,
+} from '../placeSearch'
 
 // The failures these guard: an anonymous caller spending the project's money,
 // the proxy relaying arbitrary Places calls, a session that never closes (each
@@ -23,7 +27,10 @@ const call = (data: unknown, caller: typeof auth | undefined = auth) =>
 const headers = () =>
   mockFetch.mock.calls[0][1].headers as Record<string, string>
 
-beforeEach(() => mockFetch.mockReset())
+beforeEach(() => {
+  mockFetch.mockReset()
+  resetPlaceSearchRateLimits()
+})
 
 it('refuses a caller who is not signed in, without calling Google', async () => {
   await expect(
@@ -91,6 +98,7 @@ it('suggests places within the session, keeping only id and text', async () => {
   const [url, init] = mockFetch.mock.calls[0]
   expect(url).toBe('https://places.googleapis.com/v1/places:autocomplete')
   expect(headers()['X-Goog-Api-Key']).toBe('test-key')
+  expect(init.signal).toBeInstanceOf(AbortSignal)
   expect(JSON.parse(init.body)).toEqual({
     input: 'pier',
     sessionToken: SESSION,
@@ -136,4 +144,44 @@ it('answers a network failure as unavailable', async () => {
     call({ action: 'suggest', input: 'park', sessionToken: SESSION }),
   ).rejects.toMatchObject({ code: 'unavailable' })
   log.mockRestore()
+})
+
+it('rate-limits a single uid past 30 requests per minute', async () => {
+  let time = 1_000_000
+  const timedPorts: PlaceSearchPorts = { ...ports, now: () => time }
+  mockFetch.mockImplementation(
+    async () =>
+      new Response(JSON.stringify({ suggestions: [] }), { status: 200 }),
+  )
+
+  for (let i = 0; i < 30; i += 1) {
+    await handlePlaceSearch(
+      {
+        auth,
+        data: { action: 'suggest', input: 'park', sessionToken: SESSION },
+      },
+      timedPorts,
+    )
+  }
+
+  await expect(
+    handlePlaceSearch(
+      {
+        auth,
+        data: { action: 'suggest', input: 'park', sessionToken: SESSION },
+      },
+      timedPorts,
+    ),
+  ).rejects.toMatchObject({ code: 'resource-exhausted' })
+
+  time += 60_001
+  await expect(
+    handlePlaceSearch(
+      {
+        auth,
+        data: { action: 'suggest', input: 'park', sessionToken: SESSION },
+      },
+      timedPorts,
+    ),
+  ).resolves.toEqual({ suggestions: [] })
 })
