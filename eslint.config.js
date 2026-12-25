@@ -1,6 +1,7 @@
 // https://docs.expo.dev/guides/using-eslint/
 const { defineConfig } = require('eslint/config')
 const expoConfig = require('eslint-config-expo/flat')
+const prettierConfig = require('eslint-config-prettier/flat')
 const globals = require('globals')
 
 // Icons come one file per icon. The package root is a barrel that re-exports
@@ -357,4 +358,7 @@ module.exports = defineConfig([
       'import/no-cycle': ['error', { ignoreExternal: true }],
     },
   },
+  // Prettier owns formatting: this turns off every rule that would fight it.
+  // It must stay last.
+  prettierConfig,
 ])

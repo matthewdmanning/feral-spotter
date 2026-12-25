@@ -21,6 +21,7 @@
     "lint": "npx expo customize tsconfig.json && expo lint src __tests__ functions",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json && tsc --noEmit -p tsconfig.test.json",
     "test": "jest",
+    "pre-pr": "node scripts/pre-pr.mjs",
     "test:rules": "node scripts/run-rules-tests.mjs",
     "emulators": "node scripts/run-rules-tests.mjs --app",
     "test:functions": "cd functions && npm test",
@@ -100,6 +101,7 @@
     "@xstate/graph": "^3.0.4",
     "eslint": "^9.9.0",
     "eslint-config-expo": "~58.0.4",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-import-resolver-typescript": "^3.6.3",
     "expo-doctor": "~1.19.10",
     "firebase": "^12.17.1",
@@ -113,7 +115,8 @@
     "react-test-renderer": "^19.3.0",
     "test-renderer": "^1.2.0",
     "typescript": "^6.0.3",
-    "xstate": "^5.32.5"
+    "xstate": "^5.32.5",
+    "yaml": "^2.9.1"
   },
   "private": true
 }
