@@ -1,5 +1,6 @@
 import { act, waitFor } from '@testing-library/react-native'
 import { File, Paths } from 'expo-file-system'
+import { MAX_QUEUED_UPLOAD_GRANTS } from '@/src/shared/config/constants'
 import { MAX_PHOTO_BYTES } from '@/src/shared/config/submissionLimits'
 import { submissionCopy } from '@/src/shared/config/text'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
@@ -126,9 +127,9 @@ it('doubles the retry delay up to its limit', async () => {
   jest.mocked(uploadSubmissionMetadata).mockResolvedValue()
 })
 
-// Failure caught: failing entries holding all 3 of the server's open grants,
+// Failure caught: failing entries holding all of the server's open grants,
 // so that the current draft's photos are refused.
-it('starts no new entry while two failed ones hold a grant', async () => {
+it('starts no new entry while the queue’s share of grants is held by failed ones', async () => {
   const granted = new Set<string>()
   jest
     .spyOn(admission, 'hasOpenUploadGrant')
@@ -143,7 +144,10 @@ it('starts no new entry while two failed ones hold a grant', async () => {
       if (!online) throw new Error('storage/retry-limit-exceeded')
       return landed
     })
-  const ids = ['a', 'b', 'c', 'd']
+  const ids = Array.from(
+    { length: MAX_QUEUED_UPLOAD_GRANTS + 2 },
+    (_, i) => `s${i}`,
+  )
   useSubmittedQueueStore.setState({
     entries: ids.map((id) =>
       queuedSubmission({
@@ -156,18 +160,17 @@ it('starts no new entry while two failed ones hold a grant', async () => {
   })
 
   await act(() => processSubmittedQueue())
-  expect(attempted).toEqual(['a', 'b'])
+  expect(attempted).toEqual(ids.slice(0, MAX_QUEUED_UPLOAD_GRANTS))
 
-  // The waiting ones are not failed, and go out once the first two have.
+  // The waiting ones are not failed, and go out once the first ones have.
   expect(entries().map((e) => e.status)).toEqual([
-    'failed',
-    'failed',
+    ...Array(MAX_QUEUED_UPLOAD_GRANTS).fill('failed'),
     'waiting',
     'waiting',
   ])
   online = true
   await act(() => processSubmittedQueue({ retryNow: true }))
-  expect(attempted.slice(2)).toEqual(ids)
+  expect(attempted.slice(MAX_QUEUED_UPLOAD_GRANTS)).toEqual(ids)
   expect(entries()).toEqual([])
 })
 

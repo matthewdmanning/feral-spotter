@@ -15,6 +15,7 @@ import {
   updateMetadata,
   uploadBytes,
 } from 'firebase/storage'
+import { deleteDoc, doc, setDoc } from 'firebase/firestore'
 
 // A demo- project runs against the emulators only and needs no real project.
 // The rules match every bucket ({bucket}), so the bucket is local too.
@@ -41,6 +42,13 @@ beforeAll(async () => {
         'utf8',
       ),
     },
+    // storage.rules read upload grants from here (#619).
+    firestore: {
+      rules: fs.readFileSync(
+        path.resolve(__dirname, '../../firestore.rules'),
+        'utf8',
+      ),
+    },
   })
 })
 
@@ -48,11 +56,21 @@ afterAll(async () => {
   await testEnv.cleanup()
 })
 
+beforeEach(() =>
+  // Tests that are not about grants hold one for every name they write.
+  setGrants({
+    ...grantFor('sub-1', [...ALL_TOKENS, 'metadata.json']),
+    ...grantFor('sub-counted', ['metadata.json']),
+    ...grantFor('sub-new', ['metadata.json']),
+  }),
+)
+
 afterEach(async () => {
   // clearStorage() only clears the default bucket's root items.
   await testEnv.withSecurityRulesDisabled((context) =>
     clearPrefix(ref(context.storage(BUCKET_URL))),
   )
+  await testEnv.clearFirestore()
 })
 
 async function clearPrefix(prefix: StorageReference): Promise<void> {
@@ -71,32 +89,27 @@ const objectAt = (
     : testEnv.unauthenticatedContext()
   return ref(context.storage(BUCKET_URL), name)
 }
-// #486: photo bytes need an upload grant. Tests that are not about grants
-// hold one for every slot of their Submission.
+// #486: new bytes need an upload grant, by Submission.
+type Grants = Record<string, { e: number; f: string[] }>
 const ALL_TOKENS = Array.from({ length: 10 }, (_, i) => [
   `${i}.jpg`,
   `${i}.dng`,
 ]).flat()
-const grantFor = (sub: string, f = ALL_TOKENS, e = Date.now() + 60_000) => ({
-  uploadGrants: { [sub]: { e, f } },
-})
-const photoOf = (
-  uid: string | null,
-  file = 'photo-0.jpg',
-  sub = 'sub-1',
-  claims: Record<string, unknown> | null = grantFor(sub),
-) =>
-  objectAt(uid, `submissions/${OWNER_UID}/${sub}/${file}`, claims ?? undefined)
-// Holds a metadata grant unless `granted` is false (#486).
-const metadataOf = (
-  claims?: Record<string, unknown>,
-  sub = 'sub-1',
-  granted = true,
-) =>
-  objectAt(OWNER_UID, `submissions/${OWNER_UID}/${sub}/metadata.json`, {
-    ...(granted ? grantFor(sub, ['metadata.json']) : {}),
-    ...claims,
+const grantFor = (
+  sub: string,
+  f = ALL_TOKENS,
+  e = Date.now() + 60_000,
+): Grants => ({ [sub]: { e, f } })
+/** Stores the uid's grant document as admitPhotoUpload does; null removes it. */
+const setGrants = (grants: Grants | null, uid = OWNER_UID) =>
+  testEnv.withSecurityRulesDisabled(async (context) => {
+    const grantDoc = doc(context.firestore(), 'uploadGrants', uid)
+    await (grants ? setDoc(grantDoc, { grants }) : deleteDoc(grantDoc))
   })
+const photoOf = (uid: string | null, file = 'photo-0.jpg', sub = 'sub-1') =>
+  objectAt(uid, `submissions/${OWNER_UID}/${sub}/${file}`)
+const metadataOf = (claims?: Record<string, unknown>, sub = 'sub-1') =>
+  objectAt(OWNER_UID, `submissions/${OWNER_UID}/${sub}/metadata.json`, claims)
 
 describe('storage.rules — photos', () => {
   it('lets the owner upload a valid image into a slot', async () => {
@@ -190,10 +203,10 @@ describe('storage.rules — photos', () => {
 
   // #267 is deferred: no allowlist gate yet.
   it('lets any authenticated user upload into their own folder', async () => {
+    await setGrants(grantFor('sub-1'), 'uid-stranger')
     const stranger = objectAt(
       'uid-stranger',
       'submissions/uid-stranger/sub-1/photo-0.jpg',
-      grantFor('sub-1'),
     )
     await assertSucceeds(uploadBytes(stranger, SMALL_IMAGE, JPEG))
   })
@@ -202,58 +215,53 @@ describe('storage.rules — photos', () => {
 // #486: functions/' admitPhotoUpload is the only issuer of grants, after it
 // counts the object against the uid's quota. Without one, no new bytes.
 describe('storage.rules — upload grants', () => {
-  const at = (
-    claims: Record<string, unknown> | null,
-    file = 'photo-0.jpg',
-    sub = 'sub-1',
-  ) => photoOf(OWNER_UID, file, sub, claims)
+  const at = (file = 'photo-0.jpg', sub = 'sub-1') =>
+    photoOf(OWNER_UID, file, sub)
 
   it('refuses bytes without a live grant for that exact name', async () => {
-    await assertFails(uploadBytes(at(null), SMALL_IMAGE, JPEG))
+    await setGrants(null)
+    await assertFails(uploadBytes(at(), SMALL_IMAGE, JPEG))
+    await setGrants(grantFor('sub-1', ['0.jpg'], Date.now() - 1))
+    await assertFails(uploadBytes(at(), SMALL_IMAGE, JPEG))
+    await setGrants(grantFor('sub-1', ['0.jpg']))
+    await assertSucceeds(uploadBytes(at(), SMALL_IMAGE, JPEG))
+    await assertFails(uploadBytes(at('photo-0.dng'), SMALL_IMAGE, DNG))
+    await assertFails(uploadBytes(at('photo-1.jpg'), SMALL_IMAGE, JPEG))
     await assertFails(
-      uploadBytes(
-        at(grantFor('sub-1', ['0.jpg'], Date.now() - 1)),
-        SMALL_IMAGE,
-        JPEG,
-      ),
-    )
-    const jpegOnly = grantFor('sub-1', ['0.jpg'])
-    await assertSucceeds(uploadBytes(at(jpegOnly), SMALL_IMAGE, JPEG))
-    await assertFails(
-      uploadBytes(at(jpegOnly, 'photo-0.dng'), SMALL_IMAGE, DNG),
-    )
-    await assertFails(
-      uploadBytes(at(jpegOnly, 'photo-1.jpg'), SMALL_IMAGE, JPEG),
-    )
-    await assertFails(
-      uploadBytes(at(jpegOnly, 'photo-0.jpg', 'sub-2'), SMALL_IMAGE, JPEG),
+      uploadBytes(at('photo-0.jpg', 'sub-2'), SMALL_IMAGE, JPEG),
     )
     // A legacy extension is refused even if a token names it.
+    await setGrants(grantFor('sub-1', ['0.heic']))
     await assertFails(
-      uploadBytes(
-        at(grantFor('sub-1', ['0.heic']), 'photo-0.heic'),
-        SMALL_IMAGE,
-        {
-          contentType: 'image/heic',
-        },
-      ),
+      uploadBytes(at('photo-0.heic'), SMALL_IMAGE, {
+        contentType: 'image/heic',
+      }),
     )
+  })
+
+  // #619: the rules read the path owner's document, not anyone's.
+  it('opens a folder only with its own uid’s grant document', async () => {
+    await setGrants(null)
+    await setGrants(grantFor('sub-1'), 'uid-other')
+    await assertFails(uploadBytes(at(), SMALL_IMAGE, JPEG))
   })
 
   it('stores a HEIC photo under the slot .jpg name with its real type (#487)', async () => {
     await assertSucceeds(
-      uploadBytes(at(grantFor('sub-1')), SMALL_IMAGE, {
+      uploadBytes(at(), SMALL_IMAGE, {
         contentType: 'image/heic',
       }),
     )
   })
 
   it('requires an active photo grant for customMetadata patches', async () => {
-    await assertSucceeds(uploadBytes(at(grantFor('sub-1')), SMALL_IMAGE, JPEG))
+    await assertSucceeds(uploadBytes(at(), SMALL_IMAGE, JPEG))
     const patch = { customMetadata: { user_id: OWNER_UID } }
-    await assertFails(updateMetadata(at(null), patch))
-    await assertSucceeds(updateMetadata(at(grantFor('sub-1')), patch))
-    await assertFails(uploadBytes(at(null), new Uint8Array([9, 9]), JPEG))
+    await setGrants(null)
+    await assertFails(updateMetadata(at(), patch))
+    await assertFails(uploadBytes(at(), new Uint8Array([9, 9]), JPEG))
+    await setGrants(grantFor('sub-1'))
+    await assertSucceeds(updateMetadata(at(), patch))
   })
 
   it('keeps a photo stored before #487 patchable', async () => {
@@ -267,8 +275,9 @@ describe('storage.rules — upload grants', () => {
         { contentType: 'image/heic' },
       )
     })
+    await setGrants(grantFor('sub-1', ['0.jpg']))
     await assertSucceeds(
-      updateMetadata(at(grantFor('sub-1', ['0.jpg']), 'photo-0.heic'), {
+      updateMetadata(at('photo-0.heic'), {
         customMetadata: { user_id: OWNER_UID },
       }),
     )
@@ -277,16 +286,10 @@ describe('storage.rules — upload grants', () => {
 
 describe('storage.rules — metadata.json', () => {
   it('refuses metadata.json without a grant, even under the cap (#486)', async () => {
-    await assertFails(
-      uploadBytes(metadataOf(undefined, 'sub-1', false), SMALL_JSON, JSON_TYPE),
-    )
-    await assertFails(
-      uploadBytes(
-        metadataOf(grantFor('sub-1', ['0.jpg'])),
-        SMALL_JSON,
-        JSON_TYPE,
-      ),
-    )
+    await setGrants(null)
+    await assertFails(uploadBytes(metadataOf(), SMALL_JSON, JSON_TYPE))
+    await setGrants(grantFor('sub-1', ['0.jpg']))
+    await assertFails(uploadBytes(metadataOf(), SMALL_JSON, JSON_TYPE))
   })
 
   it('accepts JSON, with or without a charset suffix', async () => {

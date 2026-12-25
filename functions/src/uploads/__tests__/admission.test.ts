@@ -151,14 +151,14 @@ describe('admit: bytes and objects', () => {
     ).not.toHaveProperty('s1')
   })
 
-  it('limits one account’s open Submissions so its claim fits', () => {
+  it('limits one account’s open Submissions', () => {
     let ledger = empty
     for (let i = 0; i < MAX_GRANTED_SUBMISSIONS; i++)
       ledger = admit(ledger, new Map(), UID, req(`s${i}`, 0, false), NOW)
     expect(() =>
       admit(ledger, new Map(), UID, req('extra', 0, false), NOW),
     ).toThrow('too_many_open_submissions')
-    // Another account of the person has its own claim.
+    // Another account of the person has its own grants.
     expect(() =>
       admit(ledger, new Map(), 'uid-b', req('extra', 0, false), NOW),
     ).not.toThrow()
@@ -173,7 +173,7 @@ describe('admit: bytes and objects', () => {
     ).not.toThrow()
   })
 
-  // LOGIC-5: a fourth Sighting inside 30 minutes used to be refused,
+  // LOGIC-5: one Sighting past the limit inside 30 minutes was refused,
   // because sent Submissions kept their grants until the TTL lapsed.
   it('frees an open slot once a Submission is sent, keeping its reservation', () => {
     let ledger = empty
@@ -199,7 +199,7 @@ describe('admit: bytes and objects', () => {
 })
 
 describe('releaseSubmittedGrant', () => {
-  it('publishes the claim without the sent Submission', async () => {
+  it('publishes the grants without the sent Submission', async () => {
     let ledger = admit(empty, new Map(), UID, req('sent', 0, false), NOW)
     ledger = admit(ledger, new Map(), UID, req('open', 0, false), NOW)
     const publishGrants = jest.fn().mockResolvedValue(undefined)

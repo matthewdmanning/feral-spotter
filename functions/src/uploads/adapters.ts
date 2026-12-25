@@ -5,8 +5,9 @@
 import { createHmac } from 'node:crypto'
 import { getAuth } from 'firebase-admin/auth'
 import { getStorage } from 'firebase-admin/storage'
+import { openFirestore } from '../firestoreDb'
 import {
-  UPLOAD_GRANTS_CLAIM,
+  UPLOAD_GRANTS_COLLECTION,
   isStoredPhotoFileName,
   MAX_METADATA_BYTES,
   MAX_PHOTO_BYTES,
@@ -116,16 +117,19 @@ async function readPointer(
   }
 }
 
-/** Use this function to copy one uid's live grants into its custom claims. */
+const uploadGrantsDoc = (uid: string) =>
+  openFirestore().collection(UPLOAD_GRANTS_COLLECTION).doc(uid)
+
+/**
+ * Use this function to copy one uid's live grants to the document
+ * storage.rules reads (#619). No live grant leaves no document.
+ */
 export async function publishUploadGrants(
   uid: string,
   grants: UploadGrants,
 ): Promise<void> {
-  const { customClaims } = await getAuth().getUser(uid)
-  await getAuth().setCustomUserClaims(uid, {
-    ...customClaims,
-    [UPLOAD_GRANTS_CLAIM]: grants,
-  })
+  if (Object.keys(grants).length === 0) await uploadGrantsDoc(uid).delete()
+  else await uploadGrantsDoc(uid).set({ grants })
 }
 
 function ledgerStore(bucketName: string) {
@@ -295,6 +299,8 @@ export async function retireUploadIdentity(
     if (attempt + 1 >= LEDGER_WRITE_ATTEMPTS)
       throw new Error('Concurrent ledger update; retry')
   }
+  // The ledger keeps the reservations; storage.rules stop accepting writes.
+  await uploadGrantsDoc(uid).delete()
   if (marker.deleteSightings)
     await updateErasurePointer(bucketName, uid, true, true)
 }

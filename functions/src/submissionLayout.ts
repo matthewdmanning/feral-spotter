@@ -72,14 +72,18 @@ export const MAX_RAW_PHOTO_BYTES = 64 * 1024 * 1024
 export const MAX_UPLOAD_BYTES_PER_UID = 20 * 1024 * 1024 * 1024
 export const MAX_UPLOAD_OBJECTS_PER_UID = 5000
 
-/** Auth custom claim storage.rules reads for upload grants. */
-export const UPLOAD_GRANTS_CLAIM = 'uploadGrants'
+/**
+ * Firestore collection storage.rules reads for upload grants (#619):
+ * `uploadGrants/{uid}` holds `{ grants }`, the uid's live grants. Storage
+ * rules read only the `(default)` database.
+ */
+export const UPLOAD_GRANTS_COLLECTION = 'uploadGrants'
 
 /** How long a grant lets its objects be written. */
 export const UPLOAD_GRANT_TTL_MS = 30 * 60 * 1000
 
-/** Open grants per uid. Bounds the claim under Auth's 1000-byte limit. */
-export const MAX_GRANTED_SUBMISSIONS = 3
+/** Open grants per uid: how many Submissions may upload at once. */
+export const MAX_GRANTED_SUBMISSIONS = 10
 
 /** storage.rules' metadata.json bound; a metadata grant reserves it. */
 export const MAX_METADATA_BYTES = 256 * 1024
