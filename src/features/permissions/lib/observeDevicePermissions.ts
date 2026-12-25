@@ -3,9 +3,11 @@
  * reading is recorded. Kept apart from permissionHistory: the adapters import
  * it to record, so importing them there made a cycle.
  */
+import { captureHandledError } from '@/src/shared/analytics/analytics'
+
 /** Load platform adapters only after the account is ready. */
 export async function observeDevicePermissions(): Promise<void> {
-  await Promise.allSettled([
+  const results = await Promise.allSettled([
     import('./cameraPermission').then(({ cameraPermission }) =>
       cameraPermission.check(),
     ),
@@ -19,4 +21,6 @@ export async function observeDevicePermissions(): Promise<void> {
       gallerySavePermission.check(),
     ),
   ])
+  if (results.some((result) => result.status === 'rejected'))
+    captureHandledError('[permissions] observe')
 }

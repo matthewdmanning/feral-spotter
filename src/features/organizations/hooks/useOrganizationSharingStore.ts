@@ -1,3 +1,4 @@
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import {
   applySharingConstants,
   defaultSharingFields,
@@ -275,6 +276,7 @@ export const useOrganizationSharingStore = create<SharingState>()(
           void persistOrganizationSharing()
             .then(() => get().sync(uid))
             .catch(() => {
+              captureHandledError('[organizationSharing] persist')
               /* Keep visible pending state; retry remains available. */
             })
         },
@@ -325,6 +327,7 @@ export const useOrganizationSharingStore = create<SharingState>()(
                       : {}),
                   }))
                 } catch (error) {
+                  captureHandledError('[organizationSharing] send change')
                   if (!(error instanceof OrganizationSyncError)) break
                   if (error.requiresConfirmation) {
                     updateAccount(uid, (account) => ({
@@ -345,6 +348,7 @@ export const useOrganizationSharingStore = create<SharingState>()(
                 }
               }
             } catch {
+              captureHandledError('[organizationSharing] sync')
               /* Durable outbox retries at the next foreground or reconnection. */
             }
           })().finally(() => {

@@ -1,3 +1,4 @@
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { create } from 'zustand'
 import { FEATURE_FLAGS } from '@/src/shared/config/constants'
 import {
@@ -61,6 +62,7 @@ export const useOrganizationsFlag = create<FlagState>((set) => ({
         await client.reload()
         set(evaluate(client) ?? fallback())
       } catch {
+        captureHandledError('[organizationsFlag] reload')
         /* Offline: the stored evaluation or the build flag stays in effect. */
       }
     })().finally(() => {

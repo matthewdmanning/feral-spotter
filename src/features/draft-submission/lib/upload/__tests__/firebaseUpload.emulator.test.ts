@@ -5,6 +5,11 @@
 // CJS setup) after each process.env change.
 const ORIGINAL_ENV = process.env
 
+// Loading the real analytics chain reinstalls global fetch, dropping the spy.
+jest.mock('@/src/shared/analytics/analytics', () => ({
+  captureHandledError: jest.fn(),
+}))
+
 // A fresh copy of the module under test; call after jest.resetModules().
 const loadFirebaseUpload = () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- see file-header comment

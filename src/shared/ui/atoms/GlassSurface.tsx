@@ -1,3 +1,4 @@
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import {
   GlassView,
   isGlassEffectAPIAvailable,
@@ -51,7 +52,9 @@ export function useReduceTransparency(): boolean {
         .then((value) => {
           if (!cancelled) setReduce(value)
         })
-        .catch(() => {})
+        .catch(() =>
+          captureHandledError('[GlassSurface] read accessibility setting'),
+        )
     read()
     const changeSub = AccessibilityInfo.addEventListener(
       Platform.OS === 'android'
@@ -131,7 +134,9 @@ export function GlassSurface({
   const onError = ({
     nativeEvent: { code, fatal },
   }: NativeSyntheticEvent<GlassErrorInfo>) => {
-    if (fatal || code === 'BACKDROP_CAPTURE_FAILED') setGlassFailed(true)
+    if (!fatal && code !== 'BACKDROP_CAPTURE_FAILED') return
+    captureHandledError('[GlassSurface] glass render', { glass_code: code })
+    setGlassFailed(true)
   }
 
   // The Android glass takes its corner radius as a prop, not from style.

@@ -14,6 +14,7 @@
  * Deletion: only on explicit Reset confirm (never on app restart or nav).
  */
 
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -137,6 +138,7 @@ async function readIndex(): Promise<string[]> {
     const raw = await AsyncStorage.getItem(INDEX_KEY)
     return raw ? (JSON.parse(raw) as string[]) : []
   } catch {
+    captureHandledError('[submissionCache] read index')
     return []
   }
 }
@@ -185,6 +187,7 @@ export async function getSubmissionCache(
     const raw = await AsyncStorage.getItem(CACHE_PREFIX + id)
     return raw ? (JSON.parse(raw) as SubmissionCacheFile) : null
   } catch {
+    captureHandledError('[submissionCache] read entry')
     return null
   }
 }
