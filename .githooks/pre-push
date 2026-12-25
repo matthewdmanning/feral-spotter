@@ -1,4 +1,6 @@
 #!/bin/sh
+# Gates a push: formatting, lint, types, tests and commit messages.
+#
 # Gradual prettier — format the files this branch changed before they're pushed.
 # If prettier rewrites anything, the push is blocked so you commit the result
 # first (a pre-push hook can't amend commits already being pushed).
@@ -13,11 +15,39 @@
 #
 # Enable once per clone:  git config core.hooksPath .githooks
 
-node scripts/format-changed.mjs --fail-on-change || exit 1
+# Inside an agent session (CLAUDECODE) only the failed step is printed, with
+# the path of its log. A terminal gets everything.
+LOGS="$(git rev-parse --git-common-dir)/pre-push-logs"
+mkdir -p "$LOGS"
+step() {
+  name="$1"
+  shift
+  if [ -z "$CLAUDECODE" ]; then
+    "$@" || exit 1
+  else
+    "$@" >"$LOGS/$name.log" 2>&1 || {
+      echo "pre-push: $name FAILED (log: $LOGS/$name.log)" >&2
+      exit 1
+    }
+  fi
+}
+
+step format node scripts/format-changed.mjs --fail-on-change
+
+# The checks CI runs, so a push cannot fail them there first. Lint and types
+# cover the whole project; tests cover what this branch changed.
+step lint npm run --silent lint
+step typecheck npm run --silent typecheck
+step test npx --no-install jest --changedSince="${PRETTIER_BASE:-origin/main}" --passWithNoTests
+# functions/ is its own TypeScript project with its own tests.
+if ! git diff --quiet "${PRETTIER_BASE:-origin/main}...HEAD" -- functions; then
+  step functions-build npm --prefix functions run --silent build
+  step functions-test npm --prefix functions test --silent
+fi
 
 # Lint every commit this branch adds, over the same range CI lints. The
 # commit-msg hook only sees commits made with `git commit`; subtree imports,
 # merges, reverts and commits made in another repo skip it.
 CLI=node_modules/@commitlint/cli/cli.js
 [ -f "$CLI" ] || CLI="$(git rev-parse --git-common-dir)/../node_modules/@commitlint/cli/cli.js"
-node "$CLI" --from origin/main --to HEAD || exit 1
+step commitlint node "$CLI" --from origin/main --to HEAD
