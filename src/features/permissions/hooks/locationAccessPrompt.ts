@@ -5,6 +5,7 @@
  * while it allows one, else offer Settings) and device-wide Location (only the
  * system setting can turn it on). A denial never blocks: the Map picker stays.
  */
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { locationPermission } from '@/src/features/permissions/lib/locationPermission'
 import {
   commonCopy,
@@ -20,9 +21,10 @@ const ANDROID_LOCATION_SETTINGS = 'android.settings.LOCATION_SOURCE_SETTINGS'
 /** iOS has no link to the system Location switch; the app's page is closest. */
 function openDeviceLocationSettings() {
   if (Platform.OS !== 'android') return Linking.openSettings()
-  return Linking.sendIntent(ANDROID_LOCATION_SETTINGS).catch(() =>
-    Linking.openSettings(),
-  )
+  return Linking.sendIntent(ANDROID_LOCATION_SETTINGS).catch(() => {
+    captureHandledError('[location] open device settings')
+    return Linking.openSettings()
+  })
 }
 
 /** Runs once, the next time the app is back in front. Returns a cancel fn. */
@@ -63,7 +65,10 @@ async function ask(onReturn: () => void): Promise<boolean> {
   // at once and the user would see nothing.
   const before = await Location.getForegroundPermissionsAsync()
   const usable = await locationPermission.request()
-  const servicesOn = await Location.hasServicesEnabledAsync().catch(() => true)
+  const servicesOn = await Location.hasServicesEnabledAsync().catch(() => {
+    captureHandledError('[location] read services state')
+    return true
+  })
 
   // One dialog at a time; the device switch comes first, since the app's
   // permission is no use without it.

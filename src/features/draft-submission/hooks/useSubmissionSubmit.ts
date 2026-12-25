@@ -10,6 +10,7 @@
  * (#265), reported by submitDraft as 'incomplete'.
  */
 
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { discardDraftAndGoHome } from '@/src/features/draft-submission/hooks/confirmResetSubmission'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
@@ -70,6 +71,7 @@ async function submitWithVerifiedEmail(): Promise<void> {
     try {
       await reload(user)
     } catch {
+      captureHandledError('[useSubmissionSubmit] reload account')
       report({ kind: 'failed' })
       return
     }
@@ -96,6 +98,7 @@ async function submitWithVerifiedEmail(): Promise<void> {
                   authCopy.verificationSentMessage,
                 )
               } catch {
+                captureHandledError('[useSubmissionSubmit] send verification')
                 showError(
                   authCopy.verificationSendFailedTitle,
                   authCopy.retryMessage,

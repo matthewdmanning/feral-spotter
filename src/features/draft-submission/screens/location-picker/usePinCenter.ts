@@ -3,6 +3,7 @@
  * Where the picker map opens, and whether the point under its pin is real.
  */
 
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import type { Coordinates } from 'expo-maps'
 import * as Location from 'expo-location'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
@@ -46,6 +47,7 @@ async function resolveSeedRegion(): Promise<Required<Coordinates> | null> {
       }
     }
   } catch {
+    captureHandledError('[usePinCenter] last position')
     // fall through to the default region
   }
   return null

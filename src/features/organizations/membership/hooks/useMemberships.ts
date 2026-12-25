@@ -1,3 +1,4 @@
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ORGANIZATION_REFRESH_INTERVAL_MS } from '@/src/shared/config/constants'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
@@ -66,7 +67,10 @@ export function useMemberships() {
         },
         uid,
         body.organizationId,
-      ).catch(() => undefined)
+      ).catch(() => {
+        captureHandledError('[useMemberships] reconcile')
+        return undefined
+      })
       if (
         error instanceof OrganizationSyncError &&
         [401, 403].includes(error.status)

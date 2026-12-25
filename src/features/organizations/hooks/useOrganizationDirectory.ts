@@ -1,3 +1,4 @@
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { useEffect, useMemo } from 'react'
 import { create } from 'zustand'
 import {
@@ -61,6 +62,7 @@ export const useOrganizationDirectoryStore = create<DirectoryState>(
         await organizationsDirectory.save(cache)
         set({ cache, refreshFailed: false })
       } catch {
+        captureHandledError('[organizationDirectory] refresh')
         if (request === latestRefresh) set({ refreshFailed: true })
       } finally {
         if (request === latestRefresh) set({ loading: false })

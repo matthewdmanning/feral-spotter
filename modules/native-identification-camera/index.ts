@@ -38,9 +38,5 @@ export async function rawJpegSupported(): Promise<boolean | null> {
     rawJpegSupported?: () => Promise<boolean | null>
   }>('NativeIdentificationCamera')
   if (!module?.rawJpegSupported) return null
-  try {
-    return (await module.rawJpegSupported()) ?? null
-  } catch {
-    return null
-  }
+  return (await module.rawJpegSupported()) ?? null
 }

@@ -5,6 +5,7 @@
  * a file that did upload is never held back by this.
  */
 
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { File } from 'expo-file-system'
 import {
   MAX_PHOTO_BYTES,
@@ -37,6 +38,7 @@ export function photoFileProblem(
       undefined
     )
   } catch {
+    captureHandledError('[photoFileProblem]')
     return undefined
   }
 }

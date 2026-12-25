@@ -3,6 +3,7 @@
  * Process-local readiness of the draft restore and start-up cleanup.
  */
 
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { navigationCopy } from '@/src/shared/config/text'
 import { discardUnsurvivingDraft } from '@/src/features/draft-submission/lib/draft'
 import { showAlert } from '@/src/shared/hooks/useUIStore'
@@ -65,6 +66,7 @@ export async function draftReadyOrAlert(): Promise<boolean> {
     await initializeDraft()
     return true
   } catch {
+    captureHandledError('[draftReadyOrAlert]')
     showAlert(navigationCopy.restoreFailed, navigationCopy.restartToRetry)
     return false
   }

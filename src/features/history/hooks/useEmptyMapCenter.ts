@@ -5,6 +5,7 @@
  * is false, and never before the data disclosure is accepted.
  */
 
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { hasAcceptedConsent } from '@/src/shared/consent/useConsentStore'
 import { FALLBACK_MAP_CENTER, type MapPoint } from '@/src/shared/lib/mapView'
 import * as Location from 'expo-location'
@@ -24,6 +25,7 @@ export function useEmptyMapCenter(enabled: boolean): MapPoint {
           })
       })
       .catch(() => {
+        captureHandledError('[useEmptyMapCenter]')
         // No position: the fallback centre stays.
       })
     return () => {

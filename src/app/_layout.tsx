@@ -17,6 +17,7 @@ import '@/src/shared/config/unistyles'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import { initializeDraft } from '@/src/features/draft-submission/hooks/useDraftStartupStore'
 import { AppProviders } from '@/src/providers/AppProviders'
+import { ErrorBoundary } from '@/src/shared/ui/atoms/ErrorBoundary'
 import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular'
 import { Nunito_500Medium } from '@expo-google-fonts/nunito/500Medium'
 import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold'
@@ -33,7 +34,16 @@ import { useUnistyles } from 'react-native-unistyles'
 // the system font and then jump. Keys are the `theme.fonts` family names.
 SplashScreen.preventAutoHideAsync().catch(() => {})
 
+// Also catches render crashes in the providers, above their own boundary.
 export default function RootLayout() {
+  return (
+    <ErrorBoundary>
+      <RootNavigator />
+    </ErrorBoundary>
+  )
+}
+
+function RootNavigator() {
   const { theme } = useUnistyles()
   const organizationsEnabled = useOrganizationsEnabled()
   const setOnlineStatus = useUIStore((s) => s.setOnlineStatus)
