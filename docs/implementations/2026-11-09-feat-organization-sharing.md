@@ -155,3 +155,8 @@ See [reorg settings](2026-11-30-reorg-settings.md#2026-12-20--fix-pr-577-review)
 
 **Purpose:** The detail names were written three times: summary labels, checkbox labels and an unused copy in the Functions domain.
 **Change:** `shared/config/sharingFieldCopy.ts` holds each detail's `label` and `shareLabel`. `organizationCopy.fieldLabels` and `sharingSettings.shareFieldLabels` now point to it, so consumers are unchanged. The unused `SHARING_FIELD_LABELS` in `functions/src/organizations/domain.ts` is removed. Verified: tsc (app and server), eslint, jest.
+
+## 2026-12-23 — extension
+
+**Purpose:** #607 added a cat detail, the Second Color of a Two-Color cat.
+**Change:** `second_color` is in the cat-detail allowlist (`functions/src/organizations/domain.ts`). The disclosure is unchanged: it is part of "Cat details". Needs a functions deploy. See [Cat Observations](2026-12-21-cat-observations-simplify-and-add-photos.md).

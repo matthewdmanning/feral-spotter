@@ -1,0 +1,121 @@
+{
+  "crlf-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/run-hook.mjs crlf-guard",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "git-merge-main-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/run-hook.mjs git-merge-main-guard",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "gh-docs-reminder": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/run-hook.mjs gh-docs-reminder",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "firestore-mcp-guard": {
+    "PreToolUse": [
+      {
+        "matcher": ".*firestore_.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/run-hook.mjs firestore-mcp-guard",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "env-read-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "read_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/run-hook.mjs env-read-guard",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "merge-ci-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "^(run_command|.*merge_pull_request)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/run-hook.mjs merge-ci-guard",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  },
+  "prettier-on-edit": {
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/run-hook.mjs prettier-on-edit",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  },
+  "kotlin-compile-reminder": {
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/run-hook.mjs kotlin-post-edit",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node hooks/run-hook.mjs kotlin-pre-invocation",
+        "timeout": 10
+      }
+    ]
+  }
+}

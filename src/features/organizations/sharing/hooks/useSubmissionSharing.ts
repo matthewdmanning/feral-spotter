@@ -31,7 +31,6 @@ export function useSubmissionSharing() {
   const submission = useSubmissionStore((s) => s.submission)
   const storedDraft = useSubmissionStore((s) => s.organizationSharing)
   const setDraft = useSubmissionStore((s) => s.setOrganizationSharing)
-  const setReportInjured = useSubmissionStore((s) => s.setReportInjured)
   const account = useOrganizationSharingStore((s) =>
     user
       ? (s.accounts[user.uid] ?? EMPTY_ORGANIZATION_ACCOUNT)
@@ -81,8 +80,6 @@ export function useSubmissionSharing() {
 
   return {
     visible: enabled && !!user && hydrated,
-    reportInjured: submission.report_injured === true,
-    setReportInjured,
     hasLocation,
     directory,
     savedCoverageDate: directory.cache

@@ -135,6 +135,8 @@ describe('organization boundaries and data minimization', () => {
         {
           local_id: 'internal',
           health_label: 'poor',
+          // A Two-Color cat's second color is a cat detail (#607).
+          second_color: 'black',
           boxes: ['secret-photo'],
           photo_local_ids: ['photo'],
           address: 'Exact street',
@@ -166,7 +168,7 @@ describe('organization boundaries and data minimization', () => {
         north: 34.69,
         east: -82.83,
       },
-      cats: [{ health_label: 'poor' }],
+      cats: [{ health_label: 'poor', second_color: 'black' }],
     })
     expect(projectData({ ...input, settings: DEFAULT_SHARING })).toEqual({
       catCount: 1,
@@ -192,7 +194,7 @@ describe('organization boundaries and data minimization', () => {
       generalLocation: anonymous.generalLocation,
       contact: { email: 'private@example.com' },
       preciseLocation: input.location,
-      cats: [{ health_label: 'poor' }],
+      cats: [{ health_label: 'poor', second_color: 'black' }],
       photoPaths: input.photoPaths,
     })
   })
@@ -208,7 +210,6 @@ describe('revocation is monotonic across retries and races', () => {
     confirmedAt: '2026-11-07',
     anonymous: true,
     fields: DEFAULT_SHARING.fields,
-    injured: false,
     disclosureVersion: 1,
     data: {
       catCount: 1,

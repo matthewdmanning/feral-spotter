@@ -36,7 +36,7 @@ deciding whether an `.env*` file, `google-services.json`, or
   Firebase CLI reads that file directly with no built-in env-var
   interpolation.
 - Functions secrets in Secret Manager (`UPLOAD_IDENTITY_KEY`,
-  `EMAIL_API_KEY`, `POSTHOG_PERSONAL_API_KEY`) — never in a file or a log. Generate and set
+  `EMAIL_API_KEY`, `POSTHOG_PERSONAL_API_KEY`, `PLACES_API_KEY`) — never in a file or a log. Generate and set
   `UPLOAD_IDENTITY_KEY` without printing it. Rotating it splits every person
   from their upload history.
 - Per-project Functions param files (`functions/.env.*`, except the committed

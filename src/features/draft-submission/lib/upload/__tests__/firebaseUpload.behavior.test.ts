@@ -15,7 +15,10 @@ import {
   uploadSubmissionPhoto,
 } from '@/src/features/draft-submission/lib/upload/firebaseUpload'
 import { getAuth } from '@react-native-firebase/auth'
-import { resetHeldUploadGrants } from '@/src/features/draft-submission/lib/upload/uploadAdmission'
+import {
+  hasOpenUploadGrant,
+  resetHeldUploadGrants,
+} from '@/src/features/draft-submission/lib/upload/uploadAdmission'
 import { http, HttpResponse } from 'msw'
 import { server } from '@/src/test-utils/mswServer'
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
@@ -326,6 +329,15 @@ describe('uploadSubmissionPhoto', () => {
       'token true',
       'putFile',
     ])
+  })
+
+  it('knows which Submission holds a grant, until it expires', async () => {
+    await uploadSubmissionPhoto(photo('file:///cache/a.jpg'), 'uid-1', 'sub-1')
+    expect(hasOpenUploadGrant('sub-1')).toBe(true)
+    expect(hasOpenUploadGrant('sub')).toBe(false)
+
+    jest.spyOn(Date, 'now').mockReturnValue(Number.MAX_SAFE_INTEGER)
+    expect(hasOpenUploadGrant('sub-1')).toBe(false)
   })
 
   it('asks again once when the token lost its grant', async () => {

@@ -104,10 +104,6 @@ class NativeIdentificationCameraView(
     get() = controller.fieldCondition
     set(value) { controller.fieldCondition = value }
 
-  var disableLowLightBoost: Boolean
-    get() = controller.disableLowLightBoost
-    set(value) { controller.disableLowLightBoost = value }
-
   var subjectMetering: Boolean
     get() = controller.subjectMetering
     set(value) { controller.subjectMetering = value }

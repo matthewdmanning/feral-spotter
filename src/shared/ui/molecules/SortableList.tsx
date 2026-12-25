@@ -9,6 +9,8 @@
  * Rows keep content-driven heights (font scaling grows them), so drop targets
  * come from each row's measured layout, not from a fixed row height. The pan
  * responder mirrors InsetCropBubble's, so tests drive it with responder events.
+ * A screen reader moves a row with the handle's increment (up) and decrement
+ * (down) actions.
  */
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -65,6 +67,8 @@ interface RowHandlers {
   start: (key: string) => void
   move: (dy: number) => void
   end: (dy: number | null) => void
+  /** Moves a row one place, without a drag. */
+  step: (key: string, by: -1 | 1) => void
 }
 
 function SortableRow({
@@ -133,6 +137,10 @@ function SortableRow({
         accessible
         accessibilityRole="adjustable"
         accessibilityLabel={label}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={({ nativeEvent }) =>
+          handlers.step(rowKey, nativeEvent.actionName === 'increment' ? -1 : 1)
+        }
         style={styles.handle}
       >
         <DotsSixVerticalIcon
@@ -203,6 +211,11 @@ export function SortableList<T>({
         update(null)
         onDragActiveChange?.(false)
         if (landing !== now.from) onReorder(moveKey(keys, now.from, landing))
+      },
+      step: (key, by) => {
+        const from = keys.indexOf(key)
+        const to = from + by
+        if (to >= 0 && to < keys.length) onReorder(moveKey(keys, from, to))
       },
     }
   }, [order, gap, onReorder, onDragActiveChange])

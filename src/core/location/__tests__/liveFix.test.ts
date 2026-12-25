@@ -48,33 +48,15 @@ describe('startLocationCapture', () => {
     expect(mockWatchPositionAsync).not.toHaveBeenCalled()
   })
 
-  // Apple HIG: ask when the feature is used. The camera asks (prompt: true);
-  // the automatic stale retry must never pop a system dialog on its own.
-  it('asks the OS only when the caller asks it to prompt', async () => {
+  // Only the camera asks (startCameraLiveFix): the automatic stale retry must
+  // never pop a system dialog on its own.
+  it('never asks the OS for access', async () => {
     useConsentStore.getState().markAccepted()
     mockGetForegroundPermissionsAsync.mockResolvedValue({ granted: false })
-    mockRequestForegroundPermissionsAsync.mockResolvedValue({
-      granted: true,
-      android: { accuracy: 'fine' },
-    })
 
     await startLocationCapture()
+
     expect(mockRequestForegroundPermissionsAsync).not.toHaveBeenCalled()
     expect(getLocationCaptureState().status).toBe('idle')
-
-    await startLocationCapture({ prompt: true })
-    expect(mockRequestForegroundPermissionsAsync).toHaveBeenCalledTimes(1)
-    expect(getLocationCaptureState().status).toBe('resolved')
-  })
-
-  it('stays idle without watching when the prompt is declined', async () => {
-    useConsentStore.getState().markAccepted()
-    mockGetForegroundPermissionsAsync.mockResolvedValue({ granted: false })
-    mockRequestForegroundPermissionsAsync.mockResolvedValue({ granted: false })
-
-    await startLocationCapture({ prompt: true })
-
-    expect(getLocationCaptureState().status).toBe('idle')
-    expect(mockWatchPositionAsync).not.toHaveBeenCalled()
   })
 })

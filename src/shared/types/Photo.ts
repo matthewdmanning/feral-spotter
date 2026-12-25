@@ -41,8 +41,8 @@ export interface SubmissionPhoto {
   /** Download URL for the paired DNG, once both files upload. */
   raw_cloud_storage_url?: string
   /**
-   * The server's reason for refusing this photo's last upload grant, e.g.
-   * `quota_exceeded` (LOGIC-5). Cleared when an upload succeeds.
+   * Why this photo's last upload was refused: the server's reason, e.g.
+   * `quota_exceeded` (LOGIC-5), or its file's own (lib/upload/photoFileProblem.ts). Cleared when an upload succeeds or fails for another reason.
    */
   upload_refusal?: string
   /** How the camera was set for this capture. Camera captures only. */

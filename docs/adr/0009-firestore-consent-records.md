@@ -34,6 +34,11 @@ Decided 2026-11-25 by the project owner: build before Beta; keep a minimal recor
 - Unsent observations are queued per account and survive sign-out. Choices are sent first.
 - Erasure removes observations with the active records. The tombstone history omits them, so the retained proof is unchanged.
 
+### Amendment 2026-12-23: Tutorial status
+
+- `consentRecords/{uid}` also holds `tutorialStatus` (`skipped` or `completed`), an account setting, not a consent choice: no event, no revision. The same function saves (`POST { tutorialStatus }`) and returns it, so a second account-settings store, rule and URL are not needed.
+- Erasure removes it with the record. The tombstone omits it.
+
 ## Consequences
 
 - Deploy `firestore.indexes.json` (TTL policy) with the function, or tombstones never expire.

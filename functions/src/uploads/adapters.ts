@@ -18,6 +18,7 @@ import {
 import {
   emptyLedger,
   ERASED_ACCOUNT,
+  InvalidTokenError,
   retireUid,
   type AdmissionPorts,
   type PersonIndex,
@@ -28,6 +29,18 @@ import { isValidJpeg, parseSubmissionMetadata } from './submissionContent'
 
 const code = (error: unknown) => (error as { code?: unknown } | null)?.code
 const LEDGER_WRITE_ATTEMPTS = 6
+// Only genuine token/account-state rejections map to 401; IAM and Auth
+// outages propagate so Cloud Run logs them as 500 instead of masking them.
+const INVALID_TOKEN_CODES = new Set([
+  'auth/argument-error',
+  'auth/id-token-expired',
+  'auth/id-token-revoked',
+  'auth/invalid-id-token',
+  'auth/session-cookie-expired',
+  'auth/session-cookie-revoked',
+  'auth/user-disabled',
+  'auth/user-not-found',
+])
 
 /** Validate the finalized generation before treating it as a submitted object. */
 export async function validateFinalizedUpload(
@@ -212,10 +225,22 @@ export function createUploadAdmissionPorts(
   return {
     verifyIdToken: async (token) => {
       const auth = getAuth()
-      const { uid } = await auth.verifyIdToken(token)
-      const { email, emailVerified, disabled, customClaims } =
-        await auth.getUser(uid)
-      if (disabled) throw new Error('Account disabled')
+      let uid: string
+      try {
+        ;({ uid } = await auth.verifyIdToken(token))
+      } catch (error) {
+        if (INVALID_TOKEN_CODES.has(String(code(error))))
+          throw new InvalidTokenError('invalid_token', { cause: error })
+        throw error
+      }
+      const { email, emailVerified, disabled, customClaims } = await auth
+        .getUser(uid)
+        .catch((error) => {
+          if (code(error) === 'auth/user-not-found')
+            throw new InvalidTokenError('user_not_found', { cause: error })
+          throw error
+        })
+      if (disabled) throw new InvalidTokenError('account_disabled')
       return {
         uid,
         email,

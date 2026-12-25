@@ -43,9 +43,6 @@ export function useNativeCameraCapture(
   const motionPriority = useSettingsStore(
     (s) => s.settings.camera_motion_priority !== false,
   )
-  // Compatibility prop; the native camera enables automatic low-light boost
-  // whenever the device supports it.
-  const disableLowLightBoost = false
   const subjectMetering = useSettingsStore(
     (s) => s.settings.camera_subject_metering === true,
   )
@@ -53,6 +50,7 @@ export function useNativeCameraCapture(
   // a zoomed iOS capture is a cropped capture.
   const pinchZoom = Platform.OS === 'android'
   const [isCameraReady, setIsCameraReady] = useState(false)
+  const [hasCameraError, setHasCameraError] = useState(false)
   // Android only: the native view reports whether the preview is zoomed. A
   // one-finger drag on a zoomed preview is not a mode swipe.
   const [isZoomed, setIsZoomed] = useState(false)
@@ -72,6 +70,7 @@ export function useNativeCameraCapture(
   const resetModesReportRef = useRef<() => void>(() => {})
   const handleBeforeFlip = useCallback(() => {
     setIsCameraReady(false)
+    setHasCameraError(false)
     setIsZoomed(false)
     resetModesReportRef.current()
     cameraOpenedAt.current = performanceChecks ? Date.now() : null
@@ -168,22 +167,16 @@ export function useNativeCameraCapture(
       camera_position: position,
       max_detail: maxDetail,
       motion_priority: motionPriority,
-      low_light_boost_disabled: disableLowLightBoost,
       subject_metering: subjectMetering,
       requested_capture_tuning: requestedCaptureTuning.current ?? 'unreported',
     }),
-    [
-      disableLowLightBoost,
-      maxDetail,
-      motionPriority,
-      position,
-      subjectMetering,
-    ],
+    [maxDetail, motionPriority, position, subjectMetering],
   )
 
   const handleCameraReady = useCallback(
     (event?: { nativeEvent?: NativeCameraReadyEvent }) => {
       setIsCameraReady(true)
+      setHasCameraError(false)
       handleModesReady(event)
       requestedCaptureTuning.current =
         event?.nativeEvent?.requestedCaptureTuning ?? null
@@ -223,6 +216,7 @@ export function useNativeCameraCapture(
   const handleCameraError = useCallback(
     (event?: { nativeEvent?: { message?: string } }) => {
       setIsCameraReady(false)
+      setHasCameraError(true)
       handleModesError()
       reportError(
         '[useNativeCameraCapture]',
@@ -277,7 +271,6 @@ export function useNativeCameraCapture(
             flashMode,
             maxDetail,
             motionPriority,
-            lowLightBoostDisabled: disableLowLightBoost,
             subjectMetering,
             captured,
           }),
@@ -335,7 +328,6 @@ export function useNativeCameraCapture(
       }),
     })
   }, [
-    disableLowLightBoost,
     fieldCondition,
     flashMode,
     isCameraReady,
@@ -383,6 +375,7 @@ export function useNativeCameraCapture(
     flashMode,
     isTakingPhoto,
     isCameraReady,
+    hasCameraError,
     handleCameraReady,
     handleFieldConditions,
     handleCameraZoomChange,
@@ -395,7 +388,6 @@ export function useNativeCameraCapture(
     motionPriority,
     fieldCondition,
     cameraModes,
-    disableLowLightBoost,
     subjectMetering,
     pinchZoom,
     flashOverlayStyle,

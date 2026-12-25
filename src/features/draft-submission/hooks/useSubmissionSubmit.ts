@@ -2,7 +2,7 @@
  * features/draft-submission/hooks/useSubmissionSubmit.ts
  * Sighting Details' "Submit Sighting", "Reset" and "Discard" actions, as UI:
  * the confirm dialog, the user-facing messages and the navigation. The
- * lifecycle itself (lock, validation, upload wait, send, status moves,
+ * lifecycle itself (lock, validation, hand-off to the saved upload queue,
  * teardown) is features/draft-submission/lib/draft.ts's submitDraft()/discardDraft().
  *
  * The location/time accuracy warning icon stays informational, not a
@@ -10,10 +10,7 @@
  * (#265), reported by submitDraft as 'incomplete'.
  */
 
-import {
-  confirmResetSubmission,
-  discardDraftAndGoHome,
-} from '@/src/features/draft-submission/hooks/confirmResetSubmission'
+import { discardDraftAndGoHome } from '@/src/features/draft-submission/hooks/confirmResetSubmission'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import { showAlert, showError } from '@/src/shared/hooks/useUIStore'
@@ -34,7 +31,6 @@ import { useCallback } from 'react'
 
 export interface SubmissionSubmitResult {
   handleDone: () => void
-  handleReset: () => void
   /** Clears the draft and returns Home with no confirmation of its own. */
   handleDiscard: () => Promise<void>
   isSubmitting: boolean
@@ -42,7 +38,7 @@ export interface SubmissionSubmitResult {
 
 function report(outcome: SubmitOutcome): void {
   switch (outcome.kind) {
-    case 'sent':
+    case 'queued':
       // Navigation stays here: its ordering against the create screen's
       // auto-skip effect is load-bearing (#189).
       goHome()
@@ -56,23 +52,11 @@ function report(outcome: SubmitOutcome): void {
     case 'sharing-unconfirmed':
       showError(submissionCopy.alerts.sharingUnconfirmedTitle, outcome.message)
       return
-    case 'uploads-unfinished': {
-      // LOGIC-5: a refused grant says why, not "still uploading".
-      const refused =
-        outcome.refusal && submissionCopy.alerts.uploadRefused[outcome.refusal]
-      showError(
-        refused
-          ? submissionCopy.alerts.uploadRefusedTitle
-          : submissionCopy.alerts.uploadStalledTitle,
-        refused || submissionCopy.alerts.uploadStalled,
-      )
-      return
-    }
     case 'failed':
       showError(submissionCopy.alerts.failedTitle, submissionCopy.alerts.failed)
       return
     // 'busy' and 'superseded' need no message: another submit is running,
-    // or the draft it started for is gone.
+    // or the draft it started for changed.
     default:
       return
   }
@@ -162,7 +146,6 @@ export function useSubmissionSubmit(): SubmissionSubmitResult {
 
   return {
     handleDone,
-    handleReset: confirmResetSubmission,
     handleDiscard: discardDraftAndGoHome,
     isSubmitting,
   }

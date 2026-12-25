@@ -5,6 +5,8 @@ import type { CatFormValues } from '@/src/features/draft-submission/hooks/useCat
 import { useActiveCatFlowStore } from '@/src/features/draft-submission/hooks/useActiveCatFlowStore'
 import { useBoundingBoxStore } from '@/src/features/draft-submission/hooks/useBoundingBoxStore'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
+import { boundingBox } from '@/src/test-utils/boxFixtures'
+import { observedCat } from '@/src/test-utils/catFixtures'
 
 /**
  * #203: Cat Form Submit must land on Cat List (`/submission/create`), never
@@ -29,6 +31,7 @@ const filledForm: CatFormValues = {
   pattern: 'solid',
   hairLength: 'short',
   color: 'black',
+  secondColor: undefined,
   sex: 'male',
   healthLabel: 'good',
 }
@@ -38,7 +41,7 @@ describe('useCatSubmit — save navigation (#203)', () => {
     useSubmissionStore.getState().clearDraft()
     useBoundingBoxStore.getState().clearAll()
     useActiveCatFlowStore.getState().setActiveCatId('active-cat-id')
-    const box = { lowerLeftX: 1, lowerLeftY: 1, upperRightX: 9, upperRightY: 9 }
+    const box = boundingBox()
     useBoundingBoxStore.getState().addBox('active-cat-id', 'photo-1', box)
     useBoundingBoxStore.getState().addBox('other-cat', 'photo-2', box)
   })
@@ -68,5 +71,21 @@ describe('useCatSubmit — save navigation (#203)', () => {
     expect(useActiveCatFlowStore.getState().activeCatId).toBeNull()
     expect(router.dismissTo).toHaveBeenCalledWith('/submission/create')
     expect(router.back).not.toHaveBeenCalled()
+  })
+
+  // A pass left unfinished before a restart used to keep its boxes after an
+  // edit of a saved cat cleared its id.
+  it('drops an unfinished pass’s boxes when a saved cat is edited', async () => {
+    const existingCat = observedCat({ local_id: 'other-cat' })
+    useSubmissionStore.getState().addCat(existingCat)
+    const { result } = await renderHook(() =>
+      useCatSubmit({ form: filledForm, existingCat }),
+    )
+
+    await act(() => result.current.handleSave())
+
+    const boxes = useBoundingBoxStore.getState()
+    expect(boxes.getBoxesForCat('active-cat-id')).toEqual([])
+    expect(boxes.getBoxesForCat('other-cat')).toHaveLength(1)
   })
 })

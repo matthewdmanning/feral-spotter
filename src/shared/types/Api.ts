@@ -39,6 +39,8 @@ export interface SubmissionApiPayload {
     pattern: string
     hair_length: string
     color: string
+    /** Two-Color only. */
+    second_color?: string
     sex: string
     health_label: string
     photo_local_ids: string[]

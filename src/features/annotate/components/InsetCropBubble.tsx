@@ -79,8 +79,9 @@ const MIN_EXPANDED_DIAMETER = 48
 const BORDER_WIDTH = 1.5
 // Grows the collapsed bubble's grab area by 50% (a quarter of its size per side).
 const GRAB_SLOP = COLLAPSED_DIAMETER / 4
-// Movement past this many dp is a drag, not a tap.
-const DRAG_SLOP = 2
+// Movement past this many dp is a drag, not a tap. A finger tap rolls a few
+// dp, so this matches Android's 8dp touch slop (#606).
+const DRAG_SLOP = 8
 // A drop is kept this far above the window's bottom edge. The dock sits
 // below the host's header and safe area, so a drop at window height minus
 // one bubble would still land off-screen.
@@ -143,12 +144,13 @@ export function InsetCropBubble({
     ? photos.find((p) => p.local_id === box.photo_local_id)
     : undefined
 
-  // Both axes scaled by window.width (not width for one axis, height for
-  // the other) — an isotropic reference, so the box's aspect ratio survives
-  // into a formula that's sensitive to it (min-side + diagonal).
+  // Both axes use one scale (the photo shown window.width wide), so the box's
+  // aspect ratio survives into a formula that's sensitive to it. Box corners
+  // are fractions of each side; the photo counts as square until it loads.
+  const heightPerWidth = natural.w > 0 ? natural.h / natural.w : 1
   const boxWidthDp = box ? (box.upperRightX - box.lowerLeftX) * window.width : 0
   const boxHeightDp = box
-    ? (box.lowerLeftY - box.upperRightY) * window.width
+    ? (box.lowerLeftY - box.upperRightY) * window.width * heightPerWidth
     : 0
   const diameter =
     boxWidthDp > 0 && boxHeightDp > 0

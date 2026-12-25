@@ -91,3 +91,8 @@ See [organization permissions and erasure](2026-11-07-feat-organizations.md#perm
 
 **Purpose:** The erasers called PostHog's ingestion host (`us.i.posthog.com`). Private, personal-API-key endpoints such as `persons/bulk_delete` are served only on `us.posthog.com` (https://posthog.com/docs/api), so every erase would fail.
 **Change:** Functions param renamed `POSTHOG_HOST` → `POSTHOG_API_HOST`, set to `https://us.posthog.com` in `functions/.env`; used by `deleteAccount` and `deleteUserData`. `functions/src/__tests__/params.test.ts` refuses an ingestion host.
+
+## 2026-12-23 — fix (history of other accounts' queued Sightings, PR #614 review)
+
+**Purpose:** Account deletion kept other accounts' upload-queue entries but wiped their history rows, so those Sightings uploaded without ever showing on the Sightings screen.
+**Change:** `clearStorageExcept` (`shared/lib/submissionCache.ts`, inside the write chain) removes every AsyncStorage key except the queue, the history rows that remaining queue entries point to, and an index of only those. Rows of the deleted uid never stay. If the queue cannot be read, the rows stamped with another uid are kept and the wipe reports incomplete, so the retry trims them. `wipeDeviceData.queue.test.ts` covers both.

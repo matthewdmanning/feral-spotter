@@ -4,24 +4,22 @@
  * annotate: fullScreenModal (opened from cats)
  */
 
-import { navigationCopy } from '@/src/shared/config/text'
+import { navigationCopy, submissionCopy } from '@/src/shared/config/text'
 import { stackScreenOptions } from '@/src/shared/ui/molecules/stackScreenOptions'
 import { ErrorBoundary } from '@/src/shared/ui/atoms/ErrorBoundary'
 import {
   GoHomeGate,
   RestoreFailedGate,
 } from '@/src/shared/ui/molecules/GateScreen'
+import { catListTitle } from '@/src/features/draft-submission/hooks/catPass'
 import { useDraftStartupStore } from '@/src/features/draft-submission/hooks/useDraftStartupStore'
 import { Stack } from 'expo-router'
 import { useUnistyles } from 'react-native-unistyles'
 
 const STEPS = ['create', 'cats'] as const
-type Step = (typeof STEPS)[number]
 
-const STEP_TITLES: Record<Step, string> = {
-  create: navigationCopy.submissionDetails,
-  cats: navigationCopy.catObservations,
-}
+// Cat List's title follows its params (catListTitle).
+const STEP_TITLES = { cats: navigationCopy.catObservations }
 
 export default function SubmissionLayout() {
   // useUnistyles with Stack is explicitly allowed — react-navigation
@@ -44,19 +42,32 @@ export default function SubmissionLayout() {
           <Stack.Screen
             key={step}
             name={step}
-            options={{
-              title: STEP_TITLES[step],
+            options={({ route }) => ({
+              title:
+                step === 'create'
+                  ? catListTitle(route.params)
+                  : STEP_TITLES[step],
               headerBackTitle: '',
-              // Submission Details (#156) has its own bottom action instead
+              // Sighting Details (#156) has its own bottom action instead
               // of a back path — header back and swipe-back are disabled for
               // this screen only; the rest of the stack keeps its defaults.
               ...(step === 'create' && {
                 headerBackVisible: false,
                 gestureEnabled: false,
               }),
-            }}
+            })}
           />
         ))}
+
+        {/* Left by its Done button, which picks the next screen (#610). */}
+        <Stack.Screen
+          name="photos"
+          options={{
+            title: submissionCopy.managePhotos.title,
+            headerBackVisible: false,
+            gestureEnabled: false,
+          }}
+        />
 
         <Stack.Screen
           name="annotate"

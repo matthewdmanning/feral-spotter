@@ -3,9 +3,7 @@
  * Persisted Zustand store for photos attached to the in-progress submission.
  */
 
-import { formatCopy, submissionCopy } from '@/src/shared/config/text'
 import { MAX_PHOTOS } from '@/src/shared/config/constants'
-import { showAlert } from '@/src/shared/hooks/useUIStore'
 import { asyncStorage } from '@/src/shared/lib/storage'
 import type { SubmissionPhoto } from '@/src/shared/types'
 import { deleteCapturedPhotoFile } from '@/src/features/draft-submission/lib/capturedPhotoFiles'
@@ -30,7 +28,7 @@ interface PhotoState {
   // by itself. A new photo or a cleared draft ends it.
   done_adding_photos: boolean
   // Storage upload path key (submissions/{uid}/{submissionId}/...) — generated
-  // on the first photo, since the submission-cache ID (Submission Details
+  // on the first photo, since the submission-cache ID (Sighting Details
   // screen) doesn't exist yet at capture time. Distinct ID space from that
   // cache ID; see ADR-0005.
   submissionId: string | null
@@ -199,12 +197,4 @@ export function photoSlotsLeft(): number {
 
 export function isAtPhotoLimit(): boolean {
   return photoSlotsLeft() === 0
-}
-
-/** Shown at either entrypoint when the pool is full. */
-export function showPhotoLimitReached(): void {
-  showAlert(
-    submissionCopy.photoLimitTitle,
-    formatCopy(submissionCopy.photoLimitMessage, { max: MAX_PHOTOS }),
-  )
 }

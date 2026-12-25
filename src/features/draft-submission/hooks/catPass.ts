@@ -9,9 +9,11 @@
  * The rules, collected:
  * - Annotate is replaced in when Cat List lands with nothing recorded
  *   (#173), and pushed otherwise.
- * - Leaving a pass names its destination, never router.back() (#203): the
+ * - Ending a pass names its destination, never router.back() (#203): the
  *   first cat's Annotate has no Cat List beneath it after the auto-skip's
  *   replace.
+ * - Cancel and Back are the exception (#604): they return to the screen
+ *   Annotate covers, whichever it is.
  * - Returning to Cat List pops to the one already on the stack, adding one
  *   only when the auto-skip replaced it away. A replace stacked another Cat
  *   List, with its own draft sync, on every pass.
@@ -21,6 +23,13 @@
  * - Annotate never opens or stays empty (#503): no photos means no
  *   auto-skip, and removing the last one ends the pass on Cat List.
  * - A cat left unfinished keeps no boxes and no id (#304).
+ * - Back out of Cat Form asks first when a cat or an answer would be lost
+ *   (useAbandonCatGuard). Exits from here have been settled already, so they
+ *   forget the unsaved answers and pass unasked.
+ * - Manage Photos keeps an in-progress pass intact when opened from Box
+ *   Annotation or Cat Observations, so photos and annotations can be modified
+ *   without dropping unsaved work. From Sighting Details it goes on to Annotate
+ *   after new photos, else back to Sighting Details headed "Submit Sighting" (#610).
  *
  * Plain functions read the stores fresh, so a confirm handler never acts on
  * a value captured before the user tapped.
@@ -29,6 +38,11 @@
 import { useActiveCatFlowStore } from '@/src/features/draft-submission/hooks/useActiveCatFlowStore'
 import { useBoundingBoxStore } from '@/src/features/draft-submission/hooks/useBoundingBoxStore'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
+import {
+  forgetUnsavedAnswers,
+  useUnsavedCatFormStore,
+} from '@/src/features/draft-submission/hooks/useUnsavedCatFormStore'
+import { navigationCopy } from '@/src/shared/config/text'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import { goHome } from '@/src/shared/lib/navigation'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -37,8 +51,12 @@ import { useEffect, useState } from 'react'
 const CAT_LIST = '/submission/create'
 const ANNOTATE = '/submission/annotate'
 const CAT_FORM = '/submission/cats'
-// Private to this module: Cat List reads it through useCatListLanding.
+const PHOTOS = '/submission/photos'
+// Private to this module: Cat List reads them through useCatListLanding.
 const NO_AUTO_SKIP_PARAM = 'noAutoSkip'
+const READY_PARAM = 'readyToSubmit'
+export type ManagePhotosReturn = 'annotate' | 'cats'
+const RETURN_TO_PARAM = 'returnTo'
 
 const recordedCatIds = () =>
   useSubmissionStore.getState().cats.map((cat) => cat.local_id)
@@ -53,7 +71,7 @@ export function clearActiveCatIfMatches(catId: string): void {
 
 /**
  * Readies Annotate for a new cat's pass: an unfinished pass's cat and boxes
- * are dropped, unless that cat is already recorded.
+ * are dropped, unless that cat is already recorded. So are unsaved answers.
  */
 export function startFreshPass(recorded: string[] = recordedCatIds()): void {
   const { activeCatId, setActiveCatId } = useActiveCatFlowStore.getState()
@@ -61,6 +79,7 @@ export function startFreshPass(recorded: string[] = recordedCatIds()): void {
     useBoundingBoxStore.getState().clearForCat(activeCatId)
   }
   setActiveCatId(null)
+  forgetUnsavedAnswers()
 }
 
 // ─── Intents ─────────────────────────────────────────────────────────────────
@@ -98,6 +117,18 @@ export function abandonCatPass(): void {
   else goHome()
 }
 
+/**
+ * Cancel or Back out of Annotate (#604): drops the unfinished cat's boxes and
+ * id, then returns to whatever Annotate covers. Whoever opens Annotate is
+ * returned to without naming itself here: Cat List after a push; the screen
+ * under the submission flow after the auto-skip's replace.
+ */
+export function leaveAnnotate(): void {
+  startFreshPass()
+  if (router.canGoBack()) router.back()
+  else goHome()
+}
+
 /** Back to Cat List after saving a cat, or from a stale edit link. */
 export function returnToCatList(): void {
   router.dismissTo(CAT_LIST)
@@ -120,6 +151,7 @@ function returnToCatListWithoutAutoSkip(): void {
 
 /** After removing a cat from Cat Form: Cat List, without the auto-skip. */
 export function returnToCatListAfterRemoval(): void {
+  forgetUnsavedAnswers()
   returnToCatListWithoutAutoSkip()
 }
 
@@ -130,6 +162,67 @@ export function returnToCatListAfterRemoval(): void {
 export function leaveEmptyPass(): void {
   startFreshPass()
   returnToCatListWithoutAutoSkip()
+}
+
+/**
+ * Opens Manage Photos, from any screen. Opening from Box Annotation or Cat
+ * Observations pushes Manage Photos on top so the active cat, its boxes, and
+ * unsaved form answers stay intact — no destructive prompt.
+ */
+export function openManagePhotos({
+  fromAnnotate = false,
+  fromCatForm = false,
+}: { fromAnnotate?: boolean; fromCatForm?: boolean } = {}): void {
+  if (fromAnnotate) {
+    router.push({ pathname: PHOTOS, params: { [RETURN_TO_PARAM]: 'annotate' } })
+    return
+  }
+  if (fromCatForm) {
+    router.push({ pathname: PHOTOS, params: { [RETURN_TO_PARAM]: 'cats' } })
+    return
+  }
+  // Keep any in-progress pass or unsaved Cat Form mounted beneath when opened
+  // from a popup (e.g. photo limit over the camera, Annotate, or Cat Observations).
+  const { activeCatId } = useActiveCatFlowStore.getState()
+  if (useUnsavedCatFormStore.getState().hasUnsavedAnswers) {
+    router.push({ pathname: PHOTOS, params: { [RETURN_TO_PARAM]: 'cats' } })
+    return
+  }
+  if (activeCatId && !recordedCatIds().includes(activeCatId)) {
+    router.push({ pathname: PHOTOS, params: { [RETURN_TO_PARAM]: 'annotate' } })
+    return
+  }
+  startFreshPass()
+  router.navigate(PHOTOS)
+}
+
+/**
+ * Done on Manage Photos. Returning to an in-progress pass preserves its cat
+ * and annotations; from Sighting Details, new photos go to Annotate and no
+ * new photos returns headed "Submit Sighting".
+ */
+export function leaveManagePhotos(
+  addedPhotos: boolean,
+  returnTo?: ManagePhotosReturn,
+): void {
+  if (returnTo === 'annotate') {
+    if (usePhotoStore.getState().photos.length === 0) leaveEmptyPass()
+    else router.back()
+    return
+  }
+  if (returnTo === 'cats') {
+    router.back()
+    return
+  }
+  if (addedPhotos) {
+    returnToCatListWithoutAutoSkip()
+    startCatPass()
+    return
+  }
+  router.dismissTo({
+    pathname: CAT_LIST,
+    params: { [NO_AUTO_SKIP_PARAM]: '1', [READY_PARAM]: '1' },
+  })
 }
 
 /**
@@ -155,4 +248,14 @@ export function useCatListLanding(): { autoSkipPending: boolean } {
     router.replace(ANNOTATE)
   }, [autoSkipPending])
   return { autoSkipPending }
+}
+
+/** Cat List's header: "Submit Sighting" after Manage Photos (#610). */
+export function catListTitle(params: object | undefined): string {
+  const ready = (params as { [READY_PARAM]?: string } | undefined)?.[
+    READY_PARAM
+  ]
+  return ready === '1'
+    ? navigationCopy.submitSighting
+    : navigationCopy.sightingDetails
 }

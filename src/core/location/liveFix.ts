@@ -68,6 +68,15 @@ let startInFlight = false
 const setState = (patch: Partial<LocationCaptureState>) =>
   useLocationCaptureStore.setState(patch)
 
+/**
+ * Returns a check that stays true until the capture is stopped, for a caller
+ * that awaits the user before starting it.
+ */
+export function captureSession(): () => boolean {
+  const generation = captureGeneration
+  return () => generation === captureGeneration
+}
+
 function stopWatching() {
   if (settleTimer) {
     clearTimeout(settleTimer)
@@ -101,33 +110,26 @@ function resolve() {
  * No-op while a fetch is actively in flight — the ongoing process cannot be
  * restarted, only allowed to settle or reacquire on its own schedule.
  *
- * `prompt: true` asks the OS for location if it is not yet usable. Only the
- * camera passes it, as capture becomes possible: that is the moment the user
- * needs a Live fix (Apple HIG: ask when the feature is used). A denial falls
- * back to the Map picker (ADR 0002).
+ * Never prompts: the camera asks first (startCameraLiveFix).
  */
-export async function startLocationCapture({
-  prompt = false,
-}: { prompt?: boolean } = {}): Promise<void> {
-  if (getLocationCaptureState().status === 'pending') {
-    if (__DEV__) console.log('[location] already pending — no-op')
-    return
-  }
-
+export async function startLocationCapture(): Promise<void> {
   if (!hasAcceptedConsent()) {
     if (__DEV__) console.log('[location] no consent — not starting')
     return
   }
 
+  const isCurrent = captureSession()
+
+  if (getLocationCaptureState().status === 'pending') {
+    if (__DEV__) console.log('[location] already pending — no-op')
+    return
+  }
+
   if (startInFlight) return
-  const generation = captureGeneration
-  const isCurrent = () => generation === captureGeneration
   startInFlight = true
   let usable = false
   try {
-    usable = await (prompt
-      ? locationPermission.request()
-      : locationPermission.check())
+    usable = await locationPermission.check()
   } finally {
     startInFlight = false
   }
@@ -153,17 +155,21 @@ export async function startLocationCapture({
 
   settleTimer = setTimeout(resolve, LOCATION_STALE_THRESHOLD_MS)
 
-  if (__DEV__) {
-    const servicesEnabled = await Location.hasServicesEnabledAsync()
-    console.log('[location] OS location services enabled:', servicesEnabled)
-  }
+  const servicesOn = await Location.hasServicesEnabledAsync().catch(() => true)
+  if (__DEV__) console.log('[location] OS location services:', servicesOn)
   if (!isCurrent()) return
 
   if (__DEV__) console.log('[location] starting watchPositionAsync')
 
   try {
     const subscription = await Location.watchPositionAsync(
-      { accuracy: Location.Accuracy.High, timeInterval: 1000 },
+      {
+        accuracy: Location.Accuracy.High,
+        timeInterval: 1000,
+        // Off, the app asks with its own dialog (and the automatic retry
+        // never asks): keep the OS one from opening over it.
+        mayShowUserSettingsDialog: servicesOn !== false,
+      },
       (fix) => {
         if (!isCurrent()) return
         const candidate: CapturedLocation = {
@@ -206,7 +212,7 @@ export function getLocationCaptureState(): LocationCaptureState {
   return useLocationCaptureStore.getState()
 }
 
-/** Live view of the background acquisition, for the Submission Details icon. */
+/** Live view of the background acquisition, for the Sighting Details icon. */
 export function useLocationCapture(): LocationCaptureState {
   return useLocationCaptureStore()
 }

@@ -5,6 +5,7 @@
 
 import { reportError } from '@/src/shared/analytics/analytics'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
+import { useSubmittedQueueStore } from '@/src/features/draft-submission/hooks/useSubmittedQueueStore'
 import {
   getSubmissionCache,
   type SubmissionCacheFile,
@@ -23,6 +24,10 @@ export function useSighting(id: string | undefined): SightingResult {
     uid: string
     sighting: SubmissionCacheFile | null
   }>()
+  // Read again when the upload queue moves this Sighting on.
+  const queued = useSubmittedQueueStore(
+    (s) => s.entries.find((e) => e.cacheId === id)?.status,
+  )
   useEffect(() => {
     if (!id || !uid) return
     let active = true
@@ -41,7 +46,7 @@ export function useSighting(id: string | undefined): SightingResult {
     return () => {
       active = false
     }
-  }, [id, uid])
+  }, [id, uid, queued])
   if (!id || !uid) return { sighting: null }
   return {
     sighting:

@@ -5,7 +5,8 @@ import { LABEL_COLOR_KEY, styles } from './AppButton.styles'
 import { tapHaptic } from '@/src/shared/lib/haptics'
 import type { ReactNode } from 'react'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+export type ButtonVariant =
+  'primary' | 'secondary' | 'ghost' | 'warning' | 'danger'
 
 // compact: tighter side padding for rows that hold three buttons.
 export type ButtonSize = 'circle' | 'compact'

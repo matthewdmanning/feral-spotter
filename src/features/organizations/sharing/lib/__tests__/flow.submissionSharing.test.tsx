@@ -159,15 +159,9 @@ test('submission journey: overlapping organizations, anonymous override, changed
   )
   expect(screen.getByRole('checkbox', { name: 'Anonymous' })).toBeChecked()
   expect(shareBox()).not.toBeChecked()
-  await user.press(
-    screen.getByRole('checkbox', { name: 'Report an injured cat' }),
-  )
-  expect(useSubmissionStore.getState().submission.report_injured).toBe(true)
   expect(
-    screen.getByText(
-      'This does not contact or notify an organization. No rescue response is requested.',
-    ),
-  ).toBeTruthy()
+    screen.queryByRole('checkbox', { name: 'Report an injured cat' }),
+  ).toBeNull()
   await view.unmount()
 })
 

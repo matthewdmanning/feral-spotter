@@ -26,7 +26,7 @@ interface SegmentedControlProps<T extends string | number> {
   /**
    * A choice is always held: tapping the selected option does nothing, so
    * `onChange` never receives undefined. Off by default, where tapping the
-   * selected option clears it (a cat attribute left unset). A required
+   * selected option clears it. A required
    * control is announced as a radio group, an optional one as buttons.
    */
   required?: boolean

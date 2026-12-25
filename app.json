@@ -47,6 +47,7 @@
       "./plugins/withProfileable",
       "./plugins/withFirebaseEmulatorCleartext",
       "./plugins/withHermesStartupProfiler",
+      "./plugins/withRequiredMapsKey",
       "@react-native-firebase/app",
       [
         "expo-splash-screen",

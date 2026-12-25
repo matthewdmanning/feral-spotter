@@ -61,4 +61,7 @@ jobs:
           }
           EOF
 
+      # Prebuild stops without a Maps key. The JVM tests draw no map.
       - run: npm run test:android-unit
+        env:
+          ANDROID_GEOLOCATOR: ci-stub

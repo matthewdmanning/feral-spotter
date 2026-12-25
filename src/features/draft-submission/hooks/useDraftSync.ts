@@ -1,6 +1,6 @@
 /**
  * features/draft-submission/hooks/useDraftSync.ts
- * Background work Submission Details runs for the open draft: make sure it
+ * Background work Sighting Details runs for the open draft: make sure it
  * has a cache row, keep the row's cats and photos current for its Reports
  * card, re-queue photos left un-uploaded, and commit the Live location fix
  * when it resolves.
@@ -20,7 +20,11 @@ import {
   UNSENT_STATUSES,
   updateSubmissionCache,
 } from '@/src/shared/lib/submissionCache'
-import { useLocationCapture } from '@/src/core/location/liveFix'
+import {
+  startLocationCapture,
+  useLocationCapture,
+} from '@/src/core/location/liveFix'
+import { LOCATION_STALE_THRESHOLD_MS } from '@/src/core/location/location'
 import { syncPhotoUploads } from '@/src/features/draft-submission/lib/upload/draftUploads'
 import {
   buildCacheMetadata,
@@ -61,6 +65,21 @@ async function syncDraftToRow(
  */
 function photoRowSignature(photos: SubmissionPhoto[]): string {
   return JSON.stringify(photos.map(toCachedPhoto))
+}
+
+/**
+ * A camera draft left with no location, shot recently enough that the user
+ * is likely still where the photos were taken. An older draft gets no new
+ * reading: it could record somewhere else, and be trusted as a Live fix.
+ */
+function needsFixAfterRestart(): boolean {
+  const { submission } = useSubmissionStore.getState()
+  if (submission.location_type !== 'device' || submission.latitude != null)
+    return false
+  const oldest = Date.now() - LOCATION_STALE_THRESHOLD_MS
+  return usePhotoStore
+    .getState()
+    .photos.some((p) => Date.parse(p.captured_at ?? '') >= oldest)
 }
 
 export function useDraftSync(): void {
@@ -119,20 +138,31 @@ export function useDraftSync(): void {
     if (uid) syncPhotoUploads()
   }, [uid])
 
-  // Commit the background Live fix into the Submission draft only once it
-  // resolves — never mid-watch, so a reacquire's early (worse) candidates
-  // can't clobber the already-stored fix while it's re-settling. Also never
-  // overwrite a location the user set by hand via the map picker
-  // (location_type === 'pin').
+  // The camera starts the Live fix, so a restart leaves nothing watching.
   useEffect(() => {
-    if (submission.location_type === 'pin') return
-    if (capture.status === 'resolved' && capture.result) {
-      setSubmissionLocation(capture.result)
-    }
+    if (capture.status === 'idle' && needsFixAfterRestart())
+      void startLocationCapture()
+    // Once per visit: a later 'idle' means the draft was torn down.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Commit the Live fix once it resolves. Mid-watch, commit only a reading
+  // better than the draft's, so an early Submit still sends coordinates and
+  // a reacquire's worse candidates can't clobber a good fix. Never overwrite
+  // a map picker location (location_type === 'pin').
+  useEffect(() => {
+    const fix = capture.result
+    if (submission.location_type === 'pin' || !fix) return
+    const better =
+      submission.latitude == null ||
+      (fix.accuracy ?? Infinity) < (submission.accuracy ?? Infinity)
+    if (capture.status === 'resolved' || better) setSubmissionLocation(fix)
   }, [
     capture.status,
     capture.result,
     submission.location_type,
+    submission.latitude,
+    submission.accuracy,
     setSubmissionLocation,
   ])
 }

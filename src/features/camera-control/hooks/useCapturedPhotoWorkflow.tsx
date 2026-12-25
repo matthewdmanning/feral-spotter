@@ -20,14 +20,14 @@ import { CameraThumb } from '@/src/features/camera-control/components/CameraThum
 import {
   usePhotoStore,
   isAtPhotoLimit,
-  showPhotoLimitReached,
 } from '@/src/features/draft-submission/hooks/usePhotoStore'
+import { showPhotoLimitReached } from '@/src/features/draft-submission/hooks/showPhotoLimitReached'
 import {
   captureEvent,
   EVENTS,
   reportError,
 } from '@/src/shared/analytics/analytics'
-import { startLocationCapture } from '@/src/core/location/liveFix'
+import { startCameraLiveFix } from '@/src/features/camera-control/hooks/startCameraLiveFix'
 import { removePhotoFromDraft } from '@/src/features/draft-submission/hooks/removePhotoFromDraft'
 import {
   acceptsNewPhotos,
@@ -49,7 +49,12 @@ import {
 } from '@/src/features/draft-submission/lib/buildSubmissionPhoto'
 import { type FlashListRef } from '@shopify/flash-list'
 import { Asset } from 'expo-media-library'
-import { router, useIsFocused } from 'expo-router'
+import {
+  RETURN_TO_OPENER,
+  RETURN_TO_OPENER_PARAM,
+} from '@/src/shared/lib/navigation'
+import { firstParam } from '@/src/shared/utils/routeParam'
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppState, type AppStateStatus, type ViewStyle } from 'react-native'
 import {
@@ -250,7 +255,7 @@ export function useCapturedPhotoWorkflow({
   useEffect(() => {
     if (!canCapture || hasStartedLocationCapture.current) return
     hasStartedLocationCapture.current = true
-    void startLocationCapture({ prompt: true })
+    void startCameraLiveFix()
   }, [canCapture])
 
   const handleDiscardPhoto = useCallback((localId: string) => {
@@ -267,13 +272,18 @@ export function useCapturedPhotoWorkflow({
     setPosition((p) => (p === 'back' ? 'front' : 'back'))
   }, [onBeforeFlip])
 
-  // Pops back to the Submission Details that opened Camera for more photos,
+  // Pops back to the Sighting Details that opened Camera for more photos,
   // or takes Camera's place. navigate pushed another above Camera each time.
+  // Opened from Cat Observations, Done goes back there: dismissing to
+  // Sighting Details would drop its unsaved cat (#583).
+  const returnTo = firstParam(useLocalSearchParams()[RETURN_TO_OPENER_PARAM])
   const handleDone = useCallback(() => {
     void draftReadyOrAlert().then((ready) => {
-      if (ready) router.dismissTo('/submission/create')
+      if (!ready) return
+      if (returnTo === RETURN_TO_OPENER) router.back()
+      else router.dismissTo('/submission/create')
     })
-  }, [])
+  }, [returnTo])
   const handleClose = useCallback(() => router.back(), [])
 
   const renderItem = useCallback(

@@ -9,7 +9,6 @@ import {
   cancelPhotoUploads,
   deletePhotoUploads,
   syncPhotoUploads,
-  whenUploadsSettled,
 } from '@/src/features/draft-submission/lib/upload/draftUploads'
 import {
   cancelPhotoUpload,
@@ -17,8 +16,7 @@ import {
 } from '@/src/features/draft-submission/lib/upload/uploadNewPhoto'
 
 /**
- * Submit waits on these outcomes. A failed upload used to be noticed only
- * after a 30 s poll; it must be reported as soon as nothing is uploading.
+ * The draft facade's queue behaviour, read from the real photo store.
  * Every upload must carry the photo's stored slot.
  */
 
@@ -46,14 +44,15 @@ beforeEach(() => {
 })
 afterEach(() => jest.restoreAllMocks())
 
-it('uploads the stored, slotted copy and reports uploaded', async () => {
+it('uploads the stored, slotted copy and marks it uploaded', async () => {
   jest.mocked(uploadSubmissionPhoto).mockResolvedValue({
     cloud_storage_path: 'path',
     cloud_storage_url: 'url',
   })
   usePhotoStore.getState().addPhotos([photo(1)])
   syncPhotoUploads()
-  await expect(whenUploadsSettled(30_000)).resolves.toBe('uploaded')
+  await flush()
+  expect(usePhotoStore.getState().photos[0].uploaded).toBe(true)
   expect(jest.mocked(uploadSubmissionPhoto).mock.calls[0][0]).toEqual(
     expect.objectContaining({ local_id: 'p1', upload_slot: 0 }),
   )
@@ -80,40 +79,19 @@ it('keeps a legacy JPEG-only upload retryable until its local DNG succeeds', asy
   ])
 
   syncPhotoUploads()
-  await expect(whenUploadsSettled(30_000)).resolves.toBe('failed')
+  await flush()
   expect(usePhotoStore.getState().photos[0]).toEqual(
     expect.objectContaining({ uploaded: false, raw_uri: 'file:///p4.dng' }),
   )
 
   syncPhotoUploads()
-  await expect(whenUploadsSettled(30_000)).resolves.toBe('uploaded')
+  await flush()
   expect(usePhotoStore.getState().photos[0]).toEqual(
     expect.objectContaining({
       uploaded: true,
       raw_cloud_storage_path: 'dng-path',
     }),
   )
-})
-
-it('reports failed as soon as the last upload fails, not at the timeout', async () => {
-  jest.mocked(uploadSubmissionPhoto).mockRejectedValue(new Error('offline'))
-  usePhotoStore.getState().addPhotos([photo(2)])
-  syncPhotoUploads()
-  const started = Date.now()
-  await expect(whenUploadsSettled(30_000)).resolves.toBe('failed')
-  expect(Date.now() - started).toBeLessThan(5_000)
-})
-
-it('reports timeout while an upload is still running', async () => {
-  jest.useFakeTimers()
-  jest.mocked(uploadSubmissionPhoto).mockReturnValue(new Promise(() => {}))
-  usePhotoStore.getState().addPhotos([photo(3)])
-  syncPhotoUploads()
-  const outcome = whenUploadsSettled(30_000)
-  jest.advanceTimersByTime(30_000)
-  await expect(outcome).resolves.toBe('timeout')
-  jest.useRealTimers()
-  await flush()
 })
 
 it('waits for canceled-pair deletion before reusing its slot', async () => {

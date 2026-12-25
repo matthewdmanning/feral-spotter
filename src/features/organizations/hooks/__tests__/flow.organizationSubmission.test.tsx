@@ -1,11 +1,16 @@
-import { act, render, screen, userEvent } from '@testing-library/react-native'
+import {
+  act,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+} from '@testing-library/react-native'
 import { randomUUID } from 'expo-crypto'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { SubmissionOrganizations } from '@/src/features/organizations/sharing/components/SubmissionOrganizations'
 import {
   discardDraft,
   submitDraft,
-  type SubmitOutcome,
 } from '@/src/features/draft-submission/lib/draft'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
@@ -25,14 +30,15 @@ import { uploadSubmissionMetadata } from '@/src/features/draft-submission/lib/up
 
 /**
  * Flow: submitting a Sighting with Organization sharing
- * The user confirms sharing, then changes or withdraws that choice while
- * submission is uploading. Completed teardown must not restore stale consent.
+ * The user confirms sharing and presses Finished. The Sighting waits in the
+ * upload queue, where the user can still revoke the Organization or change
+ * their sharing settings. Neither may grant what they withdrew.
  *
  * States:
  * - Sharing form: current choices are available before Submit.
- * - Uploading: user may change or withdraw a confirmed share.
- * - Submitted or discarded: draft sharing is cleared from memory and storage.
- * Events: select an Organization, confirm, withdraw or anonymize, Submit,
+ * - Queued: the draft is gone; the upload is running.
+ * - Sent or discarded: draft sharing is cleared from memory and storage.
+ * Events: select an Organization, confirm, Submit, revoke, change settings,
  * discard the draft.
  */
 
@@ -91,8 +97,25 @@ beforeEach(async () => {
   })
 })
 
-test.each(['unchanged', 'withdrawn', 'anonymous'] as const)(
-  'a confirmed sighting finishes without stale grants when consent is %s during upload',
+const grant = {
+  action: 'grant',
+  mutationId: 'test-mutation',
+  organizationId: 'rescue',
+  organizationName: 'Rescue',
+  grant: {
+    submissionId: 'cloud-sighting',
+    organizationId: 'rescue',
+    catalogVersion: 'v1',
+    epoch: 0,
+    anonymous: true,
+    settings: { fields: DEFAULT_SHARING.fields, name: '', phone: '' },
+    contactEmail: null,
+    disclosureVersion: 1,
+  },
+}
+
+test.each(['unchanged', 'revoked', 'new settings'] as const)(
+  'a queued sighting grants only what still stands: %s while it uploads',
   async (choice) => {
     // Sync after submission fails offline, so the persisted outbox is what remains.
     await fakeOrganizationsService(({ action }) =>
@@ -124,8 +147,6 @@ test.each(['unchanged', 'withdrawn', 'anonymous'] as const)(
     const user = userEvent.setup()
     const form = await render(<SubmissionOrganizations />)
     await user.press(await screen.findByRole('checkbox', { name: 'Rescue' }))
-    if (choice === 'anonymous')
-      await user.press(screen.getByRole('checkbox', { name: 'Anonymous' }))
     await user.press(
       screen.getByRole('checkbox', { name: 'Share this sighting' }),
     )
@@ -140,24 +161,25 @@ test.each(['unchanged', 'withdrawn', 'anonymous'] as const)(
         releaseUpload = resolve
       })
     })
-    let sending!: Promise<SubmitOutcome>
     await act(async () => {
-      sending = submitDraft()
+      expect(await submitDraft()).toEqual({ kind: 'queued' })
       await started
     })
-    if (choice === 'withdrawn')
-      await user.press(
-        form.getByRole('button', { name: 'Don’t share this sighting' }),
-      )
-    if (choice === 'anonymous')
-      await user.press(form.getByRole('checkbox', { name: 'Anonymous' }))
-    // The real screen leaves after completion; avoid starting a new draft here.
+    // The real screen leaves after Finished.
     await form.unmount()
     await act(async () => {
+      const sharing = useOrganizationSharingStore.getState()
+      if (choice === 'revoked') sharing.revoke('owner', 'rescue')
+      if (choice === 'new settings')
+        sharing.configure('owner', { ...DEFAULT_SHARING, name: 'Other name' })
       releaseUpload()
-      expect(await sending).toEqual({ kind: 'sent' })
     })
-    expect(uploadSubmissionMetadata).toHaveBeenCalled()
+    await waitFor(async () =>
+      expect(await getSubmissionCache('local-history')).toMatchObject({
+        status: 'Submitted',
+        cloud_submission_id: 'cloud-sighting',
+      }),
+    )
     expect(useSubmissionStore.getState().organizationSharing).toBeNull()
     expect(
       JSON.parse((await AsyncStorage.getItem('submission-store'))!).state
@@ -167,46 +189,12 @@ test.each(['unchanged', 'withdrawn', 'anonymous'] as const)(
       (await AsyncStorage.getItem('organization-sharing-v1'))!,
     )
     expect(persisted.state.accounts.owner.outbox).toEqual(
-      choice === 'unchanged'
-        ? [
-            {
-              action: 'grant',
-              mutationId: 'test-mutation',
-              organizationId: 'rescue',
-              organizationName: 'Rescue',
-              grant: {
-                submissionId: 'cloud-sighting',
-                organizationId: 'rescue',
-                catalogVersion: 'v1',
-                epoch: 0,
-                anonymous: true,
-                settings: {
-                  fields: DEFAULT_SHARING.fields,
-                  name: '',
-                  phone: '',
-                },
-                contactEmail: null,
-                disclosureVersion: 1,
-              },
-            },
-          ]
-        : choice === 'withdrawn'
-          ? [
-              {
-                action: 'decline',
-                mutationId: 'test-mutation',
-                organizationId: 'rescue',
-                submissionId: 'cloud-sighting',
-                catalogVersion: 'v1',
-                disclosureVersion: 1,
-              },
-            ]
-          : [],
+      choice === 'revoked'
+        ? [expect.objectContaining({ action: 'revokeOrganization' })]
+        : choice === 'new settings'
+          ? [{ ...grant, requiresConfirmation: true }]
+          : [grant],
     )
-    expect(await getSubmissionCache('local-history')).toMatchObject({
-      status: 'Submitted',
-      cloud_submission_id: 'cloud-sighting',
-    })
   },
 )
 

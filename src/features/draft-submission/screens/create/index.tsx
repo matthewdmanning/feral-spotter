@@ -3,7 +3,6 @@ import { SubmissionOrganizations } from '@/src/features/organizations/sharing/co
 import { GlassSurface } from '@/src/shared/ui/atoms/GlassSurface'
 import { AmbientBackground } from '@/src/shared/ui/atoms/AmbientBackground'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
-import { TextButton } from '@/src/shared/ui/atoms/TextButton'
 import { ButtonRow } from '@/src/shared/ui/molecules/ButtonRow'
 import { FieldRow } from '@/src/shared/ui/molecules/FieldRow'
 import { DateTimePickerButton } from '@/src/features/draft-submission/components/DateTimePicker'
@@ -11,6 +10,7 @@ import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
 import {
   openCatForm,
+  openManagePhotos,
   startCatPass,
   useCatListLanding,
 } from '@/src/features/draft-submission/hooks/catPass'
@@ -44,7 +44,7 @@ import {
 } from '@/src/features/draft-submission/lib/attributes'
 import { styles } from './index.styles'
 
-// #97's split: this screen is now the Cats List + Submission Details landing
+// #97's split: this screen is now the Cats List + Sighting Details landing
 // view. Location/Time have no editable fields anymore — a Live fix runs in
 // the background from camera-open (#128) and is only ever corrected through
 // the map picker, reached by tapping the location icon below.
@@ -61,8 +61,7 @@ export default function CreateSubmissionScreen() {
   const photos = usePhotoStore((s) => s.photos)
 
   useDraftSync()
-  const { handleDone, handleReset, handleDiscard, isSubmitting } =
-    useSubmissionSubmit()
+  const { handleDone, handleDiscard, isSubmitting } = useSubmissionSubmit()
 
   // No back path off this screen (#156): a bottom action reopens the
   // source that started the draft, and Back asks what to do.
@@ -82,7 +81,11 @@ export default function CreateSubmissionScreen() {
   const location = locationStatus(submission)
   const canEditLocation = location.editable
   const handleManualTimeChange = useCallback(
-    (date: Date) => setManualTime(date.toISOString()),
+    // Android's time dialog has no maximum, so a future time is pulled back.
+    (date: Date) =>
+      setManualTime(
+        new Date(Math.min(date.getTime(), Date.now())).toISOString(),
+      ),
     [setManualTime],
   )
 
@@ -117,20 +120,6 @@ export default function CreateSubmissionScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Reset is rare and destructive, so it stays out of the thumb zone
-            beside Finished!. Same header text-button pattern as Cat Form's
-            Clear. It still confirms first (handleReset). */}
-        <View style={styles.header}>
-          <Text style={styles.title}>{submissionCopy.create.title}</Text>
-          <TextButton
-            onPress={handleReset}
-            tone="danger"
-            disabled={isSubmitting}
-          >
-            {commonCopy.reset}
-          </TextButton>
-        </View>
-
         <GlassSurface kind="card" style={styles.statusRow}>
           <Pressable
             onPress={handleLocationIconPress}
@@ -175,9 +164,19 @@ export default function CreateSubmissionScreen() {
                 size={theme.iconSize.md}
                 color={theme.colors.success}
               />
-              <Text style={styles.statusItemText}>
-                {submissionCopy.time.recorded}
-              </Text>
+              {submission.time_type === 'manual' && submission.manual_time ? (
+                // A chosen time stays editable.
+                <DateTimePickerButton
+                  value={new Date(submission.manual_time)}
+                  onChange={handleManualTimeChange}
+                  label=""
+                  maximumDate={new Date()}
+                />
+              ) : (
+                <Text style={styles.statusItemText}>
+                  {submissionCopy.time.recorded}
+                </Text>
+              )}
             </View>
           )}
         </GlassSurface>
@@ -272,6 +271,15 @@ export default function CreateSubmissionScreen() {
             // record of a cat that was seen but can't be picked out of a photo.
             <AppButton onPress={() => openCatForm()} variant="secondary">
               {submissionCopy.create.describeCat}
+            </AppButton>
+          )}
+          {photos.length > 0 && (
+            <AppButton
+              variant="secondary"
+              onPress={() => openManagePhotos()}
+              disabled={isSubmitting}
+            >
+              {submissionCopy.managePhotos.title}
             </AppButton>
           )}
         </View>

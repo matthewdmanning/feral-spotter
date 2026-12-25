@@ -1,11 +1,16 @@
 import { router } from 'expo-router'
 import { observedCat } from '@/src/test-utils/catFixtures'
+import { submissionPhoto } from '@/src/test-utils/photoFixtures'
 import {
   abandonCatPass,
+  leaveManagePhotos,
+  openManagePhotos,
   removeCatFromDraft,
 } from '@/src/features/draft-submission/hooks/catPass'
 import { useActiveCatFlowStore } from '@/src/features/draft-submission/hooks/useActiveCatFlowStore'
 import { useBoundingBoxStore } from '@/src/features/draft-submission/hooks/useBoundingBoxStore'
+import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
+import { forgetUnsavedAnswers } from '@/src/features/draft-submission/hooks/useUnsavedCatFormStore'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 
 /**
@@ -16,7 +21,13 @@ import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
  */
 
 jest.mock('expo-router', () => ({
-  router: { replace: jest.fn(), push: jest.fn(), dismissTo: jest.fn() },
+  router: {
+    replace: jest.fn(),
+    push: jest.fn(),
+    dismissTo: jest.fn(),
+    back: jest.fn(),
+    navigate: jest.fn(),
+  },
   useLocalSearchParams: () => ({}),
 }))
 
@@ -33,6 +44,8 @@ beforeEach(() => {
   jest.clearAllMocks()
   useSubmissionStore.getState().clearDraft()
   useBoundingBoxStore.getState().clearAll()
+  usePhotoStore.getState().clearPhotos()
+  forgetUnsavedAnswers()
   useActiveCatFlowStore.getState().setActiveCatId('cat-new')
   useBoundingBoxStore.getState().addBox('cat-new', 'p1', BOX)
 })
@@ -59,4 +72,29 @@ it('removing the in-progress cat clears its boxes, record and id', () => {
   expect(boxesOf('cat-new')).toEqual([])
   expect(useSubmissionStore.getState().cats).toEqual([])
   expect(useActiveCatFlowStore.getState().activeCatId).toBeNull()
+})
+
+it('openManagePhotos during an unfinished pass returns to annotate', () => {
+  openManagePhotos()
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: '/submission/photos',
+    params: { returnTo: 'annotate' },
+  })
+})
+
+it('leaveManagePhotos from cats goes back instead of replacing with Annotate when photos were added', () => {
+  usePhotoStore.setState({ photos: [submissionPhoto({ local_id: 'p1' })] })
+  leaveManagePhotos(true, 'cats')
+  expect(router.back).toHaveBeenCalledTimes(1)
+  expect(router.replace).not.toHaveBeenCalled()
+})
+
+it('leaveManagePhotos from annotate with no photos left ends the empty pass', () => {
+  leaveManagePhotos(false, 'annotate')
+  expect(useActiveCatFlowStore.getState().activeCatId).toBeNull()
+  expect(router.dismissTo).toHaveBeenCalledWith({
+    pathname: '/submission/create',
+    params: { noAutoSkip: '1' },
+  })
+  expect(router.back).not.toHaveBeenCalled()
 })

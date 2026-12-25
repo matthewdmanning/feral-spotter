@@ -41,6 +41,7 @@ import { EmailSubscriptionRuntime } from '@/src/features/permissions/components/
 import { DevicePermissionRuntime } from '@/src/features/permissions/components/DevicePermissionRuntime'
 import { AccountDeletionRuntime } from '@/src/workflows/account-deletion/components/AccountDeletionRuntime'
 import { CameraCapabilityRuntime } from '@/src/features/camera-control/components/CameraCapabilityRuntime'
+import { SubmittedQueueRuntime } from '@/src/features/draft-submission/components/SubmittedQueueRuntime'
 import { usePendingDeletionStore } from '@/src/shared/lib/pendingDeletion'
 import { AlertHost } from '@/src/shared/ui/organisms/AlertHost'
 import { ErrorBoundary } from '@/src/shared/ui/atoms/ErrorBoundary'
@@ -257,6 +258,7 @@ export function AppProviders({ children }: AppProvidersProps) {
         <DevicePermissionRuntime />
         <AccountDeletionRuntime />
         <CameraCapabilityRuntime />
+        <SubmittedQueueRuntime />
         {/* Outside ErrorBoundary's children so a caught render error still
           leaves the app able to raise a dialog. */}
         <AlertHost />

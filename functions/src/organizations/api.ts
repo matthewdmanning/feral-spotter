@@ -1,5 +1,4 @@
 import { getAuth, type DecodedIdToken } from 'firebase-admin/auth'
-import { getStorage } from 'firebase-admin/storage'
 import type { Request } from 'firebase-functions/v2/https'
 import type { Response } from 'express'
 import { defineString } from 'firebase-functions/params'
@@ -26,12 +25,12 @@ import {
   updateLedger,
 } from './store'
 import { errorCode, RequestError } from './errors'
+import { submissionsBucket as bucket } from './bucket'
 import { parseSubmissionMetadata } from '../uploads/submissionContent'
 
 const CACHE_RADIUS_KM = defineString('ORGANIZATIONS_CACHE_RADIUS_KM', {
   default: String(DEFAULT_CACHE_RADIUS_KM),
 })
-const bucket = () => getStorage().bucket()
 const publicLedger = ({ epochs, permissions }: PermissionLedger) => ({
   epochs,
   permissions,
@@ -116,7 +115,6 @@ export async function makePermission(
     anonymous: request.anonymous,
     fields: effectiveSharingSettings(request.settings, request.anonymous)
       .fields,
-    injured: metadata.submission.report_injured === true,
     disclosureVersion: SHARING_DISCLOSURE_VERSION,
     data: projectData({
       cats: metadata.cats,

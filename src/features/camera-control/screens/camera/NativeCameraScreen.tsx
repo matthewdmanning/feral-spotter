@@ -41,6 +41,7 @@ export function NativeCameraScreen() {
     flashMode,
     isTakingPhoto,
     isCameraReady,
+    hasCameraError,
     handleCameraReady,
     handleFieldConditions,
     handleCameraZoomChange,
@@ -52,7 +53,6 @@ export function NativeCameraScreen() {
     motionPriority,
     fieldCondition,
     cameraModes,
-    disableLowLightBoost,
     subjectMetering,
     pinchZoom,
     canCapture,
@@ -150,7 +150,6 @@ export function NativeCameraScreen() {
           maxDetail={maxDetail}
           motionPriority={motionPriority}
           fieldCondition={fieldCondition}
-          disableLowLightBoost={disableLowLightBoost}
           subjectMetering={subjectMetering}
           pinchZoom={pinchZoom}
           diagnostics={diagnostics}
@@ -172,6 +171,11 @@ export function NativeCameraScreen() {
       />
 
       <View style={styles.bottomBar}>
+        {hasCameraError && (
+          <View style={styles.fileTypeChip} accessibilityRole="alert">
+            <Text style={styles.fileTypeText}>{cameraCopy.cameraError}</Text>
+          </View>
+        )}
         <CameraThumbnailStrip
           listRef={listRef}
           photos={capturedPhotos}

@@ -71,7 +71,6 @@ export interface Permission {
   revokedAt?: string
   anonymous: boolean
   fields: SharingFields
-  injured: boolean
   disclosureVersion: 1
   data: {
     catCount: number
@@ -364,6 +363,7 @@ const CAT_DETAIL_KEYS = [
   'pattern',
   'hair_length',
   'color',
+  'second_color',
   'sex',
   'health_label',
 ]

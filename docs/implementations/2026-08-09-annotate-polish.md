@@ -42,3 +42,38 @@ Also unverified: whether a fast double-tap could leak into the fling threshold, 
 **Purpose** — Returning from Cat Form could reopen the dismissed empty-photo prompt even when the photo count never changed (#506).
 
 **Change** — An already-open Cat List re-arms the prompt when its last photo goes away while another screen is active. The flow test covers returning to an already-empty Cat List and the library draft’s Just Describe path.
+
+## 2026-12-23 — fix: leave Box Annotation (#604)
+
+**Purpose:** Annotate had no Cancel and swallowed Back on every photo, so a user who tapped Add a Cat could not leave.
+**Change:** Cancel (top bar) leaves from any photo. Back steps to the previous photo and leaves from the first. Both call `leaveAnnotate()` (`catPass.ts`): drop the unfinished cat's boxes and absence marks, then `router.back()` (Home when there is nothing to go back to). A future entry point, such as Manage Photos (#610), gets the same leave path by pushing Annotate over itself; `leaveAnnotate()` keeps boxes of a cat already saved, so a pass that edits a saved cat needs its own cleanup. iOS has Cancel only: the stack swipe stays off. Tests: `flow.leaveBoxAnnotation.model.test.tsx`, `flow.annotatePassCarouselNav.model.test.ts`. Not device-driven.
+
+## 2026-12-23 — fix: Tutorial visuals (#601)
+
+**Purpose:** The walkthrough showed text over a dark screen. No visual had ever been built: `TutorialOverlay` drew only a text card on a full-screen scrim (65% dark in the dark theme).
+**Change:** The scrim is gone and each step rings the real control it names (`TutorialStep.highlight`): crop box, photo area, edge handles, center dot and Done With This Cat. The card is opaque and sits away from the ringed control; Skip moved into it. No sample photo, no new dependency. Test: `flow.tutorialHighlights.model.test.tsx`. Ring placement and card overlap need a device drive.
+
+## 2026-12-23 — extension: more zoom (#602)
+
+**Purpose:** Small or distant cats could not be framed tightly.
+**Change:** `MAX_SCALE` 8 → 16, so the smallest crop at full zoom is half as wide. Tests: `boundingBoxFrame.test.ts`, `useBoundingBoxFrame.framing.test.ts`. Image sharpness at 16x is not device-checked.
+
+## 2026-12-23 — fix: Not in Photo flick too easy (#603)
+
+**Purpose:** The flick shares its pan with positioning the photo, and fired after 40 dp of upward travel.
+**Change:** `lib/notInPhotoFlick.ts` requires one finger, no zoom, upward travel of at least the larger of 120 dp and 30% of the canvas height, sideways travel no more than half of it, and 1000 dp/s. A drag from the center dot no longer flicks (changes the [#585 behavior](2026-12-21-annotate-pan-from-dot.md)). Test: `notInPhotoFlick.test.ts`. Thresholds are untuned: needs a device drive in portrait and landscape.
+
+## 2026-12-23 — fix: warn before leaving, and swipe back on iOS (#604)
+
+**Purpose:** Cancel and Back on the first photo dropped every box without asking, and iOS had no back swipe: a `fullScreenModal` cannot be dismissed by gesture.
+**Change:** `useAnnotatePass.ts` shows the "Remove this cat?" dialog when the unsaved cat has a box or Not in Photo mark, then calls `leaveAnnotate()` unchanged; an unmarked pass leaves at once. New `components/EdgeBackSwipe.tsx` (iOS only, hidden from screen readers): a narrow left-edge strip over the photo area, split around the left resize handle, that calls the same `handleBack` as Android Back. It replaces "iOS has Cancel only" in the entry above. Tests: `flow.leaveBoxAnnotation.model.test.tsx`, `flow.annotatePassCarouselNav.model.test.ts`. Not device-driven: edge swipe on iOS, and the dialog over the modal.
+
+## 2026-12-23 — extension: forward swipe for Not in Photo (#603)
+
+**Purpose:** A forward swipe is to have the same effect as Not in Photo.
+**Change:** `isForwardSwipe` (`lib/notInPhotoFlick.ts`) applies the upward flick's limits to the horizontal axis, with the distance scaled to the canvas width. The photo pan reports it through its own `onForwardSwipe`, because a box already on the photo is kept (`handleForwardSwipe`), while the button and the upward flick still mark Not in Photo. Either flick puts the photo back where the pan began, so a revisited photo still lines up with its kept box. Tests: `notInPhotoFlick.test.ts`, `useBoundingBoxFrame.flick.test.tsx`, `flow.annotatePassCarouselNav.model.test.ts`. Thresholds need a device drive. Related: [pan from the dot](2026-12-21-annotate-pan-from-dot.md).
+
+## 2026-12-23 — fix (open gaps after the PR #614 review)
+
+**Purpose:** Finishing with only Not in Photo marks dropped them without asking, and the iOS edge swipe worked beside the photo only.
+**Change:** `useAnnotatePass` asks "No box for this cat" before such a pass ends; staying keeps the marks. `EdgeBackSwipeBar` gives the top and bottom bars the same left-edge swipe, limited by the gesture's `hitSlop`. The gap at mid-height stays: the left resize handle needs it. Covered in `flow.leaveBoxAnnotation`. Not tried on an iPhone.

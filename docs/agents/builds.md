@@ -88,8 +88,9 @@ GPS. See `src/core/location/liveFix.ts`.
 
 1. Put the app's real `google-services.json` in the repo root. The script
    stops if the file is missing or is the demo placeholder.
-2. Run `npm run env:pull -- development`. Put `ANDROID_GEOLOCATOR` in
-   `.env.local`; it is a GitHub secret, so the pull skips it.
+2. Run `npm run env:pull -- development`. Then put `ANDROID_GEOLOCATOR` in
+   `.env.development.local`. It is a GitHub secret, so the pull cannot fetch
+   it. Later pulls keep it.
 3. Run `npm run android:emulator-build:online`. The
    [settings check](../../scripts/check-online-env.mjs) lists unset feature
    settings. It stops when `EXPO_PUBLIC_USE_FIREBASE_EMULATOR`,
@@ -147,10 +148,16 @@ npm run env:pull -- production
 ```
 
 Pull only the mode you need. The optional second argument selects a GitHub
-environment with a different name. The command replaces `.env.<mode>.local`
-with the environment's variables. Rerun it after settings change. If Expo
-cannot read a value verbatim, the command reports its name and preserves the
-existing file.
+environment with a different name. The command rewrites `.env.<mode>.local`
+with the environment's variables. It keeps the local lines for keys GitHub
+did not send, such as secrets, and lists their names. Delete a kept key by
+hand once GitHub drops it on purpose. Rerun the pull after settings change.
+If Expo cannot read a value verbatim, the command reports its name and
+preserves the existing file.
+
+Prebuild stops when `ANDROID_GEOLOCATOR` is empty
+([withRequiredMapsKey.js](../../plugins/withRequiredMapsKey.js)). Without
+the key, the Map picker draws no tiles.
 
 If you cannot list environment variables, ask a maintainer for the settings
 needed by your build and put them in `.env.local`. See
@@ -166,7 +173,10 @@ builds that do not test analytics. Use `.env.example` for their names.
   `.env.<mode>`, and `.env` in that order. Debug bundles use `development`
   and standalone release bundles use `production`.
 - Keep shared non-secret settings in GitHub environment variables. Use
-  `.env.local` for machine-local values and local copies of secrets. If you
+  `.env.local` only for values that are the same in debug and release builds.
+  Put values that differ in `.env.development.local` or
+  `.env.production.local`. The mode file wins over `.env.local`, so keep each
+  key in one file. If you
   are migrating from `.env.android.local`, move machine-local values to
   `.env.local`, and pull shared variables from GitHub. The Android command no longer loads
   `.env.android.local`.
@@ -177,7 +187,7 @@ builds that do not test analytics. Use `.env.example` for their names.
   `EXPO_PUBLIC_UPLOAD_ADMISSION_URL`, `EXPO_PUBLIC_CONSENT_RECORDS_URL` and
   `EXPO_PUBLIC_DELETE_ACCOUNT_URL`, `EXPO_PUBLIC_DELETE_USER_DATA_URL`,
   `EXPO_PUBLIC_EXPORT_USER_DATA_URL`, `EXPO_PUBLIC_PRIVACY_POLICY_URL`,
-  `EXPO_PUBLIC_DATA_POLICY_URL`
+  `EXPO_PUBLIC_DATA_POLICY_URL`, `EXPO_PUBLIC_PLACE_SEARCH_URL`
   and `EXPO_PUBLIC_UNLINK_PROVIDER_URL` are GitHub variables.
 - `EXPO_PUBLIC_*` values are embedded in the bundle. Restart Metro after changing
   them for a debug drive. Rebuild standalone artifacts to update their bundle.

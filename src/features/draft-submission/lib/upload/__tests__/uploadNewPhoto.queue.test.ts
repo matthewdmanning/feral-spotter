@@ -1,4 +1,5 @@
 /** A burst stays bounded, and a failed upload cannot strand queued photos. */
+import { File } from 'expo-file-system'
 import type { PhotoUploadResponse, SubmissionPhoto } from '@/src/shared/types'
 import {
   cancelQueuedUploads,
@@ -42,8 +43,12 @@ jest.mock('@/src/features/draft-submission/lib/capturedPhotoFiles', () => ({
   retainCapturedPhotoFile: (...args: unknown[]) => mockRetainFile(...args),
 }))
 
-const photo = (n: number): SubmissionPhoto =>
-  submissionPhoto({ local_id: `photo-${n}`, uri: `file:///cache/${n}.jpg` })
+// The file is there: a missing one is a reason of its own for a failure.
+const photo = (n: number): SubmissionPhoto => {
+  const uri = `file:///cache/${n}.jpg`
+  new File(uri).create({ intermediates: true, overwrite: true })
+  return submissionPhoto({ local_id: `photo-${n}`, uri })
+}
 
 const drainTasks = () => new Promise<void>((resolve) => setImmediate(resolve))
 

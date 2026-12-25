@@ -1,6 +1,6 @@
 /**
  * hooks/useDraftExitPrompt.ts
- * Submission Details' hardware-Back policy (#156). The header back and
+ * Sighting Details' hardware-Back policy (#156). The header back and
  * swipe-back are off there, but Android's Back would pop to Home, which
  * offers a draft's owner nothing. Back instead asks: stay, add more photos,
  * or discard. While a submit runs, Back does nothing: leaving or

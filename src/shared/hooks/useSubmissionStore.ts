@@ -19,6 +19,7 @@ import type {
   HairLength,
   HealthLabel,
   Owned,
+  CatSecondColor,
 } from '@/src/shared/types'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
@@ -33,6 +34,8 @@ export interface ObservedCat {
   pattern: CatPattern
   hair_length: HairLength
   color: CatColor
+  /** Two-Color only; absent for other patterns and on older cats. */
+  second_color?: CatSecondColor
   sex: CatSex
   health_label: HealthLabel
   photo_local_ids: string[]
@@ -58,7 +61,6 @@ export interface SubmissionDraft {
   latitude?: number
   longitude?: number
   accuracy?: number | null
-  report_injured?: boolean
 }
 
 /** The one geographic point a submission is tagged with. */
@@ -94,7 +96,6 @@ interface SubmissionState {
   /** Drops a removed photo from every cat's photo references. */
   forgetPhoto: (photoLocalId: string) => void
   setLibraryTime: (time: LibraryPickTimeResult) => void
-  setReportInjured: (injured: boolean) => void
   setLocationType: (v: LocationMethod) => void
   setSubmissionLocation: (loc: SubmissionLocation) => void
   setManualTime: (v: string) => void
@@ -179,9 +180,6 @@ export const useSubmissionStore = create<SubmissionState>()(
           },
         })),
 
-      setReportInjured: (report_injured) =>
-        set((s) => ({ submission: { ...s.submission, report_injured } })),
-
       setLocationType: (v) =>
         set((s) => ({
           submission: {
@@ -248,6 +246,17 @@ export const useSubmissionStore = create<SubmissionState>()(
     }),
     {
       name: 'submission-store',
+      // v1 drops report_injured: no screen sets it any more (#582), and the
+      // payload sends the draft whole, so a saved draft must not carry it.
+      version: 1,
+      migrate: (persisted) => {
+        const state = persisted as Partial<SubmissionState>
+        if (!state.submission) return state as SubmissionState
+        const saved: SubmissionDraft & { report_injured?: boolean } =
+          state.submission
+        const { report_injured: _dropped, ...submission } = saved
+        return Object.assign(state, { submission }) as SubmissionState
+      },
       onRehydrateStorage: () => (state) => {
         // Legacy choices may have no location. Invalidate their confirmation
         // even when the live-form setter would reject that update.

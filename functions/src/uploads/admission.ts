@@ -85,6 +85,14 @@ export const RESERVATION_MS = 7 * 24 * 60 * 60 * 1000
 const SLOTS = 10
 const LEDGER_WRITE_ATTEMPTS = 6
 
+/** Thrown when a bearer token is invalid, expired, revoked, or belongs to a disabled/missing account. */
+export class InvalidTokenError extends Error {
+  constructor(message = 'invalid_token', options?: ErrorOptions) {
+    super(message, options)
+    this.name = 'InvalidTokenError'
+  }
+}
+
 export class AdmissionError extends Error {
   constructor(
     readonly status: 400 | 403 | 429,
@@ -354,8 +362,9 @@ export async function handleAdmitPhotoUpload(
   try {
     ;({ uid, email, emailVerified, allowedTester } =
       await ports.verifyIdToken(token))
-  } catch {
-    return { status: 401 }
+  } catch (error) {
+    if (error instanceof InvalidTokenError) return { status: 401 }
+    throw error
   }
   try {
     const request = parseAdmitRequest(body)

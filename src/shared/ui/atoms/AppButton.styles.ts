@@ -6,6 +6,7 @@ export const LABEL_COLOR_KEY = {
   primary: 'accentText',
   secondary: 'onSecondary',
   ghost: 'muted',
+  warning: 'onWarning',
   danger: 'onDanger',
 } as const
 
@@ -39,6 +40,12 @@ export const styles = StyleSheet.create((theme) => ({
           boxShadow: theme.depth.raisedNeutral,
         },
         ghost: { backgroundColor: 'transparent' },
+        warning: {
+          backgroundColor: theme.colors.warning,
+          borderWidth: 1.5,
+          borderColor: theme.colors.warningRim,
+          boxShadow: theme.depth.raisedNeutral,
+        },
         danger: {
           backgroundColor: theme.colors.dangerStrong,
           borderWidth: 1.5,
@@ -72,6 +79,7 @@ export const styles = StyleSheet.create((theme) => ({
         primary: { color: theme.colors[LABEL_COLOR_KEY.primary] },
         secondary: { color: theme.colors[LABEL_COLOR_KEY.secondary] },
         ghost: { color: theme.colors[LABEL_COLOR_KEY.ghost] },
+        warning: { color: theme.colors[LABEL_COLOR_KEY.warning] },
         danger: { color: theme.colors[LABEL_COLOR_KEY.danger] },
       },
       size: {

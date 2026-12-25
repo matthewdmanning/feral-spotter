@@ -1,7 +1,7 @@
 ---
 topic: cat-list-empty-state
 status: active
-last_reviewed: 2026-08-25
+last_reviewed: 2026-12-23
 governs:
   - src/features/draft-submission/screens/create/index.tsx
   - src/features/draft-submission/screens/cats/index.tsx
@@ -40,6 +40,9 @@ with two buttons:
   pointing at it in a photo.
 
 Both are offered. Neither happens on its own.
+
+While the Sighting has photos, a **Manage Photos** button also shows, to
+remove photos or add more.
 
 ## Why you get a choice instead of being sent back to the photos
 

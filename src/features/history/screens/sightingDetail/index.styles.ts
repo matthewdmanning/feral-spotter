@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native-unistyles'
 
-// Mirrors Submission Details' cards, so a past Sighting reads as the same
+// Mirrors Sighting Details' cards, so a past Sighting reads as the same
 // record the user built — minus every control.
 export const styles = StyleSheet.create((theme, rt) => ({
   screen: { flex: 1, backgroundColor: theme.colors.background },

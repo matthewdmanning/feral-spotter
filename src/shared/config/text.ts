@@ -50,8 +50,9 @@ export const navigationCopy = {
   createAccount: 'Create account',
   consent: 'Before You Start',
   agreement: 'Data Usage Agreement',
-  submissionDetails: 'Submission Details',
+  sightingDetails: 'Sighting Details',
   catObservations: 'Cat Observations',
+  submitSighting: 'Submit Sighting',
   locateCat: 'Locate Cat',
   pickLocation: 'Pick Location',
   openSystemSettings: 'Open Settings',
@@ -82,6 +83,11 @@ export const historyCopy = {
   catProfile: 'Profile Pic of cat {number}',
   spotSightings: 'Sightings at this spot',
   photoCount: { one: '1 photo', other: '{count} photos' },
+  /** A submitted Sighting still in the upload queue (#581). */
+  upload: {
+    progress: '{uploaded} of {total} photos uploaded',
+    retry: 'Upload will retry',
+  },
   card: 'Sighting, {status}, {when}',
   resumeHint: 'Continues this sighting',
   openHint: 'Opens the Sighting’s details',
@@ -128,6 +134,7 @@ export const commonCopy = {
   catsCount: { one: '1 cat', other: '{count} cats' },
   cancel: 'Cancel',
   ok: 'OK',
+  notNow: 'Not now',
   error: 'Error',
   brand: 'FeralSpotter',
   notAvailable: 'not available',
@@ -140,6 +147,8 @@ export const commonCopy = {
   edit: 'Edit',
   delete: 'Delete',
   clear: 'Clear',
+  /** A dropdown with nothing picked. */
+  select: 'Select',
   skip: 'Skip',
   back: 'Back',
   exit: 'Exit',
@@ -160,11 +169,44 @@ export const errorCopy = {
   tryAgain: 'Try Again',
 } as const
 
-// Annotate copy owner. Tutorial steps stay in annotate/config/tutorial.ts.
+// Annotate tutorial copy owner; annotate/config/tutorial.ts orders the steps.
+export const tutorialCopy = {
+  welcome: {
+    title: 'Quick annotation walkthrough',
+    body: 'Annotations teach the system what a cat looks like. This takes about a minute.',
+    primaryLabel: 'Start',
+  },
+  frame: {
+    title: 'Frame the cat',
+    body: 'Drag and pinch the photo until the cat sits in the box.',
+    primaryLabel: 'Next',
+  },
+  adjust: {
+    title: 'Tighten it up',
+    body: 'Drag an edge handle to fit the box to the cat.',
+    primaryLabel: 'Next',
+  },
+  confirm: {
+    title: 'Confirm the box',
+    body: 'Press and hold the center dot. Then tap Done With This Cat to add details.',
+    primaryLabel: 'Next',
+  },
+  done: {
+    title: "That's it",
+    body: 'Annotations save automatically with your sighting.',
+    primaryLabel: 'Finish',
+  },
+} as const
+
+export const emailOptInCopy = {
+  footnote: 'Updates go to {email}.',
+} as const
+
+// Annotate copy owner.
 export const annotateCopy = {
   counter: '{current} / {total}',
   removePhoto: 'Remove photo',
-  removeTitle: 'Remove photo from submission?',
+  removeTitle: 'Remove photo from Sighting?',
   removeMessage: 'This cannot be undone.',
   removeDontAsk: 'Remove, don’t ask again',
   firstPhoto: 'You are on the first photo of {count}.',
@@ -198,6 +240,7 @@ export const cameraCopy = {
   permissionBlockedBody:
     'Camera access is off. Turn it on in Settings to take photos.',
   noCamera: 'No Camera Found',
+  cameraError: 'Camera problem. Close the camera and open it again.',
   unavailableTitle: 'Camera Unavailable',
   unavailableBody:
     'This sighting uses library photos. Finish or reset it on Home to take photos.',
@@ -244,6 +287,9 @@ export const permissionCopy = {
   emailSyncFailedTitle: 'Could not update Email Updates',
   emailSyncFailedMessage:
     'Your choice is saved. The app will send it again when it can.',
+  locationDeniedTitle: 'Location permission is off',
+  deviceLocationOffTitle: 'Device location is off',
+  locationOffMessage: 'Turn it on to record where you saw the cat.',
 } as const
 
 // No-photos prompt copy owner (#503): shown instead of an empty Annotate.
@@ -520,9 +566,6 @@ export const organizationCopy = {
   },
   submission: {
     title: 'Share with organizations',
-    injuredCat: 'Report an injured cat',
-    noContactNotice:
-      'This does not contact or notify an organization. No rescue response is requested.',
     locationNeeded:
       'Set this sighting’s location to find organizations that cover the area.',
     updatingCoverage: 'Updating organizations…',
@@ -601,16 +644,20 @@ export const organizationCopy = {
     'Review the organization choices and confirm “Share this sighting”, or choose not to share.',
 } as const
 
-/** LOGIC-5: by the upload admission's refusal reason. */
+/** LOGIC-5: by refusal reason, the upload admission's or the photo file's own. */
 const uploadRefusedCopy: Readonly<Record<string, string | undefined>> = {
   too_many_open_submissions:
-    'Too many sightings are uploading at once. This sighting is saved on this device. Try again in 30 minutes.',
+    'Too many sightings are uploading at once. This sighting is saved on this device and uploads automatically later.',
   submission_cap_reached:
-    'This account has reached its sighting limit. This sighting is saved on this device.',
+    'This sighting cannot upload. This account has reached its lifetime sighting limit, and deleting sightings does not make room. It is saved on this device.',
   quota_exceeded:
-    'Your photo storage limit is reached. This sighting is saved on this device.',
+    'This sighting cannot upload. This account has used all of its photo storage. It is saved on this device.',
   email_verification_required:
-    'Verify your email address. This sighting is saved on this device.',
+    'Verify your email address to upload this sighting. It is saved on this device and uploads after that.',
+  photo_file_missing:
+    'This sighting cannot upload. One of its photos is no longer on this device.',
+  photo_too_large:
+    'This sighting cannot upload. One of its photos is too large to send. It is saved on this device.',
   account_erasing: 'This account is being deleted. Photos cannot upload.',
   submission_deleted:
     'This sighting was deleted. Its photos cannot upload. Start a new sighting.',
@@ -624,7 +671,7 @@ export const submissionCopy = {
     accuracyUncertainAccessibility: 'Location accuracy is low or unavailable',
     manualAccessibility: 'Edit Location',
     acquiredAccessibility: 'Location acquired',
-    label: 'Recorded Location',
+    label: 'Location Recorded',
     enter: 'Enter Location',
     edit: 'Edit Location',
   },
@@ -634,7 +681,6 @@ export const submissionCopy = {
   },
   /** Create screen (the Sighting summary). */
   create: {
-    title: 'Sighting',
     catsRecorded: 'Cats Recorded',
     cat: 'Cat: {label}',
     noCats:
@@ -645,6 +691,13 @@ export const submissionCopy = {
     finishNeedsCat: 'Describe at least one cat before you finish.',
     takeMorePhotos: 'Take More Photos',
     selectMorePhotos: 'Select More Photos',
+  },
+  managePhotos: {
+    title: 'Manage Photos',
+    done: 'Done',
+    empty: 'This Sighting has no photos.',
+    photo: 'Photo {number}',
+    removePhoto: 'Remove photo {number}',
   },
   /** Why a Home photo entrypoint is disabled; one full sentence per case. */
   photoNotice: {
@@ -675,18 +728,30 @@ export const submissionCopy = {
     placePin: 'Drag the map to place the pin',
     noLocation: 'No location yet. Drag the map to where you saw the cat.',
     setLocation: 'Set location',
+    searchPlaceholder: 'Search address or place',
+    searching: 'Searching…',
+    searchEmpty: 'No places found',
+    searchFailed: 'Search is unavailable',
+    adjustPin: 'Drag the map to the exact spot',
+    /** Google's required attribution. Never reword or translate it. */
+    googleAttribution: 'Google Maps',
   },
   /** Cat form screen and its dialogs. */
   cat: {
     editTitle: 'Edit Cat',
-    newTitle: 'Observed Cat',
     removeThisCat: 'Remove this Cat',
-    coat: 'Coat and color',
+    coatHeader: 'Coat Pattern & Color',
+    uncertain: 'Uncertain',
+    secondColor: 'Second Color',
+    secondColorOrange: 'Orange',
+    secondColorTabby: 'Tabby',
     healthAccessibility: 'Cat health rating',
-    profilePic: 'Profile Pic',
-    profilePicChoose: 'Choose the photo that shows this cat best.',
-    profilePicSingle: 'Box this cat in another photo to choose between them.',
-    useProfilePic: 'Use photo {number} of {count} as Profile Pic',
+    profilePic: 'Pictures',
+    previewPhoto: 'View photo {number} of {count}',
+    previewCounter: '{current} / {total}',
+    setAsProfilePic: 'Set as Profile Pic',
+    selectedProfilePic: 'Profile Pic',
+    closePreview: 'Close',
     photo: 'Photo {number}',
     clearTitle: 'Clear form?',
     clearMessage: 'All fields will be cleared. This cannot be undone.',
@@ -699,6 +764,12 @@ export const submissionCopy = {
     abandonMessage:
       'You haven’t saved this cat. Leaving now removes the boxes you drew for it and anything you filled in here. Your photos and any other cats are not affected.',
     abandonAction: 'Remove progress on this cat',
+    noBoxTitle: 'No box for this cat',
+    noBoxMessage:
+      'Draw a box around the cat in at least one photo to save it. Leaving now removes your Not in Photo marks for this cat.',
+    discardEditsTitle: 'Discard your changes?',
+    discardEditsMessage: 'Your changes to this cat are not saved.',
+    discardEditsAction: 'Discard changes',
   },
   exit: {
     clearFailedTitle: 'Could Not Clear Draft',
@@ -721,17 +792,12 @@ export const submissionCopy = {
   alerts: {
     incompleteTitle: 'Sighting Incomplete',
     sharingUnconfirmedTitle: 'Confirm organization sharing',
-    uploadStalledTitle: 'Photos Still Uploading',
-    uploadRefusedTitle: 'Photos Could Not Upload',
     failedTitle: 'Sighting Failed',
     submitTitle: 'Submit Sighting',
     cancel: commonCopy.cancel,
     submit: 'Submit',
-    uploadStalled:
-      'Your photos did not finish uploading. This sighting is saved on this device. Check your connection.',
     uploadRefused: uploadRefusedCopy,
-    failed:
-      'The sighting did not reach the server. It is saved on this device. Not sent yet.',
+    failed: 'The sighting could not be saved for upload. Your draft is kept.',
     confirm: 'Submit {catCount} {catLabel} and {photoCount} {photoLabel}?',
     cat: 'cat',
     cats: 'cats',

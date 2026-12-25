@@ -85,3 +85,24 @@ Location permission is asked by the camera when capture becomes possible
 disclosure. The stale-fix retry never prompts. A denial uses the Map picker
 fallback above. Reason: Apple asks apps to request access when the feature is
 used and not to require location to use the app.
+
+## Amendment (2026-12-22): coarse readings and restarts
+
+A reading is stored mid-watch only when the draft has none, or a worse one.
+An early Submit then sends coordinates, and a reacquire cannot replace a good
+fix with a worse one. Reopening a camera draft with no location restarts
+capture only while its photos are newer than the stale window. A later reading
+could record another place as a trusted Live fix.
+
+## Amendment (2026-12-23): lost access and place search
+
+- A prompting caller asks for lost access even while a watch runs. An app-owned
+  dialog leads to Settings when the OS can no longer prompt, or when Location is
+  off for the device (#611).
+- Address and place search, deferred above, is built behind
+  `FEATURE_FLAGS.placeSearch`, off by default (#612). Places API (New) is called
+  through the `searchPlaces` function, so the key never ships in the app. It is
+  Android only: Google forbids Places content with a non-Google map.
+- A search moves the map only. The user moves the pin before Set location, so
+  Google's coordinates are not stored as the Submission location: its terms
+  limit keeping them to 30 days. Changing this needs a terms review.

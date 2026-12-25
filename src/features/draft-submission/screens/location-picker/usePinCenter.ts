@@ -1,5 +1,5 @@
 /**
- * screens/submission/location-picker/usePinCenter.ts
+ * features/draft-submission/screens/location-picker/usePinCenter.ts
  * Where the picker map opens, and whether the point under its pin is real.
  */
 
@@ -16,14 +16,19 @@ const DEFAULT_REGION: Required<Coordinates> = {
 }
 export const DEFAULT_ZOOM = 15
 
-// The default region is a placeholder, not a place the user chose. A centre
-// within this many degrees of it (about 1 m) still counts as the placeholder.
+// The default region and a searched place are points the user did not put the
+// pin on. A centre within this many degrees of one (about 1 m) still counts
+// as that point.
 const PLACEHOLDER_TOLERANCE_DEG = 1e-5
 
-function isPlaceholder({ latitude, longitude }: Required<Coordinates>) {
+// The native camera ignores a position equal to the last one it was given, so
+// a repeated search differs by a zoom too small to see.
+const ZOOM_NUDGE = 0.001
+
+function isSamePoint(a: Required<Coordinates>, b: Required<Coordinates>) {
   return (
-    Math.abs(latitude - DEFAULT_REGION.latitude) < PLACEHOLDER_TOLERANCE_DEG &&
-    Math.abs(longitude - DEFAULT_REGION.longitude) < PLACEHOLDER_TOLERANCE_DEG
+    Math.abs(a.latitude - b.latitude) < PLACEHOLDER_TOLERANCE_DEG &&
+    Math.abs(a.longitude - b.longitude) < PLACEHOLDER_TOLERANCE_DEG
   )
 }
 
@@ -47,13 +52,21 @@ async function resolveSeedRegion(): Promise<Required<Coordinates> | null> {
 }
 
 export interface PinCenter {
-  /** Where the map camera opens. */
-  seed: Required<Coordinates>
-  /** False while the pin sits on the placeholder region. */
+  /** Where the map camera was last sent. */
+  camera: { coordinates: Required<Coordinates>; zoom: number }
+  /** False while the pin sits on a point the user did not choose. */
   centerKnown: boolean
+  /** True once a search has moved the map. */
+  searched: boolean
   handleCameraMove: (event: { coordinates: Coordinates }) => void
   /** The point under the pin now. */
   currentCenter: () => Required<Coordinates>
+  /**
+   * Sends the map to a searched place. The user still moves the pin before it
+   * can be saved: Google's terms limit keeping its coordinates to 30 days.
+   * https://cloud.google.com/maps-platform/terms/maps-service-terms
+   */
+  moveTo: (point: Required<Coordinates>) => void
 }
 
 export function usePinCenter(): PinCenter {
@@ -67,12 +80,15 @@ export function usePinCenter(): PinCenter {
           longitude: submission.longitude,
         }
       : null
-  const [seed, setSeed] = useState<Required<Coordinates>>(
-    () => existingPin ?? DEFAULT_REGION,
-  )
+  const [camera, setCamera] = useState(() => ({
+    coordinates: existingPin ?? DEFAULT_REGION,
+    zoom: DEFAULT_ZOOM,
+  }))
   // Latest map centre, updated as the user drags. A ref (not state) so every
   // camera move doesn't re-render the map.
-  const centerRef = useRef<Required<Coordinates>>(seed)
+  const centerRef = useRef<Required<Coordinates>>(camera.coordinates)
+  const unchosen = useRef<Required<Coordinates>>(DEFAULT_REGION)
+  const [searched, setSearched] = useState(false)
   const seededFromExistingPin = existingPin !== null
   // Set location stays off while the pin sits on the placeholder: saving it
   // would record the study area as where this Sighting happened.
@@ -87,7 +103,7 @@ export function usePinCenter(): PinCenter {
     resolveSeedRegion().then((region) => {
       // A drag that beat the seed wins: re-centring would throw it away.
       if (!active || !region || moved.current) return
-      setSeed(region)
+      setCamera({ coordinates: region, zoom: DEFAULT_ZOOM })
       centerRef.current = region
       setCenterKnown(true)
     })
@@ -102,7 +118,7 @@ export function usePinCenter(): PinCenter {
       if (latitude == null || longitude == null) return
       const center = { latitude, longitude }
       centerRef.current = center
-      if (isPlaceholder(center)) return
+      if (isSamePoint(center, unchosen.current)) return
       moved.current = true
       setCenterKnown(true)
     },
@@ -111,5 +127,26 @@ export function usePinCenter(): PinCenter {
 
   const currentCenter = useCallback(() => centerRef.current, [])
 
-  return { seed, centerKnown, handleCameraMove, currentCenter }
+  const moveTo = useCallback((point: Required<Coordinates>) => {
+    // A late last-known position must not pull the map off the search.
+    moved.current = true
+    unchosen.current = point
+    centerRef.current = point
+    setCamera((last) => ({
+      coordinates: point,
+      zoom:
+        last.zoom === DEFAULT_ZOOM ? DEFAULT_ZOOM + ZOOM_NUDGE : DEFAULT_ZOOM,
+    }))
+    setCenterKnown(false)
+    setSearched(true)
+  }, [])
+
+  return {
+    camera,
+    centerKnown,
+    searched,
+    handleCameraMove,
+    currentCenter,
+    moveTo,
+  }
 }

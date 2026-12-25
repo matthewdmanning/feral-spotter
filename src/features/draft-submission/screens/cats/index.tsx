@@ -1,13 +1,9 @@
 import { commonCopy, submissionCopy } from '@/src/shared/config/text'
 import { AmbientBackground } from '@/src/shared/ui/atoms/AmbientBackground'
 import { AppButton } from '@/src/shared/ui/atoms/AppButton'
-import { TextButton } from '@/src/shared/ui/atoms/TextButton'
+import { usePhotoEntrypoints } from '@/src/workflows/photo-entry/hooks/usePhotoEntrypoints'
 import { ProfilePicPicker } from '@/src/features/draft-submission/components/ProfilePicPicker'
 import { CatForm } from '@/src/features/draft-submission/components/CatForm'
-import {
-  BUBBLE_HEADER_RESERVE,
-  InsetCropBubble,
-} from '@/src/features/annotate/components/InsetCropBubble'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import { useAbandonCatGuard } from '@/src/features/draft-submission/hooks/useAbandonCatGuard'
 import { useActiveCatFlow } from '@/src/features/draft-submission/hooks/useActiveCatFlow'
@@ -16,6 +12,7 @@ import { useCatSubmit } from '@/src/features/draft-submission/hooks/useCatSubmit
 import { useRemoveCat } from '@/src/features/draft-submission/hooks/useRemoveCat'
 import { useLocalSearchParams } from 'expo-router'
 import {
+  openManagePhotos,
   returnToCatList,
   returnToCatListAfterRemoval,
 } from '@/src/features/draft-submission/hooks/catPass'
@@ -47,6 +44,9 @@ export default function CatObservationScreen() {
   const form = useCatForm(existingCat)
   const submit = useCatSubmit({ form, existingCat })
   const catId = existingCat?.local_id ?? activeCatId
+  // Back to the source that started the draft without leaving this screen's
+  // unsaved cat behind (#583).
+  const { addMore, addMoreAndReturn } = usePhotoEntrypoints()
 
   // Backing out of an unsaved cat would otherwise leave it in progress, and
   // the next "Add a Cat" would silently resume it (#304).
@@ -67,78 +67,48 @@ export default function CatObservationScreen() {
         )
     : undefined
 
-  // The title fade needs "is the
-  // bubble actually covering me right now," delayed in *both* directions
-  // (docs/agents/ui-ux/current-state/inset-crop-bubble.md): reporting on expand
-  // would fade the title before the bubble has visually slid into place over it.
-  const [bubbleSettledCollapsed, setBubbleSettledCollapsed] = useState(true)
-  // A finger on the bubble is a drag, not a scroll: with both live, the page
-  // moves under the bubble being dragged.
-  const [bubbleHeld, setBubbleHeld] = useState(false)
-  // The header always reserves the collapsed size, however the bubble is
-  // expanded or dragged: a larger reservation shoved the form down when the
-  // bubble opened from its default spot. An expanded bubble floats over the
-  // form's first rows and can be dragged clear.
   if (staleEdit) return null
   return (
     <View style={styles.screen}>
       <AmbientBackground />
-      <ScrollView
-        style={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-        scrollEnabled={!bubbleHeld}
-      >
+      <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.inner}>
-          <View
-            testID="cat-form-header-zone"
-            style={[
-              styles.headerZone,
-              catId ? { minHeight: BUBBLE_HEADER_RESERVE } : null,
-            ]}
-          >
-            <View
-              style={[styles.header, catId ? styles.headerBesideBubble : null]}
-            >
-              <Text
-                style={[
-                  styles.title,
-                  catId && !bubbleSettledCollapsed ? styles.titleFaded : null,
-                ]}
-              >
-                {existingCat
-                  ? submissionCopy.cat.editTitle
-                  : submissionCopy.cat.newTitle}
-              </Text>
-              <View style={styles.headerActions}>
-                <TextButton onPress={form.handleClear} tone="danger">
-                  {commonCopy.clear}
-                </TextButton>
-              </View>
+          {existingCat && (
+            <View style={styles.header}>
+              <Text style={styles.title}>{submissionCopy.cat.editTitle}</Text>
             </View>
+          )}
+          <View style={styles.form}>
             {catId && (
-              <InsetCropBubble
+              <ProfilePicPicker
                 catId={catId}
-                edge="top-center"
-                onSettledChange={setBubbleSettledCollapsed}
-                onHoldChange={setBubbleHeld}
+                value={form.profilePhotoId}
+                onChange={form.setProfilePhotoId}
               />
             )}
-          </View>
-          {catId && (
-            <ProfilePicPicker
-              catId={catId}
-              value={form.profilePhotoId}
-              onChange={form.setProfilePhotoId}
-            />
-          )}
-          <CatForm form={form} />
-          <View style={styles.actions}>
-            <AppButton onPress={submit.handleSave}>{commonCopy.save}</AppButton>
-            {handleRemove && (
-              <AppButton onPress={handleRemove} variant="danger">
-                {submissionCopy.cat.removeThisCat}
+            <CatForm form={form} />
+            <View style={styles.actions}>
+              <AppButton onPress={submit.handleSave}>
+                {commonCopy.save}
               </AppButton>
-            )}
+              <AppButton variant="warning" onPress={form.handleClear}>
+                {commonCopy.clear}
+              </AppButton>
+              <AppButton
+                variant="secondary"
+                onPress={() => openManagePhotos({ fromCatForm: true })}
+              >
+                {submissionCopy.managePhotos.title}
+              </AppButton>
+              <AppButton variant="secondary" onPress={addMoreAndReturn}>
+                {addMore.label}
+              </AppButton>
+              {handleRemove && (
+                <AppButton onPress={handleRemove} variant="danger">
+                  {submissionCopy.cat.removeThisCat}
+                </AppButton>
+              )}
+            </View>
           </View>
         </View>
       </ScrollView>

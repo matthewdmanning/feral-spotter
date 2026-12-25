@@ -44,6 +44,7 @@ export interface CachedCat {
   pattern: string
   hair_length: string
   color: string
+  second_color?: string
   sex: string
   photo_local_ids: string[]
   photos_reviewed: boolean
@@ -270,6 +271,27 @@ export function deleteSubmissionCachesOf(uid: string): Promise<void> {
     for (const id of gone) await AsyncStorage.removeItem(CACHE_PREFIX + id)
     if (gone.size > 0) await writeIndex(ids.filter((id) => !gone.has(id)))
     await AsyncStorage.removeItem(CURRENT_KEY)
+  })
+}
+
+/**
+ * Account deletion (#433): removes every AsyncStorage key except `spare`, the
+ * history rows `keep` accepts, and an index listing only those rows.
+ * Idempotent.
+ */
+export function clearStorageExcept(
+  spare: readonly string[],
+  keep: (row: SubmissionCacheFile) => boolean,
+): Promise<void> {
+  return serialized(async () => {
+    const ids = (await getAllSubmissionCaches()).filter(keep).map((c) => c.id)
+    const spared = new Set([...spare, ...ids.map((id) => CACHE_PREFIX + id)])
+    if (ids.length > 0) {
+      await writeIndex(ids)
+      spared.add(INDEX_KEY)
+    }
+    const keys = await AsyncStorage.getAllKeys()
+    await AsyncStorage.multiRemove(keys.filter((key) => !spared.has(key)))
   })
 }
 
