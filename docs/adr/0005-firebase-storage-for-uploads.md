@@ -354,3 +354,32 @@ only as a keyed hash.
 - **Privacy.** The keyed email hash, a hashed UID erasure record, the
   person's other uids and a Submission count outlive erasure. The privacy
   notice should say so.
+
+## Amendment 2026-12-24: upload grants move to Firestore; 10 open Submissions
+
+Source: [#619](https://github.com/matthewdmanning/feral-spotter/issues/619).
+Supersedes the `uploadGrants` claim, the 3-Submission bound and the token
+refresh in the 2026-11-22 amendment. Partly reverses "no Firestore" (the
+2026-11-03 amendment) for this one document. Owner decision: 3 open
+Submissions is too few, and the claim's 1,000-byte limit held it there
+(10 full grants measure 2,478 bytes).
+
+- **Grant document.** `admitPhotoUpload` writes the uid's live grants to
+  Firestore `uploadGrants/{uid}` as `{ grants }`, same shape as the claim.
+  No live grant deletes the document. It is still a copy of a ledger
+  version; the Storage ledger stays authoritative.
+- **Rules.** `storage.rules` reads it with `firestore.get()`. Storage rules
+  read only the `(default)` database and at most two documents a request;
+  every check reads this one. A missing document refuses the write.
+  `firestore.rules` keep the document server-only.
+- **Limit.** At most 10 open Submissions per uid (`MAX_GRANTED_SUBMISSIONS`).
+  The app's queue holds back at 9 (ADR-0013).
+- **No token refresh.** The app's held token already passes the rules.
+- **Erasure** deletes the document after retiring the ledger, so the rules
+  stop accepting writes at once. Reservations stay as before.
+- **Deploy order.** The project's Functions must use the `(default)`
+  database (`FIRESTORE_DATABASE_ID`). Deploy `admitPhotoUpload` first, then
+  `storage.rules`; the first rules deploy grants the cross-service role.
+- **Residual.** Each rule check is a billed Firestore read. Existing
+  `uploadGrants` claims stay on accounts (other claim writers keep them);
+  no rule reads them.

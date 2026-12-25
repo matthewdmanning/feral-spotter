@@ -26,10 +26,14 @@ Organization data and consent records use server-only Firestore (ADR-0008, ADR-0
     2026-11-22 amendments):
     - 250 Submissions for life. Deleting refunds nothing.
     - 20 GiB / 5,000 live objects, summed over the person's uids.
-  - Every client write (photos and `metadata.json`) needs the
-    `uploadGrants` claim. Only the `admitPhotoUpload` function issues it,
-    after counting the object. The app needs
+  - Every client write (photos and `metadata.json`) needs an upload grant in
+    Firestore `uploadGrants/{uid}`, which `storage.rules` read. Only the
+    `admitPhotoUpload` function writes it, after counting the object. At most
+    10 Submissions per uid hold one at once. The app needs
     `EXPO_PUBLIC_UPLOAD_ADMISSION_URL`.
+  - Storage rules read only the `(default)` Firestore database. A project
+    whose Functions use another database (`FIRESTORE_DATABASE_ID`) refuses
+    every upload. Deploy `admitPhotoUpload` before `storage.rules`.
   - State: `upload-quota/persons/{personId}/ledger.json`, CAS-written.
     Pointers find the person by hashed uid and by an HMAC of the verified email
     (secret `UPLOAD_IDENTITY_KEY`). Erasure blocks new grants and preserves

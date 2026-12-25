@@ -3,6 +3,8 @@ service cloud.firestore {
   match /databases/{database}/documents {
     // Organization data is accessed through the authenticated Functions API.
     // The Admin SDK enforces ownership, membership and field-level projections there.
+    // uploadGrants/{uid} (#619) is read by storage.rules through the
+    // cross-service link, which these rules do not gate.
     match /{document=**} {
       allow read, write: if false;
     }

@@ -2,12 +2,12 @@
  * The Storage emulator ignores `ifGenerationMatch`, so the emulator lane
  * cannot show the adapters serialize admissions or bind pointers once. This
  * fakes GCS at the Admin SDK boundary with real generations and the 412
- * precondition, then runs the real adapters and handler (#486).
+ * precondition, then runs the real adapters and handler (#486). The grant
+ * document (#619) is a plain map: no test here needs Firestore semantics.
  */
 import {
   MAX_PHOTO_BYTES,
   MAX_UPLOAD_BYTES_PER_UID,
-  UPLOAD_GRANTS_CLAIM,
   uidIndexPath,
 } from '../../submissionLayout'
 import {
@@ -22,6 +22,7 @@ const mockObjects = new Map<string, { generation: number; text: string }>()
 const mockSizes = new Map<string, number>()
 const mockUsers = new Map<string, { email: string; emailVerified: boolean }>()
 const mockClaims = new Map<string, Record<string, unknown>>()
+const mockGrantDocs = new Map<string, { grants: Record<string, unknown> }>()
 const tick = () => new Promise((resolve) => setImmediate(resolve))
 const notFound = () => Object.assign(new Error('not found'), { code: 404 })
 
@@ -79,12 +80,22 @@ jest.mock('firebase-admin/auth', () => ({
       ...mockUsers.get(uid),
       customClaims: mockClaims.get(uid),
     }),
-    setCustomUserClaims: async (
-      uid: string,
-      claims: Record<string, unknown>,
-    ) => {
-      mockClaims.set(uid, claims)
-    },
+  }),
+}))
+jest.mock('../../firestoreDb', () => ({
+  openFirestore: () => ({
+    collection: () => ({
+      doc: (uid: string) => ({
+        set: async (value: { grants: Record<string, unknown> }) => {
+          await tick()
+          mockGrantDocs.set(uid, value)
+        },
+        delete: async () => {
+          await tick()
+          mockGrantDocs.delete(uid)
+        },
+      }),
+    }),
   }),
 }))
 
@@ -109,6 +120,7 @@ beforeEach(() => {
   mockObjects.clear()
   mockSizes.clear()
   mockClaims.clear()
+  mockGrantDocs.clear()
   mockUsers.clear()
 })
 
@@ -126,9 +138,9 @@ test('concurrent admissions retry the generation conflict and cannot overspend',
   expect(results.map((r) => r.status).sort()).toEqual([200, 429])
   const [ledger] = ledgers()
   expect(Object.keys(ledger.grants['uid-1'])).toHaveLength(1)
-  expect(
-    Object.keys(mockClaims.get('uid-1')![UPLOAD_GRANTS_CLAIM] as object),
-  ).toEqual(Object.keys(ledger.grants['uid-1']))
+  expect(Object.keys(mockGrantDocs.get('uid-1')!.grants)).toEqual(
+    Object.keys(ledger.grants['uid-1']),
+  )
 })
 
 test('two sign-in methods with one email share one ledger and one quota', async () => {
@@ -147,14 +159,6 @@ test('two sign-in methods with one email share one ledger and one quota', async 
     MAX_UPLOAD_BYTES_PER_UID,
   )
   expect((await admitAs('uid-password', slot('s3'))).status).toBe(429)
-
-  // Publishing keeps each uid's other claims.
-  mockSizes.clear()
-  mockClaims.set('uid-google', { submissionCapReached: true })
-  await admitAs('uid-google', slot('s1'))
-  expect(mockClaims.get('uid-google')).toMatchObject({
-    submissionCapReached: true,
-  })
 })
 
 test('erasing and recreating the account keeps the lifetime count', async () => {
@@ -188,14 +192,14 @@ test('an unverified account cannot bind or spend quota for its claimed email', a
     body: { error: 'email_verification_required' },
   })
   expect(mockObjects.size).toBe(0)
-  expect(mockClaims.size).toBe(0)
+  expect(mockGrantDocs.size).toBe(0)
   expect((await admitAs('owner', slot('s1'))).status).toBe(200)
   expect(ledgers()[0].uids).toEqual(['owner'])
 })
 
 test('erasure fences an admission that already read the ledger', async () => {
   expect((await admitAs('uid-old', slot('s1'))).status).toBe(200)
-  const claims = mockClaims.get('uid-old')
+  expect(mockGrantDocs.has('uid-old')).toBe(true)
   let resume!: () => void
   let loaded!: () => void
   const paused = new Promise<void>((resolve) => {
@@ -226,7 +230,9 @@ test('erasure fences an admission that already read the ledger', async () => {
     status: 403,
     body: { error: 'account_erasing' },
   })
-  expect(mockClaims.get('uid-old')).toEqual(claims)
+  // #619: erasure deletes the grant document, and the fenced admission
+  // publishes none, so storage.rules accept no further write.
+  expect(mockGrantDocs.has('uid-old')).toBe(false)
   expect(Object.keys(ledgers()[0].grants['uid-old'])).toEqual(['s1'])
 })
 
@@ -296,7 +302,7 @@ describe('fenceSubmissions (#537)', () => {
   it('only grows: a second fence keeps the first one’s IDs', async () => {
     await admitAs('uid-1', slot('s1'))
     await fenceSubmissions('bucket', 'uid-1')
-    mockClaims.clear()
+    mockGrantDocs.clear()
     // s1's grant ends and its ledger entry goes; the fence must not.
     mockObjects.delete(
       [...mockObjects.keys()].find((path) => path.includes('/persons/'))!,
