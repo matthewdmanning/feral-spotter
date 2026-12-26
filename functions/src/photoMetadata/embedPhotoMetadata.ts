@@ -13,6 +13,7 @@ import {
 } from 'exiftool-vendored'
 import { getStorage } from 'firebase-admin/storage'
 import type { StorageObjectData } from 'firebase-functions/v2/storage'
+import type { ReportError } from '../errorReporting'
 import {
   MAX_PHOTO_BYTES,
   MAX_RAW_PHOTO_BYTES,
@@ -51,10 +52,14 @@ export async function writePhotoTags(
   })
 }
 
-/** Use this function as the metadata.json finalize handler. */
+/**
+ * Use this function as the metadata.json finalize handler. A photo it skips
+ * is reported, since the photo then lacks its metadata.
+ */
 export async function embedSubmissionPhotoMetadata(
   bucketName: string,
   data: Pick<StorageObjectData, 'name' | 'generation'>,
+  reportError: ReportError,
 ): Promise<void> {
   const object = parseSubmissionObject(data.name)
   if (!object?.isMetadata) return
@@ -83,20 +88,25 @@ export async function embedSubmissionPhotoMetadata(
         .file(path, { generation: info.generation })
         .download()
       const tags = buildEmbeddedPhotoTags(metadata, path, object)
-      const localPath = join(folder, path.slice(path.lastIndexOf('/') + 1))
+      // The file name only: the path holds the uid.
+      const photo = path.slice(path.lastIndexOf('/') + 1)
+      const localPath = join(folder, photo)
       await writeFile(localPath, bytes)
       try {
         await writePhotoTags(localPath, tags)
       } catch (error) {
         // A file ExifTool cannot write stays as uploaded; metadata.json
         // still holds its data.
-        console.error('[embedPhotoMetadata] write failed', path, error)
+        await reportError(error, { stage: 'embed_write', photo })
         continue
       }
       const embedded = await readFile(localPath)
       // Past the size cap, validateFinalizedUpload would delete the photo.
       if (embedded.length >= limit) {
-        console.warn('[embedPhotoMetadata] over the size cap', path)
+        await reportError(new Error('Embedded photo over the size cap'), {
+          stage: 'embed_size_cap',
+          photo,
+        })
         continue
       }
       try {

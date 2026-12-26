@@ -52,6 +52,7 @@ import { handleConsentRecords } from './consent/consentRecords'
 import { firestoreConsentDb } from './consent/firestoreConsentDb'
 import { backupSubmission } from './backups/submissionBackup'
 import { embedSubmissionPhotoMetadata } from './photoMetadata/embedPhotoMetadata'
+import { createPostHogErrorReporter } from './errorReporting'
 import { handlePlaceSearch } from './places/placeSearch'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
 import type { AuthBlockingEvent } from 'firebase-functions/v2/identity'
@@ -166,11 +167,32 @@ export const onSubmissionDeleted = onObjectDeleted(
   (event) => syncCapForObject(event.data.name),
 )
 
+// PostHog error tracking. The project token is public by design
+// (docs/agents/secrets.md). Capture goes to the ingestion host, not to
+// POSTHOG_API_HOST.
+const POSTHOG_PROJECT_TOKEN = defineString('POSTHOG_PROJECT_TOKEN')
+const POSTHOG_INGESTION_HOST = defineString('POSTHOG_INGESTION_HOST')
+const reportError = createPostHogErrorReporter({
+  get token() {
+    return POSTHOG_PROJECT_TOKEN.value()
+  },
+  get host() {
+    return POSTHOG_INGESTION_HOST.value()
+  },
+})
+
 // #623: each photo file carries its own Sighting metadata. /tmp is memory,
 // and a DNG can be 64 MiB, so one event at a time.
 export const onSubmissionEmbedPhotoMetadata = onObjectFinalized(
   { bucket: BUCKET_NAME, memory: '1GiB', concurrency: 1, retry: true },
-  ({ data }) => embedSubmissionPhotoMetadata(BUCKET_NAME, data),
+  async ({ data }) => {
+    try {
+      await embedSubmissionPhotoMetadata(BUCKET_NAME, data, reportError)
+    } catch (error) {
+      await reportError(error, { stage: 'embed' })
+      throw error
+    }
+  },
 )
 
 export const onSubmissionBackup = onObjectFinalized(

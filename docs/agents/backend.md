@@ -56,6 +56,9 @@ Organization data and consent records use server-only Firestore (ADR-0008, ADR-0
     `embedded_metadata_generation`. A photo already at that generation is
     skipped. A photo that would reach its size cap stays as uploaded.
   - On Linux, `exiftool-vendored` needs `perl`.
+  - Failures and skipped photos go to PostHog error tracking
+    (`functions/src/errorReporting.ts`), with no user id. It needs the
+    `POSTHOG_PROJECT_TOKEN` param.
   - Organization sharing and backup crops strip XMP, so shared copies carry
     none of it.
 - **Rename migration (#623)**: `scripts/migrate-submission-source-fields.mjs`
