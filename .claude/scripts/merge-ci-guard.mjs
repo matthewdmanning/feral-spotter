@@ -4,8 +4,8 @@
 // cancelled by a newer push or rerun does not block a later green one.
 //
 // Covers:
-//   Bash: gh pr merge [<number>|<url>|<branch>] [-R owner/repo]
-//   Bash: gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge
+//   Bash or PowerShell: gh pr merge [<number>|<url>|<branch>] [-R owner/repo]
+//   Bash or PowerShell: gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge
 //   MCP:  any *merge_pull_request tool with owner, repo and pullNumber
 // Auto-merge (pulls/<n>/ccr/auto_merge, gh pr merge --auto) is let through:
 // GitHub itself waits for required checks there.
@@ -182,7 +182,7 @@ function problems({ owner, repo }, sha) {
 try {
   const input = JSON.parse(readFileSync(0, 'utf8'))
   const target =
-    input.tool_name === 'Bash'
+    input.tool_name === 'Bash' || input.tool_name === 'PowerShell'
       ? fromBash(input.tool_input?.command ?? '')
       : /merge_pull_request$/.test(input.tool_name ?? '')
         ? fromMcp(input.tool_input ?? {})
