@@ -196,6 +196,47 @@
         ]
       },
       {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(git commit *)",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/scripts/concurrency-rule-reminder.mjs\"",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "if": "PowerShell(git commit *)",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/scripts/concurrency-rule-reminder.mjs\"",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "if": "Bash(git push *)",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/scripts/concurrency-rule-reminder.mjs\"",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "if": "PowerShell(git push *)",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/scripts/concurrency-rule-reminder.mjs\"",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "if": "Bash(gh pr create *)",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/scripts/concurrency-rule-reminder.mjs\"",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "if": "PowerShell(gh pr create *)",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/scripts/concurrency-rule-reminder.mjs\"",
+            "timeout": 15
+          }
+        ]
+      },
+      {
         "matcher": "mcp__firebase__firestore_.*",
         "hooks": [
           {
