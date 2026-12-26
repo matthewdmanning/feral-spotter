@@ -49,8 +49,9 @@ Organization data and consent records use server-only Firestore (ADR-0008, ADR-0
   into its XMP with ExifTool (`exiftool-vendored`). JPEG and DNG are edited
   in place, not re-encoded. Photo EXIF is untouched.
   - Fields use the `XMP-feral` namespace in
-    `functions/exiftool/photo-metadata.config`. Boxes are MWG regions of
-    type `Pet`, on the JPEG only.
+    `functions/exiftool/photo-metadata.config`. Boxes go in `CatBoxes`
+    exactly as uploaded, with their cat's fields, on the JPEG only. The
+    training consumer converts them.
   - A rewrite keeps the photo's `contentType` and custom metadata and adds
     `embedded_metadata_generation`. A photo already at that generation is
     skipped. A photo that would reach its size cap stays as uploaded.

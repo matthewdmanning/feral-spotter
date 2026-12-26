@@ -42,11 +42,10 @@
 - **Decision:** reuse `local_id`. It is `expo-crypto` `randomUUID()`, a UUIDv4 from a secure random source, set at capture or pick.
 - **Reason:** 122 random bits. Across a billion photos the chance of a clash is about 10⁻¹⁹. It also stays the same when the server rewrites the file. A content hash would not.
 
-### Regions use the displayed frame
+### Boxes are copied as uploaded
 
-- **Decision:** MWG `Area` is the box center plus width and height, normalized to the displayed (auto-oriented) photo. `AppliedToDimensions` is the displayed size.
-- **Reason:** boxes are drawn on the displayed image (`cropProjection.ts`). The backup crop reads them the same way (`backups/crop.ts`). ExifTool's `convert_regions.config` computes `X = left + W/2`, so `X`/`Y` is the center.
-- **Unverified:** whether the MWG spec defines regions in the stored or the displayed frame. The MWG guidance PDF could not be fetched.
+- **Decision:** each box goes into `XMP-feral:CatBoxes` as uploaded: `lowerLeftX`, `lowerLeftY`, `upperRightX`, `upperRightY`. Its cat's fields ride in the same entry.
+- **Reason:** per-photo fields are computer-vision training data. Training does not use the profile photo choice, so it stays in `metadata.json` only.
 
 ### One `time_source` per photo
 
@@ -66,10 +65,10 @@
 
 ## Tests
 
-| Test file                                                                 | What it verifies                                                                                                                                                                     |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `functions/src/photoMetadata/__tests__/embedPhotoMetadata.test.ts`        | Real ExifTool writes the `XMP-feral` fields and a centered `Pet` region into a JPEG. No `manual_time` or injured field. A DNG gets its JPEG's id, time and location, but no regions. |
-| `functions/src/migrations/__tests__/renameSubmissionSourceFields.test.ts` | The rename moves both fields and keeps photo time sources. It keeps a value already under the new name. It skips files with nothing to change.                                       |
+| Test file                                                                 | What it verifies                                                                                                                                                              |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `functions/src/photoMetadata/__tests__/embedPhotoMetadata.test.ts`        | Real ExifTool writes the `XMP-feral` fields and an unconverted box into a JPEG. No `manual_time` or injured field. A DNG gets its JPEG's id, time and location, but no boxes. |
+| `functions/src/migrations/__tests__/renameSubmissionSourceFields.test.ts` | The rename moves both fields and keeps photo time sources. It keeps a value already under the new name. It skips files with nothing to change.                                |
 
 **Not tested:**
 
@@ -85,11 +84,13 @@
 - [x] Lint: `npx eslint` on changed files
 - [x] Formatting: `npx prettier --check` on changed files
 
+- [x] `perl` ships in the Cloud Functions Ubuntu 22.04 base image (Google's Node.js system packages page).
+- [x] HEIF stored under a `.jpg` name: ExifTool refuses the write ("Not a valid JPG"), and the photo stays as uploaded. Tested locally with an AVIF.
+
 **Unverified:**
 
-- Whether the Cloud Functions Node 22 runtime has `perl`. `exiftool-vendored` needs it on Linux.
 - An end-to-end emulator or device run.
-- HEIC stored under a `.jpg` name. A failed ExifTool write leaves the photo as uploaded.
+- A DNG write. There is no DNG fixture.
 
 ## Graveyard: pivots and corrections
 
@@ -101,6 +102,5 @@
 
 ## Follow-ups and known limitations
 
-- [ ] Confirm `perl` on the deployed runtime before relying on this in release.
 - [ ] Deploy the Functions, then run the migration with `--apply` on each project.
 - Each photo rewrite adds a Storage generation and a few KB to the person's stored bytes.

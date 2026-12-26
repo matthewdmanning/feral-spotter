@@ -5,8 +5,9 @@
  *
  * Everything goes in XMP. Camera-written EXIF is never rewritten
  * (docs/agents/domain.md, Photo EXIF). Fields live in the XMP-feral
- * namespace (functions/exiftool/photo-metadata.config); boxes are MWG
- * regions of type Pet. Left out on purpose: report_injured, manual_time.
+ * namespace (functions/exiftool/photo-metadata.config). Boxes are copied as
+ * uploaded, unconverted; their consumer converts them to a training format.
+ * Left out on purpose: report_injured, manual_time.
  */
 
 /** metadata.json as parsed JSON. Its shape is the client's, so every field is checked. */
@@ -21,16 +22,16 @@ const finite = (value: unknown) =>
 const records = (value: unknown): Json[] =>
   Array.isArray(value) ? value.filter(isRecord) : []
 const fileName = (path: string) => path.slice(path.lastIndexOf('/') + 1)
-/** Six places is under a pixel at 100 MP and keeps float noise out of the XMP. */
-const round = (value: number) => Math.round(value * 1e6) / 1e6
 
-/** A photo's size as a viewer that applies EXIF Orientation shows it. */
-export interface DisplayedSize {
-  width: number
-  height: number
-}
+/** Box corners as uploaded (src/shared/types/BoundingBox.ts). */
+const BOX_FIELDS = [
+  'lowerLeftX',
+  'lowerLeftY',
+  'upperRightX',
+  'upperRightY',
+] as const
 
-/** Cat fields copied into each of its regions, by XMP-feral tag. */
+/** Cat fields copied into each of its CatBoxes entries, by struct field. */
 const CAT_TAGS: Readonly<Record<string, string>> = {
   age: 'CatAge',
   ear_tipped: 'CatEarTipped',
@@ -43,60 +44,29 @@ const CAT_TAGS: Readonly<Record<string, string>> = {
   health_label: 'CatHealth',
 }
 
-/**
- * Use this function to turn one box into an MWG region. Boxes are corners,
- * normalized to the displayed photo, y down (src/shared/types/BoundingBox.ts).
- * An MWG area is its center plus width and height: ExifTool's
- * convert_regions.config computes X = left + W/2.
- */
-function createCatRegion(cat: Json, box: Json): Json | undefined {
-  const left = finite(box.lowerLeftX)
-  const top = finite(box.upperRightY)
-  const right = finite(box.upperRightX)
-  const bottom = finite(box.lowerLeftY)
-  if (left === undefined || top === undefined) return undefined
-  if (right === undefined || bottom === undefined) return undefined
-  if (left < 0 || top < 0 || right > 1 || bottom > 1) return undefined
-  if (right <= left || bottom <= top) return undefined
-
+/** Use this function to copy one box as uploaded, with its cat's fields. */
+function createCatBox(cat: Json, box: Json): Json {
+  const entry: Json = {}
+  for (const field of BOX_FIELDS) entry[field] = box[field]
   const catId = text(cat.local_id)
-  const extensions: Json = {}
-  if (catId) extensions['XMP-feral:CatID'] = catId
+  if (catId) entry.CatID = catId
   for (const [field, tag] of Object.entries(CAT_TAGS)) {
     const value = text(cat[field])
-    if (value) extensions[`XMP-feral:${tag}`] = value
+    if (value) entry[tag] = value
   }
-  if (
-    text(cat.profile_photo_local_id) !== undefined &&
-    cat.profile_photo_local_id === box.photo_local_id
-  )
-    // exiftool-vendored cannot encode a JS boolean; XMP booleans are text.
-    extensions['XMP-feral:CatProfilePhoto'] = 'True'
-  return {
-    Type: 'Pet',
-    ...(catId && { Name: catId }),
-    Area: {
-      X: round((left + right) / 2),
-      Y: round((top + bottom) / 2),
-      W: round(right - left),
-      H: round(bottom - top),
-      Unit: 'normalized',
-    },
-    Extensions: extensions,
-  }
+  return entry
 }
 
 /**
  * Use this function to build the XMP tags for one photo of a Submission.
  * `path` is a JPEG-family path from photo_paths or a DNG from photo_pairs.
- * A DNG shares its JPEG's id, time and location but gets no regions: boxes
+ * A DNG shares its JPEG's id, time and location but gets no boxes: boxes
  * were drawn on the JPEG, whose framing the DNG may not share.
  */
 export function buildEmbeddedPhotoTags(
   metadata: Json,
   path: string,
   owner: { uid: string; submissionId: string },
-  displayedSize?: DisplayedSize,
 ): Json {
   const submission = isRecord(metadata.submission) ? metadata.submission : {}
   const isRaw = path.endsWith('.dng')
@@ -125,23 +95,12 @@ export function buildEmbeddedPhotoTags(
   }
 
   if (!isRaw) {
-    const regions = records(metadata.cats).flatMap((cat) =>
+    const catBoxes = records(metadata.cats).flatMap((cat) =>
       records(cat.boxes)
         .filter((box) => box.cloud_storage_path === path)
-        .map((box) => createCatRegion(cat, box))
-        .filter(isRecord),
+        .map((box) => createCatBox(cat, box)),
     )
-    if (regions.length > 0)
-      tags.RegionInfo = {
-        ...(displayedSize && {
-          AppliedToDimensions: {
-            W: displayedSize.width,
-            H: displayedSize.height,
-            Unit: 'pixel',
-          },
-        }),
-        RegionList: regions,
-      }
+    if (catBoxes.length > 0) tags['XMP-feral:CatBoxes'] = catBoxes
   }
   return Object.fromEntries(
     Object.entries(tags).filter(([, value]) => value !== undefined),

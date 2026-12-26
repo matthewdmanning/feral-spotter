@@ -13,7 +13,6 @@ import {
 } from 'exiftool-vendored'
 import { getStorage } from 'firebase-admin/storage'
 import type { StorageObjectData } from 'firebase-functions/v2/storage'
-import sharp from 'sharp'
 import {
   MAX_PHOTO_BYTES,
   MAX_RAW_PHOTO_BYTES,
@@ -23,7 +22,6 @@ import { parseSubmissionMetadata } from '../uploads/submissionContent'
 import {
   buildEmbeddedPhotoTags,
   listSubmissionPhotoPaths,
-  type DisplayedSize,
 } from './embeddedTags'
 
 /** Custom metadata naming the metadata.json generation a photo was embedded from. */
@@ -51,19 +49,6 @@ export async function writePhotoTags(
   await openPhotoMetadataTool().write(localPath, tags as WriteTags, {
     writeArgs: ['-overwrite_original'],
   })
-}
-
-async function readDisplayedSize(
-  bytes: Buffer,
-): Promise<DisplayedSize | undefined> {
-  try {
-    const { autoOrient } = await sharp(bytes).metadata()
-    return { width: autoOrient.width, height: autoOrient.height }
-  } catch {
-    // HEIC under a .jpg name, for one, may not decode here. Regions stay
-    // normalized, so they are still correct without the size.
-    return undefined
-  }
 }
 
 /** Use this function as the metadata.json finalize handler. */
@@ -117,12 +102,7 @@ export async function embedSubmissionPhotoMetadata(
           throw error
         })
       if (!bytes) continue
-      const tags = buildEmbeddedPhotoTags(
-        metadata,
-        path,
-        object,
-        raw ? undefined : await readDisplayedSize(bytes),
-      )
+      const tags = buildEmbeddedPhotoTags(metadata, path, object)
       const localPath = join(folder, path.slice(path.lastIndexOf('/') + 1))
       await writeFile(localPath, bytes)
       try {
