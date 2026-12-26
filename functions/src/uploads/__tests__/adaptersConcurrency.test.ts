@@ -83,7 +83,7 @@ jest.mock('firebase-admin/auth', () => ({
   }),
 }))
 jest.mock('../../firestoreDb', () => ({
-  openFirestore: () => ({
+  openDefaultFirestore: () => ({
     collection: () => ({
       doc: (uid: string) => ({
         set: async (value: { grants: Record<string, unknown> }) => {

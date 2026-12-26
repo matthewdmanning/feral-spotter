@@ -5,7 +5,7 @@
 import { createHmac } from 'node:crypto'
 import { getAuth } from 'firebase-admin/auth'
 import { getStorage } from 'firebase-admin/storage'
-import { openFirestore } from '../firestoreDb'
+import { openDefaultFirestore } from '../firestoreDb'
 import {
   UPLOAD_GRANTS_COLLECTION,
   isStoredPhotoFileName,
@@ -118,7 +118,7 @@ async function readPointer(
 }
 
 const uploadGrantsDoc = (uid: string) =>
-  openFirestore().collection(UPLOAD_GRANTS_COLLECTION).doc(uid)
+  openDefaultFirestore().collection(UPLOAD_GRANTS_COLLECTION).doc(uid)
 
 /**
  * Use this function to copy one uid's live grants to the document

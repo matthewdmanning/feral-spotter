@@ -31,9 +31,9 @@ Organization data and consent records use server-only Firestore (ADR-0008, ADR-0
     `admitPhotoUpload` function writes it, after counting the object. At most
     10 Submissions per uid hold one at once. The app needs
     `EXPO_PUBLIC_UPLOAD_ADMISSION_URL`.
-  - Storage rules read only the `(default)` Firestore database. A project
-    whose Functions use another database (`FIRESTORE_DATABASE_ID`) refuses
-    every upload. Deploy `admitPhotoUpload` before `storage.rules`.
+  - The grant document lives in the `(default)` database. See
+    [Firestore databases](#firestore-databases). Deploy `admitPhotoUpload`
+    before `storage.rules`.
   - State: `upload-quota/persons/{personId}/ledger.json`, CAS-written.
     Pointers find the person by hashed uid and by an HMAC of the verified email
     (secret `UPLOAD_IDENTITY_KEY`). Erasure blocks new grants and preserves
@@ -85,6 +85,24 @@ Organization data and consent records use server-only Firestore (ADR-0008, ADR-0
   account with the claim skips the verified-email check, and its unproven email
   does not join a person's limits. Without the deployed function and the env
   var there is no claim, so testers need a verified email.
+
+## Firestore databases
+
+- `(default)` is a literal database ID, parentheses included. Firestore
+  gives it to a Standard edition database created without an ID. A chosen
+  ID is 4–63 characters of `[a-z0-9-]`, so `default` names a different
+  database. Source:
+  <https://firebase.google.com/docs/firestore/manage-databases>.
+- Any other database is a named database. SDKs open `(default)` unless given
+  an ID. In Functions, `getFirestore()` with no argument opens it.
+- Storage rules read only `(default)`. Source:
+  <https://firebase.google.com/docs/storage/security/rules-conditions>.
+  Every project needs a `(default)` database, even when its other data lives
+  in a named one.
+- Functions open the database the deployment targets with `openFirestore()`
+  (`FIRESTORE_DATABASE_ID`). Documents that `storage.rules` read, such as
+  `uploadGrants/{uid}`, use `openDefaultFirestore()`. Both live in
+  `functions/src/firestoreDb.ts`. Do not call `getFirestore()` elsewhere.
 
 ## Live project can lag the repo
 
@@ -155,8 +173,7 @@ Functions params follow the Firebase standard:
   - `FUNCTIONS_REGION`: the region of every function. The default is
     `us-central1`.
   - `FIRESTORE_DATABASE_ID`: the Firestore database. The default is
-    `(default)`. Code opens it through `openFirestore()` in
-    `functions/src/firestoreDb.ts`. Do not call `getFirestore()` directly.
+    `(default)`. See [Firestore databases](#firestore-databases).
   - `SUBMISSION_BACKUP_BUCKET`: an empty value turns off submission backups.
     The CLI still needs the line in a non-interactive deploy.
 - Secrets (`defineSecret`): Secret Manager. The emulator reads them there
