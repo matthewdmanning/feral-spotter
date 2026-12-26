@@ -3,7 +3,7 @@
  * "Choose from Library" entrypoint (#104): picks straight into the shared
  * photo pool, no staging/review screen — mirrors the camera's direct-add.
  * Location and time follow ADR 0002/0003: a Library-sourced draft forces
- * `location_type: 'pin'` (Map picker confirms it), and time comes from
+ * `location_source: 'pin'` (Map picker confirms it), and time comes from
  * EXIF `DateTime` when every picked photo has it, else falls back to manual.
  */
 
@@ -53,7 +53,7 @@ export interface LibraryPhotoPickerResult {
 
 export function useLibraryPhotoPicker(): LibraryPhotoPickerResult {
   const addPhotos = usePhotoStore((s) => s.addPhotos)
-  const setLocationType = useSubmissionStore((s) => s.setLocationType)
+  const setLocationSource = useSubmissionStore((s) => s.setLocationSource)
   const setLibraryTime = useSubmissionStore((s) => s.setLibraryTime)
 
   const pickFromLibrary = useCallback(
@@ -131,7 +131,7 @@ export function useLibraryPhotoPicker(): LibraryPhotoPickerResult {
 
       // A draft is single-source by construction (ADR 0002 amendment): the
       // Home screen guard guarantees the pool was empty before this pick.
-      if (isFirstPick) setLocationType('pin')
+      if (isFirstPick) setLocationSource('pin')
 
       // Classified over the whole pool, not this batch: "Select More Photos"
       // must not let a batch with EXIF time override a manual time the first
@@ -139,12 +139,12 @@ export function useLibraryPhotoPicker(): LibraryPhotoPickerResult {
       const capturedAts = usePhotoStore
         .getState()
         .photos.map((photo) => parseExifDateTime(photo.exif?.timestamp))
-      const { time_type, captured_at } = classifyLibraryPickTime(capturedAts)
-      setLibraryTime({ time_type, captured_at })
+      const { time_source, captured_at } = classifyLibraryPickTime(capturedAts)
+      setLibraryTime({ time_source, captured_at })
 
       if (!stayOnScreen) router.navigate('/submission/create')
     },
-    [addPhotos, setLocationType, setLibraryTime],
+    [addPhotos, setLocationSource, setLibraryTime],
   )
 
   return { pickFromLibrary }

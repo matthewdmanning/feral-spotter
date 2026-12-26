@@ -44,6 +44,24 @@ Organization data and consent records use server-only Firestore (ADR-0008, ADR-0
   [ADR-0005](../adr/0005-firebase-storage-for-uploads.md). Not a database
   write. The client writes it to Storage, but only with an upload grant from
   `admitPhotoUpload`, like a photo.
+- **Embedded Sighting metadata (#623)**: when `metadata.json` lands,
+  `onSubmissionEmbedPhotoMetadata` writes each listed photo's Sighting data
+  into its XMP with ExifTool (`exiftool-vendored`). JPEG and DNG are edited
+  in place, not re-encoded. Photo EXIF is untouched.
+  - Fields use the `XMP-feral` namespace in
+    `functions/exiftool/photo-metadata.config`. Boxes are MWG regions of
+    type `Pet`, on the JPEG only.
+  - A rewrite keeps the photo's `contentType` and custom metadata and adds
+    `embedded_metadata_generation`. A photo already at that generation is
+    skipped. A photo that would reach its size cap stays as uploaded.
+  - On Linux, `exiftool-vendored` needs `perl`.
+  - Organization sharing and backup crops strip XMP, so shared copies carry
+    none of it.
+- **Rename migration (#623)**: `scripts/migrate-submission-source-fields.mjs`
+  renames `location_type`/`time_type` to `location_source`/`time_source` in
+  stored `metadata.json` files and Firestore submission backups. Dry run
+  unless `--apply`. Deploy and build the Functions first: each rewritten
+  `metadata.json` re-runs the finalize triggers, which embed and back up.
 - **Switch to email sign-in (#400)**: a Google, Apple or Facebook account
   first adds a password for its own verified email, then the
   `unlinkSignInProvider` callable unlinks the provider. The callable enforces

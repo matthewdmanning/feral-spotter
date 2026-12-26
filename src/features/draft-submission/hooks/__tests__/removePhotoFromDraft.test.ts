@@ -107,10 +107,10 @@ describe('draft location and time after a removal', () => {
       exif: { timestamp: '2026:08:01 09:00:00' },
     })
     const submission = useSubmissionStore.getState()
-    submission.setLocationType('pin')
+    submission.setLocationSource('pin')
     submission.setSubmissionLocation({ latitude: 34.68, longitude: -82.83 })
     submission.setLibraryTime({
-      time_type: 'device',
+      time_source: 'device',
       captured_at: exifIso('2026:08:01 09:00:00'),
     })
   })
@@ -120,10 +120,10 @@ describe('draft location and time after a removal', () => {
     removePhotoFromDraft('p2')
 
     expect(useSubmissionStore.getState().submission).toMatchObject({
-      location_type: 'device',
+      location_source: 'device',
       latitude: undefined,
       longitude: undefined,
-      time_type: 'device',
+      time_source: 'device',
       captured_at: undefined,
       manual_time: undefined,
     })
@@ -133,21 +133,21 @@ describe('draft location and time after a removal', () => {
     removePhotoFromDraft('p2')
 
     expect(useSubmissionStore.getState().submission).toMatchObject({
-      location_type: 'pin',
+      location_source: 'pin',
       latitude: 34.68,
-      time_type: 'device',
+      time_source: 'device',
       captured_at: exifIso('2026:08:01 10:00:00'),
     })
   })
 
   it('leaves manual time once the photo without EXIF time is removed', () => {
     usePhotoStore.getState().updatePhoto('p2', { exif: undefined })
-    useSubmissionStore.getState().setLibraryTime({ time_type: 'manual' })
+    useSubmissionStore.getState().setLibraryTime({ time_source: 'manual' })
 
     removePhotoFromDraft('p2')
 
     expect(useSubmissionStore.getState().submission).toMatchObject({
-      time_type: 'device',
+      time_source: 'device',
       captured_at: exifIso('2026:08:01 10:00:00'),
     })
   })

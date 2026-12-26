@@ -13,7 +13,7 @@ export function queuedSubmission(
     id: 'sub',
     uid: 'u1',
     cacheId: 'row',
-    submission: { location_type: 'device', time_type: 'device' },
+    submission: { location_source: 'device', time_source: 'device' },
     cats: [],
     boxes: {},
     photos: [],

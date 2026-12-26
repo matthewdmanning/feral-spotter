@@ -41,8 +41,8 @@ const URL = 'https://places.test/searchPlaces'
 const PLACE = { latitude: 37.5, longitude: -122.5 }
 const MOVED = { latitude: 10, longitude: 20 }
 const DRAFT: SubmissionDraft = {
-  location_type: 'device',
-  time_type: 'manual',
+  location_source: 'device',
+  time_source: 'manual',
   manual_time: '2026-10-21T12:30:00.000Z',
 }
 
@@ -150,7 +150,7 @@ const testParams = {
     },
     confirmed: () => {
       expect(useSubmissionStore.getState().submission).toMatchObject({
-        location_type: 'pin',
+        location_source: 'pin',
         ...MOVED,
         accuracy: null,
       })

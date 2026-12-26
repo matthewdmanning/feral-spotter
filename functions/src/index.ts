@@ -51,6 +51,7 @@ import { handleUnlinkSignInProvider } from './auth/unlinkSignInProvider'
 import { handleConsentRecords } from './consent/consentRecords'
 import { firestoreConsentDb } from './consent/firestoreConsentDb'
 import { backupSubmission } from './backups/submissionBackup'
+import { embedSubmissionPhotoMetadata } from './photoMetadata/embedPhotoMetadata'
 import { handlePlaceSearch } from './places/placeSearch'
 import { onSchedule } from 'firebase-functions/v2/scheduler'
 import type { AuthBlockingEvent } from 'firebase-functions/v2/identity'
@@ -163,6 +164,13 @@ export const onSubmissionSubmitted = onObjectFinalized(
 export const onSubmissionDeleted = onObjectDeleted(
   { bucket: BUCKET_NAME, retry: true },
   (event) => syncCapForObject(event.data.name),
+)
+
+// #623: each photo file carries its own Sighting metadata. /tmp is memory,
+// and a DNG can be 64 MiB, so one event at a time.
+export const onSubmissionEmbedPhotoMetadata = onObjectFinalized(
+  { bucket: BUCKET_NAME, memory: '1GiB', concurrency: 1, retry: true },
+  ({ data }) => embedSubmissionPhotoMetadata(BUCKET_NAME, data),
 )
 
 export const onSubmissionBackup = onObjectFinalized(
