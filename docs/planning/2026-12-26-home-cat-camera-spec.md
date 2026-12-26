@@ -6,32 +6,38 @@
 
 ## Purpose
 
-An Android and iPhone app that collects photos of testers' own cats at home. The
-photos have two uses:
+An Android and iPhone app that collects photos of people's own cats at home,
+with the conditions and camera settings of each photo. It only collects data.
+Training, testing and labelling models happen elsewhere.
 
-1. **Compare camera settings** under known light, motion and distance.
-2. **Train computer vision models.**
+The photos serve two uses, which shape what the app asks for:
 
-It is a data collection tool, not a consumer photo app. Testers are a small,
-invited group.
+1. **Comparing camera settings** under known light, motion and distance.
+2. **Computer vision** that tells cats apart (re-identification) and locates body
+   key points.
+
+It is not a personal photo app. It starts with a small invited group and will
+later be released to the public.
 
 ## Settled by the owner, 2026-12-26
 
-| Question   | Decision                                                              |
-| ---------- | --------------------------------------------------------------------- |
-| Purpose    | Camera settings tests and model training. Not personal photography    |
-| Platforms  | Android and iPhone                                                    |
-| Delivery   | Direct upload to a Google bucket separate from FeralSpotter's. No ZIP |
-| Testers    | A small group                                                         |
-| Conditions | Exact levels come later                                               |
+| Question         | Decision                                                              |
+| ---------------- | --------------------------------------------------------------------- |
+| Scope            | Data collection only                                                  |
+| Model goals      | Re-identification and key points                                      |
+| Platforms        | Android and iPhone                                                    |
+| Delivery         | Direct upload to a Google bucket separate from FeralSpotter's. No ZIP |
+| Audience         | A small group first, the public later                                 |
+| Conditions       | Exact levels come later                                               |
+| Exposure and ISO | Recorded by FeralSpotter too, with shared code                        |
 
 ## Still to answer
 
-1. **What should the models learn?** Finding a cat, outlining it, or telling cats
-   apart need different labels. This also decides who draws the labels.
+1. **Where is the latest iPhone camera work?** See
+   [Camera work](#camera-work). No pushed branch has more than `main`.
 2. **Is there an Apple Developer account and a Mac, or a paid iOS build
    service?** The repo has neither an iOS bundle identifier nor any CI that
-   compiles Swift. iPhone testing cannot start without one.
+   compiles Swift.
 
 ## Terms
 
@@ -80,11 +86,12 @@ distant cat's pixel size, but not its noise or focus error.
 1. **Sign in** with an invited email and password.
 2. **Consent.** Covers camera tests, model training, storage and deletion.
 3. **Add a cat.** Nickname, coat colour, pattern and hair length, using the
-   existing cat attribute values. Several cats are allowed.
+   existing cat attribute values. Then shoot its identity set.
 4. **Pick a setup** from the plan. One short instruction says what to do.
 5. **Shoot.** The app switches configs itself and shows progress. It shoots the
    whole set before review, to keep the photos close in time.
-6. **Review.** Confirm the light, motion and distance that actually happened.
+6. **Review.** Confirm the cat, view, light, motion and distance that actually
+   happened.
    Delete photos with no cat, or with anything private in view.
 7. **Upload.** Kept photos queue and upload in the background of normal use.
    Nothing uploads before review.
@@ -101,35 +108,43 @@ means play.
 
 ## Camera work
 
-The existing camera module already runs on both platforms, but they are uneven.
-This is the largest piece of work.
+Both apps share one camera module, so this work belongs in that module and
+FeralSpotter gets it too.
 
-| Capability                      | Android today                            | iPhone today                |
-| ------------------------------- | ---------------------------------------- | --------------------------- |
-| Detail and motion priorities    | Yes                                      | Yes, with different meaning |
-| Field conditions                | Four                                     | None                        |
-| Unprocessed photo (DNG)         | In two Field conditions, where supported | None                        |
-| Reports requested settings      | Yes, `captureSettings`                   | No                          |
-| Reports actual exposure and ISO | Not from the module                      | Not from the module         |
-| Fixed exposure time or ISO      | No                                       | No                          |
+What `main` has today:
+
+| Capability                    | Android                                  | iPhone                      |
+| ----------------------------- | ---------------------------------------- | --------------------------- |
+| Preview, capture, focus, zoom | Yes                                      | Yes                         |
+| Detail and motion priorities  | Yes                                      | Yes, with different meaning |
+| Reports requested settings    | Yes, `captureSettings`                   | No                          |
+| Reports actual exposure, ISO  | No                                       | No                          |
+| Unprocessed photo (DNG)       | In two Field conditions, where supported | No                          |
+| Field conditions              | Four                                     | No                          |
+| Fixed exposure time or ISO    | No                                       | No                          |
+
+**The iPhone work may be further along than this.** The owner reports it is
+almost finished, possibly on another branch. On 2026-12-26 no pushed branch had
+newer iPhone code than `main`, and no pushed commit had iPhone DNG, ISO or
+`captureSettings` code. Find and push that work before planning the gaps below.
 
 Work needed, in order:
 
-1. **Report what ran, on both platforms:** exposure time, ISO, aperture, focal
-   length and lens. Read them from the capture or the JPEG's EXIF. Without this
-   a settings test cannot be trusted.
-2. **iPhone `captureSettings`,** to match Android.
+1. **Actual exposure and ISO, on both platforms, in FeralSpotter first.** Also
+   aperture, focal length and lens. Return them in `captureSettings`.
+   FeralSpotter already copies every entry there onto the stored photo, so it
+   needs little app code. Ship this as its own FeralSpotter change.
+2. **The rest of `captureSettings` on iPhone,** to match Android.
 3. **iPhone DNG,** where the phone supports it.
 4. **Explicit settings,** such as a shutter limit or fixed ISO, passed through
-   the shared contract in `modules/native-identification-camera/src/types.ts`.
-   Decide which ones once the first comparisons are in.
+   `modules/native-identification-camera/src/types.ts`. Choose them after the
+   first comparisons.
 
-Items 1 to 3 are needed for v1. Until item 4, configs are limited to what each
-platform already offers. A config never spans both platforms: the same name can
-behave differently on each, so compare configs within a phone model.
+Items 1 to 3 are needed for v1. A config never spans both platforms: the same
+name can behave differently on each, so compare configs within a phone model.
 
-All changes must leave FeralSpotter's defaults unchanged. A change to Android's
-camera core also affects the native camera app.
+FeralSpotter's capture defaults must not change. A change to Android's camera
+core also affects the native camera app.
 
 ## Upload and storage
 
@@ -156,9 +171,8 @@ plans/current.json                              # read-only to testers
 - Rules allow only invited testers, their own folder, known file names, image
   types and size limits. Use a separate tester claim, so FeralSpotter testers
   are not let in by accident.
-- FeralSpotter's quota ledger is not reused. An invited group plus size limits
-  and a budget alert is enough at this scale. Add quotas before any wider
-  release.
+- For the invited group, size limits and a budget alert are enough. The public
+  release needs per-person quotas; see [Public release](#public-release).
 
 **Shared accounts:** one Firebase project means one account can use both apps.
 Deleting that account in either app must delete data in both buckets. The
@@ -169,7 +183,8 @@ the first tester uploads.
 
 | Group    | Fields                                                             |
 | -------- | ------------------------------------------------------------------ |
-| Identity | Photo, cat and photo set IDs, account ID, capture time             |
+| Identity | Photo, cat, household and photo set IDs, account ID, capture time  |
+| Cat      | View, whole body or not, partly hidden, collar, other cats present |
 | Plan     | Plan version, planned setup, confirmed setup, order within the set |
 | Camera   | Config name, requested settings, actual settings                   |
 | Phone    | Platform, model, OS version, app version                           |
@@ -179,26 +194,58 @@ Include a schema version. Android can add a room light reading from its light
 sensor where present. Treat it as optional: this spec assumes no iPhone
 equivalent.
 
-## Using the photos for training
+## What the model goals ask of collection
 
-- Split training and test data by household, never by photo. Photos in one set
-  are near copies, so a random split would make a model look better than it is.
-- Keep the raw collection unchanged. Labels go in separate files that point to
-  photo IDs.
-- Label outside the app in v1. The existing Box Annotation screen is tied to a
-  Sighting draft, so reusing it is real work.
-- Home photos show pets in rooms, not feral cats outdoors. Test any model on
-  field photos before using it there.
+**Re-identification** needs the same cat many times, looking different, with its
+identity always right:
+
+- Adding a cat starts with an **identity set**: left side, right side, front and
+  face, in good light. Coat markings differ by side.
+- Prompt for the same cat again on later days and in other rooms. Many photos
+  from one sitting are near copies and add little.
+- One cat gets one ID per household. Two people in one home should join the same
+  household, not add the same cat twice.
+- With several cats in the home, the tester confirms which cat is shown. Photos
+  with more than one cat are marked as such.
+- Record whether the cat wears a collar. It can identify a cat by accident.
+
+**Key points** need visible bodies in varied poses:
+
+- Ask for the whole body in frame in most photos.
+- Vary the pose: standing, walking, sitting, lying and stretching.
+- Record the view: left, right, front, back or above.
+- Keep partly hidden cats, but mark them.
+
+The app does not draw key points or boxes.
 
 ## Privacy
 
 - New consent text is needed. The current text covers Sightings only.
-- Say plainly that photos train models, who can see them, and how long they are
-  kept.
-- Say that deletion removes stored photos, but cannot undo a model already
-  trained on them. Keep a list of the photo IDs behind each trained model.
+- Say plainly that photos are used for camera research and computer vision, who
+  can see them, and how long they are kept.
+- Say that deletion removes stored photos, but cannot undo research already done
+  with them.
 - Request no location permission. Check that uploaded files contain no GPS.
-- Review reminds testers to look for people, screens, mail and addresses.
+- Review reminds people to look for people, screens, mail and addresses.
+
+An unmerged proposal for per-purpose consent exists on the
+`docs/data-use-consent-tags` pull request (#540). Settle it before public
+release, because consent cannot be widened later for photos already collected.
+
+## Public release
+
+Not in v1, but v1 must not block it. Collect these from day one, because they
+cannot be added to old photos: consent version, household, schema version and
+plan version.
+
+Before opening to the public, add:
+
+- Open registration, with Google and Apple sign-in.
+- Per-person upload quotas, following FeralSpotter's upload admission.
+- A way to find and remove photos that are not cats, or that show people.
+- In-app account deletion, a published privacy policy and store listings.
+- A budget for storage at public scale. DNGs dominate it, so the plan decides
+  which setups save them.
 
 ## Code
 
@@ -236,14 +283,15 @@ native and never import from `src/`. This plan needs an exception for
 
 ## Phases
 
-1. **Proof.** An empty app builds and opens the shared camera on one Android
-   phone and one iPhone. Answer the two open questions.
-2. **Trustworthy captures.** Camera work items 1 to 3.
+1. **FeralSpotter change.** Actual exposure and ISO in the shared camera module.
+2. **Proof.** An empty app builds and opens the shared camera on one Android
+   phone and one iPhone. The remaining camera gaps are closed.
 3. **Collection.** Sign-in, consent, cats, plan, capture and review.
 4. **Upload.** New bucket, rules, queue, sweep and deletion.
 5. **Pilot.** The owner sets the real plan. Two or three homes test it. Check the
    data can answer a settings question before inviting everyone.
-6. **Explicit settings and labels,** guided by the pilot.
+6. **Explicit settings,** guided by the pilot.
+7. **Public release.**
 
 ## Done when
 
@@ -258,8 +306,8 @@ native and never import from `src/`. This plan needs an exception for
 
 ## Not in v1
 
-Public release, analytics, video, front camera, gallery imports, on-device cat
-detection, and drawing labels in the app.
+Public release, analytics, video, front camera, gallery imports and on-device cat
+detection. Labelling, training and testing models are never part of this app.
 
 ## Not verified
 
