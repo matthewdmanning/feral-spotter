@@ -6,184 +6,264 @@
 
 ## Purpose
 
-Owners photograph their own cats at home. The app guides them through known
-combinations of light, motion and distance, including ideal conditions. Each
-photo is saved with the conditions it was taken under.
+An Android and iPhone app that collects photos of testers' own cats at home. The
+photos have two uses:
 
-**Assumption:** the photos are for testing and improving how we photograph and
-recognise cats. The request did not say so. If the goal is a consumer photo
-app, the guided plan below is the wrong centre for it.
+1. **Compare camera settings** under known light, motion and distance.
+2. **Train computer vision models.**
 
-What this gives that Sightings cannot: the cat's identity is known, the same
-cat appears in every condition, and there is an ideal photo to compare against.
+It is a data collection tool, not a consumer photo app. Testers are a small,
+invited group.
 
-## Decisions to confirm
+## Settled by the owner, 2026-12-26
 
-| #   | Question                        | Recommendation                               | If you choose otherwise                                                               |
-| --- | ------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
-| 1   | Which code base?                | Native Android, beside the native camera app | An Expo app adds iOS, but its camera screen is tied to the draft, location and upload |
-| 2   | How do photos leave?            | v1 exports a ZIP through the share sheet     | Upload from day one needs sign-in, consent, rules and quota work first                |
-| 3   | Who takes part?                 | A small group you know, on Android           | Public release needs the upload phase and a privacy review                            |
-| 4   | Are the condition levels right? | The three-by-three-by-three grid below       | Change the grid before building; it shapes the data                                   |
+| Question   | Decision                                                              |
+| ---------- | --------------------------------------------------------------------- |
+| Purpose    | Camera settings tests and model training. Not personal photography    |
+| Platforms  | Android and iPhone                                                    |
+| Delivery   | Direct upload to a Google bucket separate from FeralSpotter's. No ZIP |
+| Testers    | A small group                                                         |
+| Conditions | Exact levels come later                                               |
 
-Field conditions run on Android only, so an iPhone version would compare fewer
-camera modes whichever code base is used.
+## Still to answer
+
+1. **What should the models learn?** Finding a cat, outlining it, or telling cats
+   apart need different labels. This also decides who draws the labels.
+2. **Is there an Apple Developer account and a Mac, or a paid iOS build
+   service?** The repo has neither an iOS bundle identifier nor any CI that
+   compiles Swift. iPhone testing cannot start without one.
 
 ## Terms
 
-These are new. Add them to [domain.md](../agents/domain.md) if the spec is
-accepted. This is not a Submission or a Sighting, so do not use those words.
+New terms, to add to [domain.md](../agents/domain.md) if this is accepted. These
+photos are not Submissions or Sightings.
 
-- **Setup:** one combination of light, motion and distance.
-- **Reference setup:** bright, still and near. These are the ideal conditions.
-- **Capture plan:** the list of setups to shoot for one cat.
-- **Field condition:** keeps its existing meaning, a camera config. A setup
-  describes the room and the cat; a Field condition describes the camera.
+- **Setup:** one combination of light, motion and distance. It describes the
+  room and the cat.
+- **Reference setup:** the ideal conditions.
+- **Camera config:** one named set of requested camera settings, for one
+  platform. Android's Field conditions are examples.
+- **Capture plan:** the versioned list of setups, and the camera configs to
+  shoot in each.
+- **Photo set:** the photos of one setup taken together, one or more per config.
 
-## The conditions
+## Capture plan
 
-| Axis     | Level 1 (ideal)              | Level 2                    | Level 3                |
-| -------- | ---------------------------- | -------------------------- | ---------------------- |
-| Light    | Bright: daylight by a window | Indoor: normal room lights | Dim: one lamp, evening |
-| Motion   | Still: resting               | Slow: walking, grooming    | Fast: chasing a toy    |
-| Distance | Near: about 1 m              | Middle: about 2.5 m        | Far: 5 m or more       |
+Because the conditions are not final, they are data, not code. The app downloads
+the plan as JSON from the new bucket and keeps the last good copy offline. A
+default plan ships with the app. Changing levels, configs or photo counts then
+needs no new build. Every photo records its plan version, so old photos keep
+their original meaning.
 
-That makes 27 setups, too many to ask of every owner. Split them:
+Placeholder grid, to show the shape only:
 
-- **Core set, 7 setups:** the Reference setup, then six that each change one
-  axis. This shows what each condition costs by itself.
-- **Extended set, 20 setups:** the remaining combinations, optional.
+| Axis     | Ideal  | Harder | Hardest |
+| -------- | ------ | ------ | ------- |
+| Light    | Bright | Indoor | Dim     |
+| Motion   | Still  | Slow   | Fast    |
+| Distance | Near   | Middle | Far     |
 
-**Camera modes:** shoot three photos in Standard for every setup. Where a Field
-condition fits, shoot three more in it: `fine_detail` for the Reference setup,
-`low_light` for dim, `distant_motion` for fast. Add `night` for dim and still
-where the phone has it. Without the Standard photos, a dim photo's quality
-could not be separated from the mode that took it.
+Rules that hold whatever the levels are:
 
-The core set is therefore 30 photos per cat, or 33 with Night. `fine_detail`
-and `low_light` also save a DNG where supported. At the roughly 25 MB per DNG
-in our [camera notes](../references/2026-11-15-android-camera-config-synthesis.md),
-that is about 150 MB per cat, plus the JPEGs.
+- Always include the Reference setup.
+- Shoot a common baseline config in every setup. Otherwise the effect of the
+  room cannot be separated from the effect of the settings.
+- Rotate the config order between photo sets. The cat and light change during a
+  set, so a fixed order would favour one config.
+- Allow setups to be skipped. A cat will not perform all of them.
 
-**Limit:** homes cannot reproduce the 10–20 m field distance. Home photos can be
-scaled down to match a distant cat's size in pixels, but that does not reproduce
-its noise or focus error. Do not treat Far as a field-distance test.
+Homes cannot reproduce the 10–20 m field distance. Scaling a photo down matches a
+distant cat's pixel size, but not its noise or focus error.
 
-## User flow
+## Tester flow
 
-1. **Welcome.** What is collected, what to keep out of frame, and cat safety.
-2. **Add a cat.** Nickname, coat colour, pattern and hair length. Use the
+1. **Sign in** with an invited email and password.
+2. **Consent.** Covers camera tests, model training, storage and deletion.
+3. **Add a cat.** Nickname, coat colour, pattern and hair length, using the
    existing cat attribute values. Several cats are allowed.
-3. **Capture plan.** A checklist for one cat, Reference setup first. Owners can
-   do setups in any order, over many days, and skip any of them.
-4. **Setup card.** One instruction, such as "Dim room, cat resting, about 1 m
-   away". It shows the live light reading.
-5. **Camera.** Shutter, tap to focus and pinch zoom. The app sets the mode and
-   shows progress, such as "2 of 3". Lens is back only.
-6. **Review.** Keep or retake. The owner confirms the light, motion and distance
-   that actually happened, because cats do not follow plans. A photo that lands
-   in a different setup counts there; it is not wasted.
-7. **Export.** One ZIP per cat, sent through the share sheet.
+4. **Pick a setup** from the plan. One short instruction says what to do.
+5. **Shoot.** The app switches configs itself and shows progress. It shoots the
+   whole set before review, to keep the photos close in time.
+6. **Review.** Confirm the light, motion and distance that actually happened.
+   Delete photos with no cat, or with anything private in view.
+7. **Upload.** Kept photos queue and upload in the background of normal use.
+   Nothing uploads before review.
 
-Blurred and noisy photos are wanted. Review must not tell owners to retake a
-photo for blur, only when the cat is missing or something private is visible.
+Blurred and noisy photos are wanted. Review never asks for a retake because of
+blur.
 
-### Cat safety and privacy
+**Camera rules:** flash is always off, because it changes the light being tested
+and can disturb the cat. Pinch zoom is off: it only magnifies the preview on
+Android, but crops the photo on iPhone. Back lens only.
 
-- Flash is always off. It would also change the light being tested. The
-  existing app defaults to auto, so this must be set explicitly.
-- Never ask owners to hold, chase or startle a cat. Fast motion means play.
-- No location permission, and no GPS in photos or the manifest.
-- Review reminds owners to check for people, screens, mail and addresses.
-- Photos stay in the app until the owner exports or deletes them.
+**Cat safety:** never ask a tester to hold, chase or startle a cat. Fast motion
+means play.
 
-## What gets recorded
+## Camera work
 
-Every photo gets one record in `manifest.json`:
+The existing camera module already runs on both platforms, but they are uneven.
+This is the largest piece of work.
 
-| Group    | Fields                                                    | Source                         |
-| -------- | --------------------------------------------------------- | ------------------------------ |
-| Identity | Random install ID, cat ID, photo ID, capture time         | App                            |
-| Setup    | Planned and confirmed light, motion and distance          | Capture plan, owner            |
-| Measured | Room light in lux                                         | Phone light sensor, if present |
-| Exposure | Exposure time, ISO, aperture, focal length                | JPEG EXIF                      |
-| Camera   | Phone model, requested mode, and all of `captureSettings` | Camera core                    |
-| Files    | JPEG and DNG names, width, height, checksum               | App                            |
+| Capability                      | Android today                            | iPhone today                |
+| ------------------------------- | ---------------------------------------- | --------------------------- |
+| Detail and motion priorities    | Yes                                      | Yes, with different meaning |
+| Field conditions                | Four                                     | None                        |
+| Unprocessed photo (DNG)         | In two Field conditions, where supported | None                        |
+| Reports requested settings      | Yes, `captureSettings`                   | No                          |
+| Reports actual exposure and ISO | Not from the module                      | Not from the module         |
+| Fixed exposure time or ISO      | No                                       | No                          |
 
-The manifest also carries a schema version and the app version.
+Work needed, in order:
 
-The light sensor usually faces the owner, not the cat, so lux is supporting
-evidence and never overrides the owner's answer. Set the lux bands from pilot
-data. Distance is an estimate in v1.
+1. **Report what ran, on both platforms:** exposure time, ISO, aperture, focal
+   length and lens. Read them from the capture or the JPEG's EXIF. Without this
+   a settings test cannot be trusted.
+2. **iPhone `captureSettings`,** to match Android.
+3. **iPhone DNG,** where the phone supports it.
+4. **Explicit settings,** such as a shutter limit or fixed ISO, passed through
+   the shared contract in `modules/native-identification-camera/src/types.ts`.
+   Decide which ones once the first comparisons are in.
 
-## Reuse
+Items 1 to 3 are needed for v1. Until item 4, configs are limited to what each
+platform already offers. A config never spans both platforms: the same name can
+behave differently on each, so compare configs within a phone model.
 
-| Piece                                                     | Use                                                      |
-| --------------------------------------------------------- | -------------------------------------------------------- |
-| Camera core (`CameraSessionController`, `FieldCondition`) | As is. It already accepts custom output folders          |
-| `CapturedPhoto.captureSettings`                           | As is, copied into the manifest                          |
-| `CameraPreviewContainer`, `SubjectBox`, `DecodeSampling`  | Move to a shared UI module                               |
-| `PhotoSharer`                                             | Move, then extend to share a ZIP                         |
-| `CameraScreen`, `ReviewScreen`, `CameraViewModel`         | Pattern only; the flow differs                           |
-| `CaptureStorage`                                          | Not reused. It uses the cache and deletes after 24 hours |
-| Upload admission, consent records, `storage.rules`        | Upload phase only, as patterns                           |
+All changes must leave FeralSpotter's defaults unchanged. A change to Android's
+camera core also affects the native camera app.
 
-New code: cats, capture plan, setup card, light reading, manifest and ZIP.
+## Upload and storage
 
-### Where it goes
-
-Add modules to the existing Gradle project, so both apps share one toolchain
-and one CI workflow:
+**Recommendation:** a new bucket in the existing Firebase project. It reuses
+sign-in and deployment. Create it through Firebase: an imported bucket once
+failed with a 412 permission error
+([ADR 0005](../adr/0005-firebase-storage-for-uploads.md)).
 
 ```
-apps/feral-camera-android/
-├── core/        # existing, shared camera core
-├── camera-ui/   # new, pieces moved out of app/
-├── app/         # existing native camera app
-└── home-cat/    # new app, com.mmanning.homecatcamera
+home-cats/{uid}/{catId}/{photoId}/photo.jpg
+home-cats/{uid}/{catId}/{photoId}/raw.dng       # when present
+home-cats/{uid}/{catId}/{photoId}/record.json   # written last
+plans/current.json                              # read-only to testers
 ```
 
-This follows [ADR 0010](../adr/0010-shared-android-camera-core.md): share the
-code, do not copy it. It stretches the "one self-contained project each" rule in
-[PROJECT_STRUCTURE.md](../PROJECT_STRUCTURE.md), which needs a matching edit.
+- `record.json` marks a photo as complete. A scheduled job removes old photos
+  that never got one. FeralSpotter's sweep uses the same idea.
+- Files upload byte for byte. No resizing or recompression.
+- The app keeps its copy until all of a photo's files are stored.
+- Uploads wait for Wi-Fi by default. A DNG is roughly 25 MB in our
+  [camera notes](../references/2026-11-15-android-camera-config-synthesis.md).
+- The new bucket gets its own rules file and deploy target. Firebase supports
+  [separate targets per bucket](https://firebase.google.com/docs/cli/targets).
+- Rules allow only invited testers, their own folder, known file names, image
+  types and size limits. Use a separate tester claim, so FeralSpotter testers
+  are not let in by accident.
+- FeralSpotter's quota ledger is not reused. An invited group plus size limits
+  and a budget alert is enough at this scale. Add quotas before any wider
+  release.
 
-Photos live in permanent app storage. The plan and records need a small local
-database; choose it at build time.
+**Shared accounts:** one Firebase project means one account can use both apps.
+Deleting that account in either app must delete data in both buckets. The
+current deletion code covers only FeralSpotter's bucket, so extend it before
+the first tester uploads.
+
+## What each photo records
+
+| Group    | Fields                                                             |
+| -------- | ------------------------------------------------------------------ |
+| Identity | Photo, cat and photo set IDs, account ID, capture time             |
+| Plan     | Plan version, planned setup, confirmed setup, order within the set |
+| Camera   | Config name, requested settings, actual settings                   |
+| Phone    | Platform, model, OS version, app version                           |
+| Files    | Names, dimensions, sizes, checksums                                |
+
+Include a schema version. Android can add a room light reading from its light
+sensor where present. Treat it as optional: this spec assumes no iPhone
+equivalent.
+
+## Using the photos for training
+
+- Split training and test data by household, never by photo. Photos in one set
+  are near copies, so a random split would make a model look better than it is.
+- Keep the raw collection unchanged. Labels go in separate files that point to
+  photo IDs.
+- Label outside the app in v1. The existing Box Annotation screen is tied to a
+  Sighting draft, so reusing it is real work.
+- Home photos show pets in rooms, not feral cats outdoors. Test any model on
+  field photos before using it there.
+
+## Privacy
+
+- New consent text is needed. The current text covers Sightings only.
+- Say plainly that photos train models, who can see them, and how long they are
+  kept.
+- Say that deletion removes stored photos, but cannot undo a model already
+  trained on them. Keep a list of the photo IDs behind each trained model.
+- Request no location permission. Check that uploaded files contain no GPS.
+- Review reminds testers to look for people, screens, mail and addresses.
+
+## Code
+
+One Expo app in this repo, separate from FeralSpotter's:
+
+```
+apps/home-cat/          # new Expo app: own app config, package.json and routes
+modules/                # existing camera module, shared
+src/shared/             # existing UI kit and theme, shared
+functions/              # new functions for the tester claim, sweep and deletion
+storage.home-cat.rules  # new
+```
+
+| Existing piece                         | Use                                                   |
+| -------------------------------------- | ----------------------------------------------------- |
+| `modules/native-identification-camera` | Shared, extended as above                             |
+| `src/shared/ui`, themes, cat types     | Shared                                                |
+| Email sign-in and consent records      | Reuse the approach; new consent kind and text         |
+| Upload queue and `firebaseUpload.ts`   | Pattern only; both assume Submissions and photo slots |
+| Camera screen and its hooks            | Pattern only; tied to the draft, location and upload  |
+| `apps/feral-camera-android`            | Not used; it has no iPhone version                    |
+
+**Why not a FeralSpotter build variant?** It would carry the Sighting code,
+location permission and release schedule into a research tool.
+
+**Needs a proof first:** Expo can link local modules from a
+[configured folder](https://docs.expo.dev/modules/autolinking/), so the new app
+should be able to use `modules/` in place. If that fails, make the camera module
+a shared package, which is Expo's
+[advice for several apps](https://docs.expo.dev/workflow/customizing/).
+
+[PROJECT_STRUCTURE.md](../PROJECT_STRUCTURE.md) says apps under `apps/` are fully
+native and never import from `src/`. This plan needs an exception for
+`src/shared/`, recorded in a new ADR with the bucket decision.
 
 ## Phases
 
-1. **Check the unknowns** on a real phone, using the existing native camera app:
-   - Do JPEGs contain exposure time and ISO in every mode? If not, the core must
-     report them.
-   - Does the light reading separate bright, indoor and dim rooms?
-   - Can one person play with a cat and photograph it at the same time?
-2. **Guided capture.** Cats, core set, camera, review and local storage.
-3. **Export and pilot.** ZIP and manifest, then a few homes. Fix the levels.
-4. **Extended set and upload,** only if the pilot data is useful.
-
-### Upload phase, if it happens
-
-Do not write to `submissions/`. That path allows 10 photos per folder and 250
-Submissions per person for life, and home photos would mix with feral-cat data.
-Use a separate path with its own quota, rules, deletion support and disclosure.
-The current disclosure covers only Sightings.
+1. **Proof.** An empty app builds and opens the shared camera on one Android
+   phone and one iPhone. Answer the two open questions.
+2. **Trustworthy captures.** Camera work items 1 to 3.
+3. **Collection.** Sign-in, consent, cats, plan, capture and review.
+4. **Upload.** New bucket, rules, queue, sweep and deletion.
+5. **Pilot.** The owner sets the real plan. Two or three homes test it. Check the
+   data can answer a settings question before inviting everyone.
+6. **Explicit settings and labels,** guided by the pilot.
 
 ## Done when
 
-- An owner completes the core set for one cat with no help.
-- Every exported photo has a manifest record, and every record has its files.
-- Progress survives closing the app and restarting the phone.
-- No exported file contains a location.
-- Flash never fires.
-- Deleting a cat deletes its photos and records from the app.
+- A tester completes a photo set on Android and on iPhone with no help.
+- Every stored photo has its requested and actual settings.
+- A changed plan reaches phones without a new build.
+- Photos taken offline upload later, including after a restart.
+- An account that was not invited cannot read or write the bucket.
+- No photo reaches FeralSpotter's bucket.
+- Deleting an account removes its photos from the new bucket.
+- No uploaded file contains a location, and flash never fires.
 
 ## Not in v1
 
-iOS, sign-in, upload, analytics, video, automatic cat detection, box drawing,
-photo-quality scores, and adding photos from the gallery.
+Public release, analytics, video, front camera, gallery imports, on-device cat
+detection, and drawing labels in the app.
 
 ## Not verified
 
-- Nothing here was run on a device.
-- EXIF contents and light-sensor accuracy vary by phone; phase 1 checks them.
+- Nothing here was built or run on a device.
+- The two-app Expo setup is untested in this repo.
+- Which iPhones and Android phones can give DNG and exact exposure data.
 - The Field conditions are still candidates, with no measured benefit yet.
