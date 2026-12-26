@@ -86,10 +86,10 @@ service firebase.storage {
                && hasOwnUserId(uid);
       }
 
-      // New bytes need an upload grant (#486): the uploadGrants claim, which
-      // only functions/' admitPhotoUpload sets, after it has counted the
-      // object against the uid's hard quota. Overwriting a granted slot
-      // replaces a photo rather than adding one.
+      // New bytes need an upload grant (#486), which only functions/'
+      // admitPhotoUpload issues, after it has counted the object against the
+      // uid's hard quota. Overwriting a granted slot replaces a photo rather
+      // than adding one.
       function isGrantedPhotoWrite() {
         return hasUploadGrant(fileName)
                && (
@@ -106,11 +106,14 @@ service firebase.storage {
                );
       }
 
-      // Grant tokens drop the 'photo-' prefix ('3.jpg'; 'metadata.json' as is)
-      // to fit Auth's 1000-byte claim limit. grantToken() in functions/
-      // matches this.
+      // #619: grants live in Firestore uploadGrants/{uid} ({ grants }), which
+      // admitPhotoUpload writes. Storage rules can read only the (default)
+      // database, at most two documents per request; every check here reads
+      // this one. A missing document is an error, so the write is refused.
+      // Grant tokens drop the 'photo-' prefix ('3.jpg'; 'metadata.json' as
+      // is). grantToken() in functions/ matches this.
       function hasUploadGrant(name) {
-        let grant = request.auth.token.get('uploadGrants', {}).get(submissionId, null);
+        let grant = firestore.get(/databases/(default)/documents/uploadGrants/$(uid)).data.grants.get(submissionId, null);
         return grant != null
                && request.time.toMillis() < grant.e
                && name.replace('^photo-', '') in grant.f;

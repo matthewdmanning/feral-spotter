@@ -334,3 +334,26 @@ email hash and a Submission count outlive erasure.
 
 **Purpose:** #590, #581.
 **Change:** Finished queues the Submission and returns Home; `metadata.json` is sent later by the queue. See [the note](2026-12-23-upload-queue-and-manage-photos.md).
+
+## 2026-12-24 — extension: upload grants in Firestore, 10 open Submissions
+
+**Purpose:** #619. Only 3 Submissions could hold upload grants at once, because the `uploadGrants` claim had to fit Auth's 1,000-byte limit. Test sessions hit it.
+**Change:** `publishUploadGrants` writes `uploadGrants/{uid}` (`{ grants }`) in Firestore and deletes it when no grant is live. `storage.rules` `hasUploadGrant` reads it with `firestore.get()`. `MAX_GRANTED_SUBMISSIONS` is 10; the app's `MAX_QUEUED_UPLOAD_GRANTS` is 9. The app no longer refreshes its ID token after an admission. `retireUploadIdentity` deletes the document. See ADR-0005's 2026-12-24 amendment.
+
+- `__tests__/rules/storage.test.ts`: grants come from the document; a folder opens only with its own uid's document.
+- `__tests__/rules/organizationsFirestore.test.ts`: clients cannot read or write `uploadGrants/{uid}`.
+- `__tests__/rules/submissionLayout.contract.test.ts`: the rules read the collection functions/ writes.
+- `functions/src/uploads/__tests__/adaptersConcurrency.test.ts`: erasure deletes the document, and a fenced admission publishes none.
+- `functions/src/uploads/emulator-tests/admission.test.ts`: the token held before the admission uploads after it.
+- `firebaseUpload.behavior.test.ts`, `submittedQueue.test.ts`: no token refresh; the queue cap follows the constant.
+
+**Verification:** app Jest 1085/1085, functions Jest 199/199, rules tests 35/35, functions emulator suite 71/71, typecheck, lint and format pass. Not run: a deploy, live dev rules, a device drive. **Deploy:** the Functions must use the `(default)` database; deploy `admitPhotoUpload` before `storage.rules`.
+
+## 2026-12-26 — fix: grant document pinned to the (default) database
+
+**Purpose:** PR #620 review. `uploadGrantsDoc` opened the database named by `FIRESTORE_DATABASE_ID`, but Storage rules read only `(default)`. A project on a named database would refuse every upload, with no error that says why.
+**Change:** `openDefaultFirestore()` in `functions/src/firestoreDb.ts` opens `(default)`. `uploadGrantsDoc` uses it. Functions no longer need `FIRESTORE_DATABASE_ID` set to `(default)`, but the project still needs a `(default)` database. See [Firestore databases](../agents/backend.md#firestore-databases).
+
+- `functions/src/uploads/__tests__/adaptersConcurrency.test.ts`: the mock follows the new function name.
+
+**Verification:** functions `tsc`, functions Jest `src/uploads` 45/45, functions emulator suite 71/71, lint and format pass. Not run: a deploy, a device drive.

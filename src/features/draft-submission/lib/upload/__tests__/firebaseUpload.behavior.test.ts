@@ -296,7 +296,8 @@ describe('uploadSubmissionPhoto', () => {
     )
   })
 
-  it('asks for a grant, then refreshes the token, before writing bytes', async () => {
+  // #619: the rules read the grant from Firestore, so no token refresh.
+  it('asks for a grant before writing bytes, without refreshing the token', async () => {
     const order: string[] = []
     server.use(
       http.post(
@@ -323,12 +324,12 @@ describe('uploadSubmissionPhoto', () => {
       'sub-1',
     )
 
-    expect(order.slice(0, 4)).toEqual([
+    expect(order.slice(0, 3)).toEqual([
       'token false',
       'admit https://admission.test/ {"submissionId":"sub-1","slot":3,"raw":true}',
-      'token true',
       'putFile',
     ])
+    expect(order).not.toContain('token true')
   })
 
   it('knows which Submission holds a grant, until it expires', async () => {

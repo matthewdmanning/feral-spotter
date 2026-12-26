@@ -1,8 +1,8 @@
 /**
- * #486 end to end on the Auth and Storage emulators: a real ID token, the
- * real storage.rules, the real admission handler and Admin SDK adapters.
- * What the unit tests cannot show: the claim the handler writes reaches a
- * refreshed token, and the deployed rules accept exactly what it grants.
+ * #486 end to end on the Auth, Firestore and Storage emulators: a real ID
+ * token, the real storage.rules, the real admission handler and Admin SDK
+ * adapters. What the unit tests cannot show: the rules read the grant
+ * document the handler writes (#619), and accept exactly what it grants.
  *
  * The Storage emulator ignores `ifGenerationMatch`; ledger serialization
  * is covered by uploads/__tests__/adaptersConcurrency.test.ts.
@@ -29,7 +29,7 @@ let bucketName: string
 const uid = `uid-admission-${process.pid}-${Date.now()}`
 const submissionId = 'sub-e2e'
 
-/** A fresh ID token, carrying the uid's current custom claims. */
+/** A fresh ID token for the uid. */
 async function idToken(forUid = uid): Promise<string> {
   const response = await fetch(
     `${authOrigin}/identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=emulator-only`,
@@ -112,15 +112,14 @@ afterAll(async () => {
   await deleteApp(app)
 })
 
-test('a grant reaches a refreshed token and opens exactly the granted names', async () => {
-  expect(await clientUpload(await idToken(), 'photo-0.jpg', 'image/heic')).toBe(
-    403,
-  )
+test('a grant opens exactly the granted names, for the token already held', async () => {
+  // The app keeps its token across the admission (#619): no refresh.
+  const token = await idToken()
+  expect(await clientUpload(token, 'photo-0.jpg', 'image/heic')).toBe(403)
 
   const admitted = await admitRequest({ submissionId, slot: 0, raw: false })
   expect(admitted.status).toBe(200)
 
-  const token = await idToken()
   expect(await clientUpload(token, 'photo-0.jpg', 'image/heic')).toBe(200)
   expect(await clientUpload(token, 'photo-0.dng', 'image/x-adobe-dng')).toBe(
     403,
@@ -133,9 +132,9 @@ test('a grant reaches a refreshed token and opens exactly the granted names', as
   expect((await admitRequest({ submissionId, metadata: true })).status).toBe(
     200,
   )
-  expect(
-    await clientUpload(await idToken(), 'metadata.json', 'application/json'),
-  ).toBe(200)
+  expect(await clientUpload(token, 'metadata.json', 'application/json')).toBe(
+    200,
+  )
 })
 
 test('stored objects count against the next admission', async () => {

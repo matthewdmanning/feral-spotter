@@ -2,8 +2,9 @@
  * #486: hard upload limits per person, without a database.
  *
  * Storage rules cannot count objects or bytes, so a client may write an
- * object only under an upload grant: the Auth custom claim `uploadGrants`,
- * which storage.rules checks. This endpoint is the only issuer.
+ * object only under an upload grant: the Firestore document
+ * `uploadGrants/{uid}`, which storage.rules reads (#619). This endpoint is
+ * the only issuer.
  *
  * Limits belong to a person, not an account. A person is every uid that
  * signed in with the same verified email, through any sign-in method. Their
@@ -15,10 +16,10 @@
  *   every open reservation.
  *
  * The ledger is authoritative and written with a generation precondition,
- * so admissions serialize per person. A claim is always a copy of some
- * ledger version, and the ledger never drops a grant before its
- * reservation ends, so every grant a token can carry is counted. A lost or
- * stale claim write only refuses an upload; the client asks again.
+ * so admissions serialize per person. The grant document is always a copy
+ * of some ledger version, and the ledger never drops a grant before its
+ * reservation ends, so every grant the rules can see is counted. A lost or
+ * stale document write only refuses an upload; the client asks again.
  * See ADR-0005.
  */
 import { validId } from '../organizations/domain'
@@ -48,7 +49,7 @@ export interface SubmissionGrant {
   e: number
   f: string[]
 }
-/** One uid's grants, by submissionId. This is the claim's shape. */
+/** One uid's grants, by submissionId. The grant document holds this. */
 export type UploadGrants = Record<string, SubmissionGrant>
 
 export interface PersonLedger {
@@ -338,7 +339,7 @@ export interface AdmissionPorts {
   ): Promise<boolean>
   /** Every object under these uids' submissions/ folders, name → size. */
   listStored(uids: string[]): Promise<Map<string, number>>
-  /** Copies one uid's live grants into its custom claims. */
+  /** Copies one uid's live grants to the document storage.rules reads. */
   publishGrants(uid: string, grants: UploadGrants): Promise<void>
   now(): number
 }
@@ -380,7 +381,7 @@ export async function handleAdmitPhotoUpload(
     )
     // A Submission whose data the user deleted gets no grant, ever (#537).
     // Checked again after the ledger write, like erasure: a fence that lands
-    // while this admission is in flight still stops its claim.
+    // while this admission is in flight still stops its grant.
     const refuseDeletedSubmission = async () => {
       if ((await ports.deletedSubmissions(uid)).includes(request.submissionId))
         throw new AdmissionError(403, 'submission_deleted')

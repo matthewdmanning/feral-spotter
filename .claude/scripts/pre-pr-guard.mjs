@@ -2,8 +2,9 @@
 // passed for the code the PR would test. It only looks up that record, so it
 // is fast and cannot time out. The checks live in scripts/pre-pr.mjs.
 //
-// Covers `gh pr create`, `gh api repos/<owner>/<repo>/pulls` with fields, and
-// any MCP *create_pull_request tool. Fails closed.
+// Covers `gh pr create`, `gh api repos/<owner>/<repo>/pulls` with fields, from
+// the Bash or PowerShell tool, and any MCP *create_pull_request tool. Fails
+// closed.
 import { existsSync, readFileSync } from 'node:fs'
 import { git, mergedTree, passMarker } from '../../scripts/pre-pr-shared.mjs'
 
@@ -43,7 +44,7 @@ function fromBash(command) {
 try {
   const input = JSON.parse(readFileSync(0, 'utf8'))
   const target =
-    input.tool_name === 'Bash'
+    input.tool_name === 'Bash' || input.tool_name === 'PowerShell'
       ? fromBash(input.tool_input?.command ?? '')
       : /create_pull_request$/.test(input.tool_name ?? '')
         ? (input.tool_input ?? {})

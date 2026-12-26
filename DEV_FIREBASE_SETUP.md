@@ -54,7 +54,9 @@ In the commands below, replace these placeholders:
 6. In the Firebase console, enable the Auth providers (Google and
    email/password). Create the default Storage bucket and the Firestore
    database. The database ID and the region can't change after you create
-   them. Both the default database and a named database work. See
+   them. Create the `(default)` database: uploads need it even when other
+   data uses a named database. See
+   [Firestore databases](docs/agents/backend.md#firestore-databases) and
    [Set the dev params](#set-the-dev-params).
 7. Download the app config files after you enable Google sign-in. An earlier
    download lacks the OAuth clients.

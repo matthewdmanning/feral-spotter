@@ -28,7 +28,7 @@ afterAll(async () => {
 })
 
 test.each(['owner', 'other', null])(
-  'organization documents cannot be accessed directly by %s',
+  'server-only documents cannot be accessed directly by %s',
   async (actor) => {
     const db = actor
       ? environment.authenticatedContext(actor).firestore()
@@ -41,6 +41,8 @@ test.each(['owner', 'other', null])(
       'organizationMemberships/member',
       'organizationPermissions/share',
       'organizationInvites/code',
+      // #619: a client that wrote its own grant would skip the quota.
+      'uploadGrants/owner',
     ]) {
       const reference = doc(db, path)
       await assertFails(getDoc(reference))

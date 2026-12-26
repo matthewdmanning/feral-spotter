@@ -7,6 +7,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
 import { ref, uploadBytes } from 'firebase/storage'
+import { doc, setDoc } from 'firebase/firestore'
 import {
   MAX_PHOTOS,
   MAX_PHOTO_BYTES as APP_MAX_PHOTO_BYTES,
@@ -32,7 +33,7 @@ import {
   MAX_PHOTO_BYTES,
   MAX_RAW_PHOTO_BYTES,
   SUBMISSION_CAP_CLAIM,
-  UPLOAD_GRANTS_CLAIM,
+  UPLOAD_GRANTS_COLLECTION,
   grantToken,
   isSubmissionPhotoFileName,
   parseSubmissionObject,
@@ -65,35 +66,44 @@ beforeAll(async () => {
         'utf8',
       ),
     },
+    firestore: {
+      rules: fs.readFileSync(
+        path.resolve(__dirname, '../../firestore.rules'),
+        'utf8',
+      ),
+    },
   })
 })
 afterAll(() => testEnv.cleanup())
 
-// The grant functions/ would issue for this name (#486).
-const grantClaims = (name: string) => {
+// The grant document functions/ would write for this name (#486, #619).
+const storeGrant = (name: string) => {
   const object = parseSubmissionObject(name)
-  return object &&
-    (object.isMetadata || isSubmissionPhotoFileName(object.fileName))
-    ? {
-        [UPLOAD_GRANTS_CLAIM]: {
-          [object.submissionId]: {
-            e: Date.now() + 60_000,
-            f: [grantToken(object.fileName)],
-          },
+  if (
+    !object ||
+    !(object.isMetadata || isSubmissionPhotoFileName(object.fileName))
+  )
+    return Promise.resolve()
+  return testEnv.withSecurityRulesDisabled((context) =>
+    setDoc(doc(context.firestore(), UPLOAD_GRANTS_COLLECTION, object.uid), {
+      grants: {
+        [object.submissionId]: {
+          e: Date.now() + 60_000,
+          f: [grantToken(object.fileName)],
         },
-      }
-    : undefined
+      },
+    }),
+  )
 }
 
-const write = (name: string, bytes: Uint8Array, contentType: string) =>
-  uploadBytes(
-    ref(
-      testEnv.authenticatedContext(UID, grantClaims(name)).storage(BUCKET_URL),
-      name,
-    ),
+const write = async (name: string, bytes: Uint8Array, contentType: string) => {
+  await storeGrant(name)
+  return uploadBytes(
+    ref(testEnv.authenticatedContext(UID).storage(BUCKET_URL), name),
     bytes,
     { contentType },
   )
+}
 
 it('app and functions agree on the shared names and numbers', () => {
   expect(APP_BUCKET).toBe(SERVER_BUCKET)
@@ -110,7 +120,9 @@ it('app and functions agree on the shared names and numbers', () => {
     path.resolve(__dirname, '../../storage.rules'),
     'utf8',
   )
-  expect(rules).toContain(`'${UPLOAD_GRANTS_CLAIM}'`)
+  expect(rules).toContain(
+    `/databases/(default)/documents/${UPLOAD_GRANTS_COLLECTION}/$(uid)`,
+  )
   expect(rules).toContain(`${MAX_PHOTO_BYTES / 1024 / 1024} * 1024 * 1024`)
   expect(rules).toContain(`${MAX_RAW_PHOTO_BYTES / 1024 / 1024} * 1024 * 1024`)
 })

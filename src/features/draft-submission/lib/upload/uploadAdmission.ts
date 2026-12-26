@@ -1,9 +1,9 @@
 /**
  * lib/upload/uploadAdmission.ts
- * #486: storage.rules accepts photo bytes only under an upload grant, an
- * Auth custom claim that functions/' admitPhotoUpload sets after counting
- * the object against the uid's hard quota. This asks for the grant, then
- * refreshes the ID token so the Storage SDK sends it. See ADR-0005.
+ * #486: storage.rules accepts photo bytes only under an upload grant, which
+ * functions/' admitPhotoUpload writes to Firestore after counting the
+ * object against the uid's hard quota (#619). The rules read it there, so
+ * the ID token needs no refresh. See ADR-0005.
  */
 import { getAuth } from '@react-native-firebase/auth'
 import { UPLOAD_ADMISSION_URL } from '@/src/shared/config/constants'
@@ -26,8 +26,8 @@ const EXPIRY_MARGIN_MS = 60 * 1000
 
 /**
  * Use this function before writing a slot's bytes. `force` asks again even
- * when a grant is held: a token can lose a grant to an out-of-order claim
- * write, and the server then republishes the full set.
+ * when a grant is held: the grant document can lose a grant to an
+ * out-of-order write, and the server then republishes the full set.
  */
 export function admitPhotoUpload(
   submissionId: string,
@@ -87,8 +87,6 @@ async function requestGrant(
     throw new UploadAdmissionError(response.status, body?.error)
   }
   const { expiresAt } = (await response.json()) as { expiresAt: number }
-  // The Storage SDK sends the cached token; only a fresh one has the grant.
-  await user.getIdToken(true)
   held.set(key, expiresAt)
 }
 

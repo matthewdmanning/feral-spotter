@@ -16,3 +16,9 @@ Lessons about raw git/GitHub mechanics — not `gh` issue-tracker conventions (s
 9. **The gate used to fail on an unrelated dirty file, and no longer does.** It once ended with a bare `git diff --quiet`, which fires on _any_ dirty working tree at push time, not just the files the hook reformatted. Commit `bebc5f7` replaced it with `--fail-on-change`, scoped to the files the script was given. If that symptom appears again, the hook has been reverted — fix the hook, do not stash around it.
 
 10. **A merge is denied unless CI is green on the PR's head commit.** `.claude/scripts/merge-ci-guard.mjs` runs before `gh pr merge`, `gh api -X PUT …/pulls/<n>/merge` and any `merge_pull_request` MCP tool. It reads every check run and commit status on the head SHA; only the latest run of each check counts. A pending, failed or cancelled check, or no CI at all, blocks the merge. If it cannot read CI, it blocks too. Auto-merge is not gated, because GitHub already waits for required checks. Wait for CI; do not work around the hook.
+
+11. **Do not commit a concurrency guard or a race fix without evidence.** This covers retry loops, compare-and-swap writes, transactions, idempotency checks, locks and race handling. Each one needs one of two sources:
+    - An official doc that says the concurrency or race happens. Example: Firebase documents at-least-once delivery for event triggers.
+    - A real-world observation: a log, a test drive or an incident record that shows it happened.
+
+    Cite the source in a comment beside the guard: a doc URL or a record path. A guard against a race that only seems possible is banned. Remove it, or find the evidence first.
