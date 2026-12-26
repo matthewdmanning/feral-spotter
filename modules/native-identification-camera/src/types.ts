@@ -46,6 +46,8 @@ export interface NativeCapturedPhoto {
    * Android only: the settings this capture ran with (`CaptureSettings.kt`),
    * by name, as strings — capture mode, tuning, field condition, output
    * format, JPEG quality, frame-rate range, and each Camera2 key it set.
+   * `exposure_time_us` and `iso` are what the saved photo was actually taken
+   * with, from its EXIF; each is absent when the file does not carry it.
    * Written to the photo's Storage metadata as-is.
    */
   captureSettings?: Readonly<Record<string, string>>
