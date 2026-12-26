@@ -1,3 +1,4 @@
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import {
   getAuth,
   connectAuthEmulator,
@@ -126,6 +127,7 @@ export function createFirebaseAuthProvider(): IAuthProvider {
     try {
       await reload(user)
     } catch {
+      captureHandledError('[auth] reload account')
       // Offline: re-publish the account as the device holds it.
     }
     const current = toAuthUser(auth.currentUser)
@@ -225,12 +227,19 @@ export function createFirebaseAuthProvider(): IAuthProvider {
         return true
       } catch (error) {
         const code = (error as { code?: string }).code ?? ''
-        return GONE_ACCOUNT_CODES.includes(code) ? false : null
+        if (GONE_ACCOUNT_CODES.includes(code)) return false
+        captureHandledError('[auth] check account exists')
+        return null
       }
     },
     signOut: async () => {
       // Sign out of every federated SDK that keeps its own session, then Firebase.
-      await Promise.allSettled([googleSignOut(), facebookSignOut()])
+      const federated = await Promise.allSettled([
+        googleSignOut(),
+        facebookSignOut(),
+      ])
+      if (federated.some((result) => result.status === 'rejected'))
+        captureHandledError('[auth] federated sign out')
       await firebaseSignOut(auth)
     },
     onAuthStateChanged: (cb) => {

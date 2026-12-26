@@ -5,6 +5,7 @@
  * drops the review. Leaving the screen cancels a review in flight.
  */
 
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { applySharingConstants } from '@/src/features/organizations/config/sharingFields'
 import { randomUUID } from 'expo-crypto'
 import { useEffect, useRef, useState } from 'react'
@@ -96,7 +97,9 @@ export function useLeaveChoices({
         })
       })
       .catch((err) => {
-        if (!isRequestCancelled(err)) setError(copy.reviewFailed)
+        if (isRequestCancelled(err)) return
+        captureHandledError('[useLeaveChoices] review')
+        setError(copy.reviewFailed)
       })
       .finally(() => {
         if (pendingReview.current === controller) {

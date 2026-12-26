@@ -125,3 +125,23 @@ Mutation check: disabling the reset-before-identify and the opt-out fails three 
 
 **Purpose:** Keep History reads and analytics scoped to the active account.
 **Change:** History emits one `sighting_history_viewed` per focused visit and excludes ownerless legacy rows from its counts. Ownerless rows remain on the device. The Sighting detail route checks ownership before showing a cached record. The History and Sighting detail tests cover these boundaries.
+
+## 2026-12-25 — extension
+
+**Purpose:** Errors the app recovered from, and some render crashes, never reached PostHog.
+**Change:**
+
+- Silent and log-only catch blocks now call `captureHandledError(source)`. It sends the call site only, not the upstream message.
+- The app's React Query client reports failed queries and mutations.
+- `ErrorBoundary` now wraps the root layout, each background runtime, `AlertHost` and the PostHog tree.
+- `rawJpegSupported` now throws; `useRawJpegCheck` catches and reports it.
+
+Left unreported on purpose:
+
+- Cosmetic calls: haptics and splash screen.
+- Development-only emulator pings and the organizations mock.
+- Errors rethrown, retried, or already reported by the caller.
+- Cancellations.
+- A corrupt pending-deletion marker: it is read before consent loads, so nothing would send.
+
+**Verified:** typecheck, lint and Jest pass. No device run.

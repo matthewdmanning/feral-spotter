@@ -106,6 +106,19 @@ if (__DEV__ && !POSTHOG_HOST) {
   )
 }
 
+/** Fallback for trees that draw nothing of their own: report, keep the app. */
+const renderNothing = () => null
+
+const RUNTIMES = {
+  organizations: OrganizationsRuntime,
+  accountConsent: AccountConsentRuntime,
+  emailSubscription: EmailSubscriptionRuntime,
+  devicePermission: DevicePermissionRuntime,
+  accountDeletion: AccountDeletionRuntime,
+  cameraCapability: CameraCapabilityRuntime,
+  submittedQueue: SubmittedQueueRuntime,
+}
+
 interface AppProvidersProps {
   children: ReactNode
 }
@@ -252,32 +265,35 @@ export function AppProviders({ children }: AppProvidersProps) {
       <GestureHandlerRootView style={{ flex: 1 }}>
         {__DEV__ && <ScreenTransitionLogger />}
         <SystemThemeSync />
-        <OrganizationsRuntime />
-        <AccountConsentRuntime />
-        <EmailSubscriptionRuntime />
-        <DevicePermissionRuntime />
-        <AccountDeletionRuntime />
-        <CameraCapabilityRuntime />
-        <SubmittedQueueRuntime />
+        {/* One boundary each, so one crash does not stop the others. */}
+        {Object.entries(RUNTIMES).map(([name, Runtime]) => (
+          <ErrorBoundary key={name} fallback={renderNothing}>
+            <Runtime />
+          </ErrorBoundary>
+        ))}
         {/* Outside ErrorBoundary's children so a caught render error still
           leaves the app able to raise a dialog. */}
-        <AlertHost />
+        <ErrorBoundary fallback={renderNothing}>
+          <AlertHost />
+        </ErrorBoundary>
         {/* A sibling of the app, not its parent: wrapping `children` only
           while consented gave them a different parent each time consent
           flipped (and on every cold start, as consent hydrates), and React
           remounted the whole app. Only AnalyticsBridge reads PostHog. */}
         {analyticsOn && uid !== null && posthog && (
-          <PostHogProvider
-            // Its wrapper View defaults to flex: 1; as a sibling it must take
-            // no space from the app.
-            style={POSTHOG_HOST_STYLE}
-            client={posthog}
-            // AnalyticsBridge tracks screens; touch autocapture stays off.
-            autocapture={POSTHOG_AUTOCAPTURE}
-            debug={__DEV__}
-          >
-            <AnalyticsBridge key={uid} uid={uid} />
-          </PostHogProvider>
+          <ErrorBoundary fallback={renderNothing}>
+            <PostHogProvider
+              // Its wrapper View defaults to flex: 1; as a sibling it must take
+              // no space from the app.
+              style={POSTHOG_HOST_STYLE}
+              client={posthog}
+              // AnalyticsBridge tracks screens; touch autocapture stays off.
+              autocapture={POSTHOG_AUTOCAPTURE}
+              debug={__DEV__}
+            >
+              <AnalyticsBridge key={uid} uid={uid} />
+            </PostHogProvider>
+          </ErrorBoundary>
         )}
         <KeyboardProvider>
           <ErrorBoundary>{children}</ErrorBoundary>

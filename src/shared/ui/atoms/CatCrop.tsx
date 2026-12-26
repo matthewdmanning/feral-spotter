@@ -8,6 +8,7 @@
  * draft teardown with no cloud copy), it shows a cat glyph instead.
  */
 
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { commonCopy } from '@/src/shared/config/text'
 import { bubbleImageRect } from '@/src/shared/lib/geometry/imageRect'
 import type { NormalisedBox } from '@/src/shared/lib/geometry/cropProjection'
@@ -74,7 +75,10 @@ export function CatCrop({
           ]}
           contentFit="cover"
           onLoad={(e) => setNatural({ w: e.source.width, h: e.source.height })}
-          onError={() => setFailed(true)}
+          onError={() => {
+            captureHandledError('[CatCrop] load photo')
+            setFailed(true)
+          }}
         />
       ) : (
         <CatIcon

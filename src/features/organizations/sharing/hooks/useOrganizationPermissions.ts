@@ -5,6 +5,7 @@
  * Existing permissions stay manageable even after the flag is turned off.
  */
 
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { useAuth } from '@/src/features/auth/lib/useAuth'
@@ -99,6 +100,7 @@ export function useOrganizationPermissions(scope: PermissionScope) {
     try {
       reviewed = await state.prepareReview(uid, item.mutationId)
     } catch {
+      captureHandledError('[useOrganizationPermissions] review')
       setMessage(copy.connectToReview)
       return
     }
@@ -119,6 +121,7 @@ export function useOrganizationPermissions(scope: PermissionScope) {
             await persistOrganizationSharing()
             void state.sync(uid)
           } catch {
+            captureHandledError('[useOrganizationPermissions] save')
             setMessage(copy.permissionPending)
           }
         },

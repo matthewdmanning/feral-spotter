@@ -8,6 +8,7 @@
  * event. Analytics waits for the refresh (analyticsAcceptedFor).
  */
 
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import Constants from 'expo-constants'
 import { Platform } from 'react-native'
 import { authProvider } from '@/src/features/auth/lib'
@@ -116,6 +117,7 @@ export function flushConsentRecords(uid: string): Promise<void> {
     .then(() => succeeded(uid, 'send'))
     .catch((error) => {
       console.warn('[accountConsent] send', error)
+      captureHandledError('[accountConsent] send')
       retryLater(uid, 'send', () => void flushConsentRecords(uid))
     })
     .finally(() => flushing.delete(uid))
@@ -229,6 +231,7 @@ export function refreshConsentChoices(uid: string): Promise<void> {
     .then(() => succeeded(uid, 'refresh'))
     .catch((error) => {
       console.warn('[accountConsent] refresh', error)
+      captureHandledError('[accountConsent] refresh')
       retryLater(uid, 'refresh', () => void refreshConsentChoices(uid))
     })
     .finally(() => refreshing.delete(uid))

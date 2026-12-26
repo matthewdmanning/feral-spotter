@@ -1,4 +1,7 @@
-import { reportError } from '@/src/shared/analytics/analytics'
+import {
+  captureHandledError,
+  reportError,
+} from '@/src/shared/analytics/analytics'
 import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
 import {
   configureIosCameraForIdentification,
@@ -89,6 +92,7 @@ export function useIosIdentificationCapture(
     void photoOutput
       .prepareSettings([{ flashMode, enableShutterSound: true }])
       .catch((error) => {
+        captureHandledError('[useIosIdentificationCapture] prepare')
         if (__DEV__)
           console.warn('[useIosIdentificationCapture] prepare:', error)
       })

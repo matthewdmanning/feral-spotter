@@ -1,3 +1,4 @@
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import type { Catalog, Organization } from '@/src/shared/types/Organizations'
 import {
   covers,
@@ -37,6 +38,7 @@ export class Organizations {
         return null
       return cache
     } catch {
+      captureHandledError('[Organizations] read cache')
       return null
     }
   }

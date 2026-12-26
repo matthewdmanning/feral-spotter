@@ -14,6 +14,7 @@
  * works), but location — privileged data per the disclosure — is never
  * touched until the user has accepted it.
  */
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { hasAcceptedConsent } from '@/src/shared/consent/useConsentStore'
 import {
   LOCATION_ACCURACY_THRESHOLD_M,
@@ -155,7 +156,10 @@ export async function startLocationCapture(): Promise<void> {
 
   settleTimer = setTimeout(resolve, LOCATION_STALE_THRESHOLD_MS)
 
-  const servicesOn = await Location.hasServicesEnabledAsync().catch(() => true)
+  const servicesOn = await Location.hasServicesEnabledAsync().catch(() => {
+    captureHandledError('[location] read services state')
+    return true
+  })
   if (__DEV__) console.log('[location] OS location services:', servicesOn)
   if (!isCurrent()) return
 
@@ -203,6 +207,7 @@ export async function startLocationCapture(): Promise<void> {
     if (__DEV__)
       console.log('[location] watchPositionAsync resolved, subscription live')
   } catch (err) {
+    captureHandledError('[location] watch position')
     if (__DEV__) console.log('[location] watchPositionAsync threw:', err)
     if (isCurrent()) resolve()
   }

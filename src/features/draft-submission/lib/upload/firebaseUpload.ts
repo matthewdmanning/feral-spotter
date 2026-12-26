@@ -13,6 +13,7 @@
  * See storage.rules for the full reasoning, including why the hash's
  * cross-language byte-for-byte match was never actually confirmed).
  */
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { getApp } from '@react-native-firebase/app'
 import {
   connectStorageEmulator,
@@ -397,10 +398,12 @@ export async function deleteSubmissionUploads(
             `[firebaseUpload] best-effort delete failed for ${item.fullPath}`,
             error,
           )
+          captureHandledError('[firebaseUpload] delete submission file')
         }),
       ),
     )
   } catch (error) {
+    captureHandledError('[firebaseUpload] list submission files')
     // Listing itself failed (offline, permissions, emulator down). The
     // scheduled sweep is the backstop; Reset carries on regardless.
     console.warn(
@@ -428,6 +431,7 @@ export async function deleteSubmissionPhoto(
           `[firebaseUpload] best-effort delete failed for ${cloudStoragePath}`,
           error,
         )
+        captureHandledError('[firebaseUpload] delete photo')
       }
     }),
   )

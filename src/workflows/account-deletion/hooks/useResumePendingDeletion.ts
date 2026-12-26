@@ -6,6 +6,7 @@
  * AccountDeletionRuntime.
  */
 
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { AppState } from 'react-native'
@@ -40,6 +41,7 @@ export function useResumePendingDeletion(): void {
         }
       } catch (error) {
         console.warn('[accountDeletion] resume', error)
+        captureHandledError('[accountDeletion] resume')
       } finally {
         running = false
       }

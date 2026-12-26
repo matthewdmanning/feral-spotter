@@ -6,6 +6,7 @@
  * it can route on restored answers. Concurrent callers share a restore attempt.
  */
 
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { useEffect } from 'react'
 import { AppState } from 'react-native'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
@@ -25,9 +26,10 @@ import { useTutorialStore } from '@/src/shared/hooks/useTutorialStore'
 export const CHOICES_REFRESH_MS = 15 * 60 * 1000
 
 function flush(uid: string) {
-  flushConsentRecords(uid).catch((error) =>
-    console.warn('[accountConsent] send', error),
-  )
+  flushConsentRecords(uid).catch((error) => {
+    console.warn('[accountConsent] send', error)
+    captureHandledError('[accountConsent] flush')
+  })
 }
 
 export function useAccountConsentSync(): void {

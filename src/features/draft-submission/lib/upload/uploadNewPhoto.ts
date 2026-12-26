@@ -168,6 +168,7 @@ export function uploadNewPhoto(
         if (reason || photo.upload_refusal)
           updatePhoto(photo.local_id, { upload_refusal: reason })
         console.error('[uploadNewPhoto]', photo.local_id, error)
+        captureHandledError('[uploadNewPhoto]')
         captureHandledError(
           '[uploadNewPhoto]',
           error instanceof UploadAdmissionError

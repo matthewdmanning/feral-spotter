@@ -3,6 +3,7 @@
  * The search field's state: debounced Autocomplete, one session token from the
  * first request to the chosen place, and stale answers dropped.
  */
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import {
   locatePlace,
   suggestPlaces,
@@ -55,6 +56,7 @@ export function usePlaceSearch(
         setStatus(found.length ? 'idle' : 'empty')
       } catch {
         if (controller.signal.aborted) return
+        captureHandledError('[usePlaceSearch] search')
         setSuggestions([])
         setStatus('failed')
       }
@@ -99,7 +101,9 @@ export function usePlaceSearch(
         onPlace(point)
         setStatus('idle')
       } catch {
-        if (!controller.signal.aborted) setStatus('failed')
+        if (controller.signal.aborted) return
+        captureHandledError('[usePlaceSearch] locate')
+        setStatus('failed')
       }
     },
     [cancel, onPlace],

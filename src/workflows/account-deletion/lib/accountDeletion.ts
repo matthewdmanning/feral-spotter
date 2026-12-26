@@ -8,6 +8,7 @@
  * They belong to the user, not the app.
  */
 
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { Directory, Paths } from 'expo-file-system'
 import { authProvider } from '@/src/features/auth/lib'
 import { useTutorialStore } from '@/src/shared/hooks/useTutorialStore'
@@ -152,6 +153,7 @@ function deleteCacheFiles(): void {
       entry.delete()
     } catch (error) {
       console.warn('[accountDeletion] cache entry', entry.uri, error)
+      captureHandledError('[accountDeletion] cache entry')
     }
   }
 }
@@ -219,6 +221,7 @@ export async function wipeDeviceData(uid?: string): Promise<boolean> {
     } catch (error) {
       complete = false
       console.warn('[accountDeletion] wipe step', error)
+      captureHandledError('[accountDeletion] wipe step')
     }
   }
   return complete
@@ -234,7 +237,9 @@ export async function completeAccountDeletion(
 ): Promise<boolean> {
   setPendingDeletion({ ...pending, phase: 'deleted' })
   const wiped = await wipeDeviceData(pending.uid)
-  await authProvider.signOut().catch(() => undefined)
+  await authProvider
+    .signOut()
+    .catch(() => captureHandledError('[accountDeletion] sign out'))
   if (wiped) setPendingDeletion(null)
   return wiped
 }

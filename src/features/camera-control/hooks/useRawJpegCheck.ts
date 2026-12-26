@@ -7,6 +7,7 @@
  * the answer stays null and the file type reads as JPEG.
  */
 
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { useEffect } from 'react'
 import { Platform } from 'react-native'
 import {
@@ -21,13 +22,19 @@ export function useRawJpegCheck(): void {
       return
     let cancelled = false
     const cancel = whenIdle(() => {
-      void rawJpegSupported().then((supported) => {
-        // A live camera session may have answered first; it is the truth.
-        const store = useCameraCapabilityStore.getState()
-        if (cancelled || supported === null || store.rawJpegSupported !== null)
-          return
-        store.setRawJpegSupported(supported)
-      })
+      void rawJpegSupported()
+        .then((supported) => {
+          // A live camera session may have answered first; it is the truth.
+          const store = useCameraCapabilityStore.getState()
+          if (
+            cancelled ||
+            supported === null ||
+            store.rawJpegSupported !== null
+          )
+            return
+          store.setRawJpegSupported(supported)
+        })
+        .catch(() => captureHandledError('[useRawJpegCheck]'))
     })
     return () => {
       cancelled = true

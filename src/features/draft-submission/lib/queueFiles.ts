@@ -4,6 +4,7 @@
  * app cache, which the system may empty, into the app's documents.
  */
 
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { Directory, File, Paths } from 'expo-file-system'
 import { QUEUE_DIRECTORY } from '@/src/features/draft-submission/hooks/useSubmittedQueueStore'
 import type { SubmissionPhoto } from '@/src/shared/types'
@@ -50,6 +51,7 @@ export function deleteQueuedFiles(submissionId: string): void {
     if (folder.exists) folder.delete()
   } catch (error) {
     console.warn('[queueFiles] delete', submissionId, error)
+    captureHandledError('[queueFiles] delete')
   }
 }
 
@@ -66,5 +68,6 @@ export function sweepQueuedFiles(ownedIds: string[]): void {
     }
   } catch (error) {
     console.warn('[queueFiles] sweep', error)
+    captureHandledError('[queueFiles] sweep')
   }
 }

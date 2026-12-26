@@ -11,6 +11,7 @@
  * photo removed during an active save is deleted only after that save ends.
  */
 
+import { captureHandledError } from '@/src/shared/analytics/analytics'
 import { File, Paths } from 'expo-file-system'
 
 interface RetainedFile {
@@ -34,6 +35,7 @@ function deleteFile(uri: string): void {
     // A missing or already-deleted file is not a failure worth surfacing: the
     // photo is gone from the store either way.
     console.error('[deleteCapturedPhotoFile]', uri, error)
+    captureHandledError('[deleteCapturedPhotoFile]')
   }
 }
 
