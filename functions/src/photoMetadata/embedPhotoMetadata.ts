@@ -59,16 +59,7 @@ export async function embedSubmissionPhotoMetadata(
   const object = parseSubmissionObject(data.name)
   if (!object?.isMetadata) return
   const bucket = getStorage().bucket(bucketName)
-  let metadataBytes: Buffer
-  try {
-    ;[metadataBytes] = await bucket
-      .file(data.name, { generation: data.generation })
-      .download()
-  } catch (error) {
-    // A newer metadata.json replaced this one; its own event embeds.
-    if (code(error) === 404) return
-    throw error
-  }
+  const [metadataBytes] = await bucket.file(data.name).download()
   const metadata = parseSubmissionMetadata(
     metadataBytes,
     object.uid,
@@ -81,13 +72,7 @@ export async function embedSubmissionPhotoMetadata(
   try {
     for (const path of listSubmissionPhotoPaths(metadata)) {
       const file = bucket.file(path)
-      let info
-      try {
-        ;[info] = await file.getMetadata()
-      } catch (error) {
-        if (code(error) === 404) continue
-        throw error
-      }
+      const [info] = await file.getMetadata()
       // Event delivery is at least once, so a retry must not rewrite a
       // photo again: https://firebase.google.com/docs/functions/retries
       if (info.metadata?.[EMBEDDED_FROM_KEY] === generation) continue
@@ -97,11 +82,6 @@ export async function embedSubmissionPhotoMetadata(
       const [bytes] = await bucket
         .file(path, { generation: info.generation })
         .download()
-        .catch((error: unknown) => {
-          if (code(error) === 404) return [undefined]
-          throw error
-        })
-      if (!bytes) continue
       const tags = buildEmbeddedPhotoTags(metadata, path, object)
       const localPath = join(folder, path.slice(path.lastIndexOf('/') + 1))
       await writeFile(localPath, bytes)
