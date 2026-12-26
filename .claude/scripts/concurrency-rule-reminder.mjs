@@ -1,6 +1,19 @@
 // PreToolUse hook: a commit, push or PR always runs. Afterwards, the agent
 // gets the docs/agents/git.md rule 11 checklist for the change it just
 // published, and fixes or reports what the check finds.
+// The settings `if` filters also match commands they cannot parse (pipes,
+// loops), so the script checks the command itself.
+const input = JSON.parse(
+  await new Promise((resolve) => {
+    let data = ''
+    process.stdin.on('data', (chunk) => (data += chunk))
+    process.stdin.on('end', () => resolve(data || '{}'))
+  }),
+)
+const command = input.tool_input?.command ?? ''
+const PUBLISH = /\bgit\s+(commit|push)\b|\bgh\s+pr\s+create\b/
+if (!PUBLISH.test(command)) process.exit(0)
+
 console.log(
   JSON.stringify({
     hookSpecificOutput: {
