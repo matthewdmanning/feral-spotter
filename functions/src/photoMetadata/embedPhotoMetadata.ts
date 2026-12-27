@@ -42,6 +42,26 @@ export function openPhotoMetadataTool(): ExifTool {
 
 const code = (error: unknown) => (error as { code?: unknown } | null)?.code
 
+/**
+ * Use this function to read an object that may be gone. A failed run retries
+ * for up to 7 days (https://firebase.google.com/docs/functions/retries).
+ * Meanwhile the app can delete a Submission or a photo (deleteSubmissionUploads,
+ * deleteSubmissionPhoto in src/features/draft-submission/lib/upload/firebaseUpload.ts),
+ * and an overwrite removes the old generation
+ * (https://firebase.google.com/docs/storage/extend-with-functions). A 404
+ * would then fail every retry, so it ends the read instead.
+ */
+async function readUnlessDeleted<T>(
+  read: () => Promise<T>,
+): Promise<T | undefined> {
+  try {
+    return await read()
+  } catch (error) {
+    if (code(error) === 404) return undefined
+    throw error
+  }
+}
+
 /** Use this function to write the tags into one local file, in place. */
 export async function writePhotoTags(
   localPath: string,
@@ -64,7 +84,12 @@ export async function embedSubmissionPhotoMetadata(
   const object = parseSubmissionObject(data.name)
   if (!object?.isMetadata) return
   const bucket = getStorage().bucket(bucketName)
-  const [metadataBytes] = await bucket.file(data.name).download()
+  // This event's generation: a newer metadata.json has its own event.
+  const downloaded = await readUnlessDeleted(() =>
+    bucket.file(data.name, { generation: data.generation }).download(),
+  )
+  if (!downloaded) return
+  const [metadataBytes] = downloaded
   const metadata = parseSubmissionMetadata(
     metadataBytes,
     object.uid,
@@ -77,16 +102,20 @@ export async function embedSubmissionPhotoMetadata(
   try {
     for (const path of listSubmissionPhotoPaths(metadata)) {
       const file = bucket.file(path)
-      const [info] = await file.getMetadata()
+      const found = await readUnlessDeleted(() => file.getMetadata())
+      if (!found) continue
+      const [info] = found
       // Event delivery is at least once, so a retry must not rewrite a
       // photo again: https://firebase.google.com/docs/functions/retries
       if (info.metadata?.[EMBEDDED_FROM_KEY] === generation) continue
 
       const raw = path.endsWith('.dng')
       const limit = raw ? MAX_RAW_PHOTO_BYTES : MAX_PHOTO_BYTES
-      const [bytes] = await bucket
-        .file(path, { generation: info.generation })
-        .download()
+      const photoBytes = await readUnlessDeleted(() =>
+        bucket.file(path, { generation: info.generation }).download(),
+      )
+      if (!photoBytes) continue
+      const [bytes] = photoBytes
       const tags = buildEmbeddedPhotoTags(metadata, path, object)
       // The file name only: the path holds the uid.
       const photo = path.slice(path.lastIndexOf('/') + 1)
