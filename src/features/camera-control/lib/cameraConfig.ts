@@ -20,7 +20,7 @@ interface NativeCaptureContext {
 
 /**
  * Use this function to describe a native-backend capture. The view's own
- * captureSettings (Android) are spread last: they name what CameraX actually
+ * captureSettings are spread last: they name what the camera actually
  * ran, where the settings props only name what was asked for.
  */
 export function nativeCameraConfig({

@@ -37,15 +37,20 @@ export interface NativeCapturedPhoto {
   /** Android only: the capture mode CameraX ran for this capture, after any ZSL fallback. */
   captureMode?: string
   /**
-   * Android only: the DNG written beside the JPEG when the field capture config
-   * resolved to RAW+JPEG. `uri` is still the JPEG. Absent when no DNG was kept.
+   * The DNG written beside the JPEG: on Android when the field capture config
+   * resolved to RAW+JPEG, on iOS (Apple ProRAW) wherever the camera supports it.
+   * `uri` is still the JPEG. Absent when no DNG was kept.
    * It is a cache file; the draft deletes it after a send or a discard.
    */
   rawUri?: string
   /**
-   * Android only: the settings this capture ran with (`CaptureSettings.kt`),
-   * by name, as strings — capture mode, tuning, field condition, output
-   * format, JPEG quality, frame-rate range, and each Camera2 key it set.
+   * The settings this capture ran with, by name, as strings. Both platforms
+   * send the tuning, flash mode, camera id, requested and delivered format, and
+   * output size. Android (`CaptureSettings.kt`) adds capture mode, field
+   * condition, JPEG quality, frame-rate range, and each Camera2 key it set. iOS
+   * (`CapturedPhoto.swift`) adds the quality prioritization and the DNG's
+   * format and compression, plus `exposure_time_us` and `iso`: what the photo
+   * was actually taken with, from its EXIF, each absent when not known.
    * Written to the photo's Storage metadata as-is.
    */
   captureSettings?: Readonly<Record<string, string>>
@@ -77,7 +82,7 @@ export interface NativeCameraReadyEvent {
    * carries each update (`NativeCameraFieldConditionsEvent`).
    */
   availableFieldConditions?: NativeFieldCondition[]
-  /** Android only: `jpeg` or `raw_jpeg`, after the device's format check. */
+  /** What a capture saves: `jpeg` or `raw_jpeg`, after the device's format check. */
   outputFormat?: string
 }
 

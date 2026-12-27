@@ -3,109 +3,6 @@ import CoreMedia
 import ExpoModulesCore
 import UIKit
 
-/**
- One capture, one settlement.
-
- `didFinishProcessingPhoto` carries the photo; its result is buffered.
- `didFinishCaptureFor` is AVFoundation's terminal callback: it arrives even when
- no photo was produced, and settles with the buffered result. The view can also
- settle a capture from outside, when the session stops or the view is recycled
- and AVFoundation may never deliver the terminal callback.
-
- Every path goes through `settle`, which fires the completion exactly once under
- a lock. A failure that wins the race deletes any photo file already written.
- */
-final class NativePhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate {
-  private let completion: (Result<[String: Any], Error>) -> Void
-  private let settlementLock = NSLock()
-  private var processedResult: Result<[String: Any], Error>?
-  private var outputURL: URL?
-  private var hasSettled = false
-
-  init(completion: @escaping (Result<[String: Any], Error>) -> Void) {
-    self.completion = completion
-  }
-
-  /// Fires the completion once. Callable from any thread; later calls are dropped.
-  func settle(_ result: Result<[String: Any], Error>) {
-    settlementLock.lock()
-    if hasSettled {
-      settlementLock.unlock()
-      return
-    }
-    hasSettled = true
-    let orphanedURL: URL?
-    if case .failure = result { orphanedURL = outputURL } else { orphanedURL = nil }
-    settlementLock.unlock()
-    if let orphanedURL {
-      try? FileManager.default.removeItem(at: orphanedURL)
-    }
-    completion(result)
-  }
-
-  private func buffer(_ result: Result<[String: Any], Error>, url: URL? = nil) {
-    settlementLock.lock()
-    defer { settlementLock.unlock() }
-    guard !hasSettled, processedResult == nil else {
-      if let url, hasSettled { try? FileManager.default.removeItem(at: url) }
-      return
-    }
-    processedResult = result
-    outputURL = url
-  }
-
-  func photoOutput(
-    _ output: AVCapturePhotoOutput,
-    didFinishProcessingPhoto photo: AVCapturePhoto,
-    error: Error?
-  ) {
-    if let error {
-      buffer(.failure(error))
-      return
-    }
-
-    guard let data = photo.fileDataRepresentation() else {
-      buffer(.failure(NativeCameraError.photoDataUnavailable))
-      return
-    }
-
-    let url = FileManager.default.temporaryDirectory
-      .appendingPathComponent(UUID().uuidString)
-      .appendingPathExtension("jpg")
-    do {
-      try data.write(to: url, options: .atomic)
-      let dimensions = photo.resolvedSettings.photoDimensions
-      buffer(
-        .success([
-          "uri": url.absoluteString,
-          "width": Int(dimensions.width),
-          "height": Int(dimensions.height)
-        ]),
-        url: url
-      )
-    } catch {
-      try? FileManager.default.removeItem(at: url)
-      buffer(.failure(error))
-    }
-  }
-
-  /** Use this function to settle the buffered result and clean up once the capture ends. */
-  func photoOutput(
-    _ output: AVCapturePhotoOutput,
-    didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings,
-    error: Error?
-  ) {
-    if let error {
-      settle(.failure(error))
-      return
-    }
-    settlementLock.lock()
-    let buffered = processedResult
-    settlementLock.unlock()
-    settle(buffered ?? .failure(NativeCameraError.captureInterrupted))
-  }
-}
-
 enum NativeCameraError: Error {
   case noCamera
   case cannotAddInput
@@ -335,17 +232,22 @@ public final class NativeIdentificationCameraView: ExpoView {
       session.commitConfiguration()
 
       let resolved = tuning
+      let outputFormat = Self.outputFormatName(savesRaw: proRAWPixelFormat != nil)
       DispatchQueue.main.async { [weak self] in
         guard let self else { return }
         self.configureOrientation(for: device)
-        self.onCameraReady(["requestedCaptureTuning": resolved.telemetryName])
+        self.onCameraReady([
+          "requestedCaptureTuning": resolved.telemetryName,
+          "outputFormat": outputFormat
+        ])
         self.diagnostic(
           "session_bound",
           [
             "camera_position": self.position == .front ? "front" : "back",
             "max_detail": self.maxDetail,
             "motion_priority": self.motionPriority,
-            "capture_tuning": resolved.telemetryName
+            "capture_tuning": resolved.telemetryName,
+            "output_format": outputFormat
           ]
         )
       }
@@ -405,6 +307,11 @@ public final class NativeIdentificationCameraView: ExpoView {
 
     photoOutput.maxPhotoQualityPrioritization = tuning.qualityPrioritization
 
+    // Set here, before the session runs: enabling it later rebuilds the capture
+    // pipeline. Support depends on the device and format chosen above.
+    photoOutput.isAppleProRAWEnabled =
+      tuning.allowsProRAW && photoOutput.isAppleProRAWSupported
+
     if #available(iOS 17.0, *) {
       // Both keep recent frames on hand so the returned photo is closer to the
       // moment of the shutter press. Each is gated on its own support flag: the
@@ -414,6 +321,19 @@ public final class NativeIdentificationCameraView: ExpoView {
         wantsLowLag && photoOutput.isZeroShutterLagSupported
       photoOutput.isFastCapturePrioritizationEnabled =
         wantsLowLag && photoOutput.isFastCapturePrioritizationSupported
+    }
+  }
+
+  /**
+   The ProRAW format a capture can ask for now, or nil where only a JPEG can be
+   saved. Bayer RAW is not used in its place: the multi-lens cameras this view
+   prefers do not offer it, and on a single lens it would cost the JPEG its
+   multi-frame processing.
+   */
+  private var proRAWPixelFormat: OSType? {
+    guard tuning.allowsProRAW, photoOutput.isAppleProRAWEnabled else { return nil }
+    return photoOutput.availableRawPhotoPixelFormatTypes.first {
+      AVCapturePhotoOutput.isAppleProRAWPixelFormat($0)
     }
   }
 
@@ -638,10 +558,13 @@ public final class NativeIdentificationCameraView: ExpoView {
         return
       }
 
-      let settings = AVCapturePhotoSettings(
-        format: [AVVideoCodecKey: AVVideoCodecType.jpeg]
-      )
-      settings.photoQualityPrioritization = self.tuning.qualityPrioritization
+      let tuning = self.tuning
+      let jpegFormat = [AVVideoCodecKey: AVVideoCodecType.jpeg]
+      let rawPixelFormat = self.proRAWPixelFormat
+      let settings = rawPixelFormat.map {
+        AVCapturePhotoSettings(rawPixelFormatType: $0, processedFormat: jpegFormat)
+      } ?? AVCapturePhotoSettings(format: jpegFormat)
+      settings.photoQualityPrioritization = tuning.qualityPrioritization
 
       #if DEBUG
       let dimensions = self.photoOutput.maxPhotoDimensions
@@ -664,10 +587,19 @@ public final class NativeIdentificationCameraView: ExpoView {
       }
 
       let id = settings.uniqueID
-      let delegate = NativePhotoCaptureDelegate { [weak self] result in
+      let delegate = NativePhotoCaptureDelegate(
+        requestedSettings: [
+          "capture_tuning": tuning.telemetryName,
+          "quality_prioritization": tuning.qualityPrioritizationName,
+          "camera_id": device.deviceType.rawValue,
+          "flash_mode": Self.flashModeName(settings.flashMode),
+          "output_format": Self.outputFormatName(savesRaw: rawPixelFormat != nil)
+        ],
+        expectsRaw: rawPixelFormat != nil
+      ) { [weak self] result in
         guard let self else {
           switch result {
-          case .success(let value): promise.resolve(value)
+          case .success(let photo): promise.resolve(photo.resultMap)
           case .failure(let error): promise.reject(error)
           }
           return
@@ -675,15 +607,21 @@ public final class NativeIdentificationCameraView: ExpoView {
         self.sessionQueue.async {
           self.captureDelegates[id] = nil
           switch result {
-          case .success(let value):
+          case .success(let photo):
             self.diagnostic(
               "capture_saved",
               [
-                "output_width": value["width"] as? Int ?? 0,
-                "output_height": value["height"] as? Int ?? 0
+                "output_width": photo.width,
+                "output_height": photo.height,
+                "output_format": photo.requestedSettings["output_format"] ?? "unknown",
+                "delivered_format": photo.deliveredFormat,
+                "raw_file_bytes": photo.raw?.byteCount ?? -1,
+                "raw_compression": photo.raw?.compression ?? "none",
+                "exposure_time_us": photo.exposure["exposure_time_us"] ?? "unknown",
+                "iso": photo.exposure["iso"] ?? "unknown"
               ]
             )
-            promise.resolve(value)
+            promise.resolve(photo.resultMap)
           case .failure(let error):
             self.diagnostic(
               "capture_failed",
@@ -695,6 +633,19 @@ public final class NativeIdentificationCameraView: ExpoView {
       }
       self.captureDelegates[id] = delegate
       self.photoOutput.capturePhoto(with: settings, delegate: delegate)
+    }
+  }
+
+  /// The names Android reports (`FieldCaptureConfig.outputFormatName`).
+  private static func outputFormatName(savesRaw: Bool) -> String {
+    savesRaw ? "raw_jpeg" : "jpeg"
+  }
+
+  private static func flashModeName(_ mode: AVCaptureDevice.FlashMode) -> String {
+    switch mode {
+    case .on: return "on"
+    case .auto: return "auto"
+    default: return "off"
     }
   }
 
