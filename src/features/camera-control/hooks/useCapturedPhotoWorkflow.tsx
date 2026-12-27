@@ -79,6 +79,8 @@ interface CapturedPhotoWorkflowOptions {
 /**
  * Captures that may be unfinished at once. The camera can take the next photo
  * while the last one is processed, but each may hold a full-size RAW in memory.
+ * Apple says overlapping captures happen and raise peak memory:
+ * https://developer.apple.com/videos/play/wwdc2023/10105/
  */
 const MAX_CAPTURES_IN_FLIGHT = 2
 
@@ -233,7 +235,8 @@ export function useCapturedPhotoWorkflow({
   // per capture and re-rendered the shutter.
   const isTakingPhotoRef = useRef(false)
   const capturesInFlight = useRef(0)
-  // Only the newest capture holds the shutter; null once it has let go.
+  // Only the newest capture holds the shutter; null once it has let go. An
+  // older one can be saved after it starts (the overlap cited above).
   const shutterHolder = useRef<symbol | null>(null)
 
   const updateTakingPhoto = useCallback(() => {
