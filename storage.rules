@@ -100,7 +100,7 @@ service firebase.storage {
                  )
                  || (
                    fileName.matches('photo-[0-9][.]dng')
-                   && request.resource.size < 64 * 1024 * 1024
+                   && request.resource.size < 100 * 1024 * 1024
                    && request.resource.contentType == 'image/x-adobe-dng'
                  )
                );

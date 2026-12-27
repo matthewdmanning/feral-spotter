@@ -132,3 +132,8 @@ silently deleting the sensor-original DNG when a submission needs retrying.
 **Change:** `readFieldCaptureDevice` now flattens both RAW_SENSOR size arrays as lists (`listOfNotNull(...).flatMap { it.asList() }`).
 
 **Verification:** the Kotlin is not compiled here. CI `android-unit` and `build` are its check.
+
+## 2026-12-27 — extension: DNG limit raised to 100 MiB
+
+**Purpose:** a lossless 48 MP iPhone ProRAW file is about 75 MB and did not fit the 64 MiB limit.
+**Change:** the DNG bound is 100 MiB in `storage.rules`, `functions/` and the app. The JPEG bound and the per-person quota are unchanged. See [the iPhone capture note](2026-12-27-iphone-capture-settings-proraw.md).

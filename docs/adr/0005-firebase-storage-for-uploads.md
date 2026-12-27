@@ -385,3 +385,17 @@ Submissions is too few, and the claim's 1,000-byte limit held it there
 - **Residual.** Each rule check is a billed Firestore read. Existing
   `uploadGrants` claims stay on accounts (other claim writers keep them);
   no rule reads them.
+
+## Amendment 2026-12-27: DNG bound is 100 MiB
+
+Owner decision: the DNG bound fits the largest iPhone file. It rises from
+64 MiB to 100 MiB, and replaces that number in the amendments above. Apple puts
+a 48 MP ProRAW file at about 75 MB
+([Apple Support](https://support.apple.com/119916)) and gives no maximum.
+
+- `storage.rules` accepts a DNG under 100 MiB, and `admitPhotoUpload` reserves
+  100 MiB per DNG token.
+- The worst case per Submission rises from 840 MiB to 1,200 MiB.
+- The quota per person stays at 20 GiB. That is 17 worst-case Submissions, down
+  from 24. Ten open Submissions can reserve at most about 12 GiB.
+- Deploy `functions/` before the Storage rules, and both before an app release.

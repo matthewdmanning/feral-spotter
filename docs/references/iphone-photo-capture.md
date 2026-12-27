@@ -74,6 +74,7 @@ Turn these on in order: zero shutter lag, responsive capture, fast capture prior
 | It needs a format with the highest photo quality. The `.photo` preset gives one.                                               | [^wwdc21-10160]               |
 | It accepts `.balanced` and `.quality`.                                                                                         | [^wwdc21-10160]               |
 | Size: about 25 MB at 12 MP and 75 MB at 48 MP.                                                                                 | [^support-proraw]             |
+| One hands-on test shows an 80.4 MB file at 48 MP. No Apple maximum was found.                                                  | [^macrumors-size]             |
 | Lossless by default. A quality below 1 switches to 8-bit lossy, with "a clear impact on the quality".                          | [^wwdc21-10160]               |
 | RAW with a processed photo calls `didFinishProcessingPhoto` twice. Tell them apart with `isRawPhoto`. The order is not stated. | [^raw-article]                |
 | The DNG has no large preview unless `rawEmbeddedThumbnailPhotoFormat` is set.                                                  | [^raw-article]                |
@@ -111,3 +112,5 @@ Turn these on in order: zero shutter lag, responsive capture, fast capture prior
 [^doc-format]: Apple, `AVCaptureDevice.activeFormat`. https://developer.apple.com/documentation/avfoundation/avcapturedevice/activeformat
 
 [^doc-highest]: Apple, `isHighestPhotoQualitySupported`. https://developer.apple.com/documentation/avfoundation/avcapturedevice/format/ishighestphotoqualitysupported
+
+[^macrumors-size]: MacRumors, 2022-09-09. Read as a search excerpt only. https://www.macrumors.com/2022/09/09/iphone-14-pro-48mp-photo-size/

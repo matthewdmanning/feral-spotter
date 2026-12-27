@@ -43,11 +43,7 @@ private final class LossyProRAWCustomizer: NSObject,
 final class NativePhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate {
   /// The app and `storage.rules` refuse a DNG of this size or more. Keep equal
   /// to `MAX_RAW_PHOTO_BYTES` in `src/shared/config/submissionLimits.ts`.
-  private static let rawByteLimit = 64 * 1024 * 1024
-
-  /// Apple gives about 75 MB for a 48 MP ProRAW file, so about 1.5 bytes for
-  /// each pixel (support.apple.com/119916).
-  private static let losslessBytesPerPixel = 1.5
+  private static let rawByteLimit = 100 * 1024 * 1024
 
   private let requestedSettings: [String: String]
   private let expectsRaw: Bool
@@ -181,20 +177,15 @@ final class NativePhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate 
 
   /**
    The DNG, or nil when it cannot be made, written, or brought under the limit.
-
-   A size that would not fit without loss, such as 48 MP, goes straight to lossy:
-   making the lossless file first would double the time and be thrown away.
+   A 48 MP lossless file is about 75 MB (support.apple.com/119916), so lossy is
+   only for one that is unusually large.
    */
   private func saveRaw(_ photo: AVCapturePhoto) -> CapturedPhoto.Raw? {
-    let dimensions = photo.resolvedSettings.rawPhotoDimensions
-    let pixels = Double(dimensions.width) * Double(dimensions.height)
-    if pixels * Self.losslessBytesPerPixel < Double(Self.rawByteLimit) {
-      // Released before a lossy one is made, so only one is in memory.
-      let lossless = autoreleasepool {
-        writeRaw(photo.fileDataRepresentation(), compression: "lossless")
-      }
-      if let lossless { return lossless }
+    // Released before a lossy one is made, so only one is in memory.
+    let lossless = autoreleasepool {
+      writeRaw(photo.fileDataRepresentation(), compression: "lossless")
     }
+    if let lossless { return lossless }
     return autoreleasepool {
       writeRaw(
         photo.fileDataRepresentation(with: LossyProRAWCustomizer()),

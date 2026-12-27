@@ -111,3 +111,13 @@ tags:
 **Checked:** the Swift was type-checked against hand-written stubs, except the Expo module file, which was only parsed. A scratch run of the delegate passed 14 cases, including a stop at each stage.
 
 **Unverified — needs test drive:** the Xcode build; two quick shots on a Pro iPhone, with peak memory; tapping Done straight after the shutter; the first shot's delay; and that `outputFormat` is `raw_jpeg` with the new format choice.
+
+## 2026-12-27 — extension: DNG limit raised to 100 MiB
+
+**Purpose:** the owner asked for a limit that fits the largest iPhone DNG. A lossless 48 MP file did not fit 64 MiB.
+
+**Change:** the limit is 100 MiB in the app, the view, `storage.rules` and `functions/`. A 48 MP DNG is now saved without loss. This replaces the "straight to lossy" step above; lossy is only for a DNG that still passes the limit. Each photo can now add up to 100 MiB. See [the upload note](2026-11-16-raw-jpeg-upload.md) and [ADR-0005](../adr/0005-firebase-storage-for-uploads.md).
+
+**Size chosen:** Apple gives about 75 MB, and [one hands-on test](https://www.macrumors.com/2022/09/09/iphone-14-pro-48mp-photo-size/) shows 80.4 MB. Apple gives no maximum, so 100 MiB is a judgement with about 30% to spare.
+
+**Before release:** deploy `functions/`, then the Storage rules. An app with the new limit against the old rules has its 48 MP DNGs refused, and a refused DNG blocks its photo.
