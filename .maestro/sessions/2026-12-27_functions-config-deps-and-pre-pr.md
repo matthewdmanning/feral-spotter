@@ -39,7 +39,7 @@ Date: 2026-12-27
 - **Prod deploy is far behind.** Only `admitPhotoUpload` is deployed, with stale params. Rules date from 2026-08-16. The `production` GitHub env has only the upload URL.
 - **The named dev Firestore database looks orphaned.** Functions and the deployed rules use `(default)`, but `firebase.dev.json` still targets the named one.
 - **Dev `EMAIL_API_KEY` looks like a Google key**, not an email-provider key. This is unverified. Email sync is off anyway, since `EMAIL_LIST_ID` is empty.
-- **Verified later the same day:** Cloud Functions runs Node 22.23.4, with automatic updates. The CommonJS build `require()`s ES-module p-limit 6, which needs 22.12+. That call works on 22.23.4.
+- **Verified later the same day:** Cloud Functions runs Node 22.23.4, with automatic updates. The CommonJS build `require()`s ES-module p-limit 6, which needs 22.12+. That call works on 22.23.4. posthog-node 6.13.5, added on `issue-623-embed-photo-metadata`, needs 22.22.0+, so 22.23.4 meets it.
 - **No test covers the 404 guard paths.**
 - **`stash@{0}` holds old work.** It has the #623 guards plus the old firebase-functions and audit lock changes made on the #623 branch. A file copy is in the session scratchpad. Restore only `embedPhotoMetadata.ts` from it.
 
