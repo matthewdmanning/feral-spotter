@@ -35,11 +35,11 @@ Date: 2026-12-27
 
 - **Both `POSTHOG_PERSONAL_API_KEY` secrets are wrong.** Dev holds a `phc_` project token. Prod holds a pasted `npx …` command. Both get 401 from PostHog, so account and data deletion can't erase PostHog persons.
 - **Prod `PLACES_API_KEY` is missing.** A prod deploy of `searchPlaces` will fail without it.
-- **Dev deploy is behind.** `onSubmissionEmbedPhotoMetadata` and `gateTesterAllowlist` aren't deployed. `gateTesterAllowlist` needs Identity Platform first. Dev Storage rules lack the 64-key metadata cap.
+- **Dev deploy is behind.** `gateTesterAllowlist` isn't deployed. `gateTesterAllowlist` needs Identity Platform first. Dev Storage rules lack the 64-key metadata cap.
 - **Prod deploy is far behind.** Only `admitPhotoUpload` is deployed, with stale params. Rules date from 2026-08-16. The `production` GitHub env has only the upload URL.
 - **The named dev Firestore database looks orphaned.** Functions and the deployed rules use `(default)`, but `firebase.dev.json` still targets the named one.
 - **Dev `EMAIL_API_KEY` looks like a Google key**, not an email-provider key. This is unverified. Email sync is off anyway, since `EMAIL_LIST_ID` is empty.
-- **Unverified:** which Node 22 patch the Cloud Functions runtime runs. p-limit 6 needs 22.12+. posthog-node declares 22.22+.
+- **Verified later the same day:** Cloud Functions runs Node 22.23.4, with automatic updates. The CommonJS build `require()`s ES-module p-limit 6, which needs 22.12+. That call works on 22.23.4.
 - **No test covers the 404 guard paths.**
 - **`stash@{0}` holds old work.** It has the #623 guards plus the old firebase-functions and audit lock changes made on the #623 branch. A file copy is in the session scratchpad. Restore only `embedPhotoMetadata.ts` from it.
 
