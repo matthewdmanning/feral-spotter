@@ -5,6 +5,7 @@ import { randomUUID } from 'expo-crypto'
 import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoStore'
 import { useCapturedPhotoWorkflow } from '@/src/features/camera-control/hooks/useCapturedPhotoWorkflow'
 import { useDraftStartupStore } from '@/src/features/draft-submission/hooks/useDraftStartupStore'
+import { MAX_PHOTOS } from '@/src/shared/config/submissionLimits'
 import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
 
 // The supplied mock helper is outside the package's public exports map.
@@ -243,4 +244,98 @@ it('releases a pending file when the gallery save fails', async () => {
   )
   expect(usePhotoStore.getState().photos).toEqual([])
   expect(file.exists).toBe(false)
+})
+
+describe('runCapture', () => {
+  const deferred = () => {
+    let resolve!: () => void
+    const promise = new Promise<void>((done) => (resolve = done))
+    return { promise, resolve }
+  }
+  /** Presses the shutter once; the photo is saved when `save` is called. */
+  const setup = async () => {
+    const hook = await renderHook(() => useCapturedPhotoWorkflow())
+    const press = async (name: string) => {
+      const saved = deferred()
+      let freeShutter: (() => void) | undefined
+      let run!: Promise<void>
+      await act(() => {
+        run = hook.result.current.runCapture({
+          capture: async (free) => {
+            freeShutter = free
+            await saved.promise
+            hook.result.current.persistCapturedPhoto(
+              frame(`file:///tmp/${name}.jpg`),
+              name,
+            )
+          },
+          failureProps: () => ({}),
+          logTag: 'test',
+        })
+      })
+      return {
+        started: freeShutter !== undefined,
+        freeShutter: () => act(() => freeShutter?.()),
+        save: () =>
+          act(async () => {
+            saved.resolve()
+            await run
+          }),
+      }
+    }
+    return { ...hook, press }
+  }
+
+  // iPhone: the camera is ready for the next photo while a DNG is still made.
+  it('takes a second photo once the shutter is free, and holds a third', async () => {
+    const { result, press } = await setup()
+    const first = await press('one')
+    expect(result.current.isTakingPhoto).toBe(true)
+    expect((await press('early')).started).toBe(false)
+
+    await first.freeShutter()
+    expect(result.current.isTakingPhoto).toBe(false)
+    const second = await press('two')
+    expect(second.started).toBe(true)
+
+    await second.freeShutter()
+    expect(result.current.isTakingPhoto).toBe(true)
+    await first.save()
+    expect(result.current.isTakingPhoto).toBe(false)
+    await second.save()
+    expect(usePhotoStore.getState().photos).toHaveLength(2)
+  })
+
+  it('keeps the shutter held for the newest photo when an older one is saved', async () => {
+    const { result, press } = await setup()
+    const first = await press('one')
+    await first.freeShutter()
+    const second = await press('two')
+    await first.save()
+    expect(result.current.isTakingPhoto).toBe(true)
+    await second.save()
+    expect(result.current.isTakingPhoto).toBe(false)
+  })
+
+  it('counts a photo still being saved against the photo limit', async () => {
+    const { result, press } = await setup()
+    await act(() => {
+      for (let n = 1; n < MAX_PHOTOS; n++)
+        result.current.persistCapturedPhoto(frame(`file:///tmp/${n}.jpg`), 'n')
+    })
+    const last = await press('last')
+    await last.freeShutter()
+    expect((await press('extra')).started).toBe(false)
+    await last.save()
+    expect(usePhotoStore.getState().photos).toHaveLength(MAX_PHOTOS)
+  })
+
+  // The camera hands over a written JPEG as the screen closes.
+  it('keeps a photo that arrives after the camera screen closed', async () => {
+    const { press, unmount } = await setup()
+    const photo = await press('late')
+    await unmount()
+    await photo.save()
+    expect(usePhotoStore.getState().photos).toHaveLength(1)
+  })
 })

@@ -47,8 +47,8 @@ tags:
 
 ### DNG size
 
-- **Decision:** a DNG of 64 MiB or more is made again with Apple's 8-bit lossy setting. If that is still too large, it is dropped and the JPEG is kept.
-- **Reason:** the app and `storage.rules` refuse a DNG that large, and a refused DNG blocks its photo. A 48 MP ProRAW file may pass the limit.
+- **Decision:** a 48 MP DNG is made with Apple's 8-bit lossy setting at once. Any other DNG of 64 MiB or more is made again that way. If it is still too large, it is dropped and the JPEG is kept.
+- **Reason:** the app and `storage.rules` refuse a DNG that large, and a refused DNG blocks its photo. Apple gives about 75 MB for a 48 MP ProRAW file, so it normally passes the limit.
 - `raw_compression` records which one was kept.
 
 ### A failed DNG never costs the photo
@@ -93,3 +93,21 @@ tags:
 - A DNG upload from a Pro iPhone, and a JPEG alone from another model.
 - That JPEG quality, zero shutter lag and shot-to-shot time hold with ProRAW on.
 - The size and memory cost of a 48 MP DNG.
+
+## 2026-12-27 — fix: review findings
+
+**Purpose:** a review of this branch found a lost-photo path, wasted DNG work, and capture features that were not fully on.
+
+**Change:**
+
+- **Leaving the camera keeps the photo.** When the session stops, a JPEG that is already written is returned without its DNG. It used to be deleted. The DNG is now made after the JPEG, so the JPEG never waits for it.
+- **48 MP DNGs are made once.** They go straight to lossy. The size is judged from the RAW dimensions at 1.5 bytes for each pixel.
+- **Format choice.** Only formats with the highest photo quality are used, because ProRAW and zero shutter lag need one. The `.photo` preset's own format stays when it is as good.
+- **Buffers are prepared.** The view calls `setPreparedPhotoSettingsArray` after each configuration, and gives the buffers back when it is recycled.
+- **Responsive capture is on** with zero shutter lag, before fast capture prioritization. On iOS 17 and later, `onCaptureAvailable` frees the shutter when the camera is ready. At most two photos are unfinished at once, because each can hold a full-size RAW. Photos still being saved count towards the photo limit.
+
+**Tests:** `useCapturedPhotoWorkflow.test.tsx` covers the early shutter, the two-photo cap, the photo limit, and a photo that arrives after the screen closes.
+
+**Checked:** the Swift was type-checked against hand-written stubs, except the Expo module file, which was only parsed. A scratch run of the delegate passed 14 cases, including a stop at each stage.
+
+**Unverified — needs test drive:** the Xcode build; two quick shots on a Pro iPhone, with peak memory; tapping Done straight after the shutter; the first shot's delay; and that `outputFormat` is `raw_jpeg` with the new format choice.

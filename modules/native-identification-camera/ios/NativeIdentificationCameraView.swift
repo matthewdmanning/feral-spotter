@@ -45,6 +45,7 @@ public final class NativeIdentificationCameraView: ExpoView {
   let onCameraReady = EventDispatcher()
   let onCameraDiagnostic = EventDispatcher()
   let onCameraError = EventDispatcher()
+  let onCaptureAvailable = EventDispatcher()
 
   private let session = AVCaptureSession()
   private let photoOutput = AVCapturePhotoOutput()
@@ -61,6 +62,7 @@ public final class NativeIdentificationCameraView: ExpoView {
   private var rotationCoordinator: Any?
   private var previewRotationObservation: NSKeyValueObservation?
   private var captureRotationObservation: NSKeyValueObservation?
+  private var readinessObservation: NSKeyValueObservation?
 
   /**
    Configuration is deferred to `applyPendingConfiguration`, which Expo calls
@@ -131,6 +133,20 @@ public final class NativeIdentificationCameraView: ExpoView {
     previewLayer.session = session
     pinchRecognizer.isEnabled = pinchZoom
     addGestureRecognizer(pinchRecognizer)
+    observeCaptureReadiness()
+  }
+
+  /**
+   Tells JavaScript when the next photo can start, which can be before the last
+   one is saved. Before iOS 17 there is no such report, and the shutter waits
+   for the saved photo.
+   */
+  private func observeCaptureReadiness() {
+    guard #available(iOS 17.0, *) else { return }
+    readinessObservation = photoOutput.observe(\.captureReadiness) { [weak self] output, _ in
+      guard output.captureReadiness == .ready else { return }
+      DispatchQueue.main.async { self?.onCaptureAvailable() }
+    }
   }
 
   /**
@@ -164,6 +180,7 @@ public final class NativeIdentificationCameraView: ExpoView {
       self.configureDevicePolicy(device)
       self.configureOutput(for: device)
       self.session.commitConfiguration()
+      self.prepareForCapture(with: device)
     }
   }
 
@@ -230,6 +247,7 @@ public final class NativeIdentificationCameraView: ExpoView {
       configureDevicePolicy(device)
       configureOutput(for: device)
       session.commitConfiguration()
+      prepareForCapture(with: device)
 
       let resolved = tuning
       let outputFormat = Self.outputFormatName(savesRaw: proRAWPixelFormat != nil)
@@ -270,23 +288,40 @@ public final class NativeIdentificationCameraView: ExpoView {
       .max() ?? 0
   }
 
+  /**
+   Picks a format that supports the highest photo quality. ProRAW and zero
+   shutter lag exist only on those formats, and another format can offer the
+   same photo dimensions without them. A camera with no such format is ranked on
+   dimensions alone.
+   */
   private func configureFormat(_ device: AVCaptureDevice) {
+    let highestQuality = device.formats.filter(\.isHighestPhotoQualitySupported)
+    let candidates = highestQuality.isEmpty ? device.formats : highestQuality
+    let isCandidate = { (format: AVCaptureDevice.Format) in
+      highestQuality.isEmpty || format.isHighestPhotoQualitySupported
+    }
+
     guard tuning.prefersHighestResolution else {
-      if let original = savedDeviceStates[device.uniqueID]?.format {
+      if let original = savedDeviceStates[device.uniqueID]?.format, isCandidate(original) {
         device.activeFormat = original
+      } else if !isCandidate(device.activeFormat), let format = candidates.first {
+        device.activeFormat = format
       }
       return
     }
 
     // Formats are ranked by the still-image dimensions they support, not by
     // their video dimensions, because this session only ever takes photos.
-    guard let bestFormat = device.formats.max(by: {
+    guard let bestFormat = candidates.max(by: {
       photoPixelCount($0) < photoPixelCount($1)
     }) else {
       return
     }
 
-    if photoPixelCount(bestFormat) > photoPixelCount(device.activeFormat) {
+    // The `.photo` preset's own choice stands when it is as good: setting a
+    // format by hand turns the preset off.
+    if !isCandidate(device.activeFormat)
+      || photoPixelCount(bestFormat) > photoPixelCount(device.activeFormat) {
       device.activeFormat = bestFormat
     }
   }
@@ -316,9 +351,14 @@ public final class NativeIdentificationCameraView: ExpoView {
       // Both keep recent frames on hand so the returned photo is closer to the
       // moment of the shutter press. Each is gated on its own support flag: the
       // combination that supports them depends on the format chosen above.
+      // The order is Apple's (WWDC23, "Create a more responsive camera
+      // experience"): responsive capture needs zero shutter lag on first. It
+      // lets a photo start while the last one is still processing.
       let wantsLowLag = tuning.prefersZeroShutterLag
       photoOutput.isZeroShutterLagEnabled =
         wantsLowLag && photoOutput.isZeroShutterLagSupported
+      photoOutput.isResponsiveCaptureEnabled =
+        wantsLowLag && photoOutput.isResponsiveCaptureSupported
       photoOutput.isFastCapturePrioritizationEnabled =
         wantsLowLag && photoOutput.isFastCapturePrioritizationSupported
     }
@@ -335,6 +375,40 @@ public final class NativeIdentificationCameraView: ExpoView {
     return photoOutput.availableRawPhotoPixelFormatTypes.first {
       AVCapturePhotoOutput.isAppleProRAWPixelFormat($0)
     }
+  }
+
+  /**
+   One capture's settings. AVFoundation refuses to reuse a settings object, so
+   preparing and capturing each make their own, from the same rules.
+   */
+  private func makeCaptureSettings(
+    flashMode: String,
+    device: AVCaptureDevice
+  ) -> AVCapturePhotoSettings {
+    let jpegFormat = [AVVideoCodecKey: AVVideoCodecType.jpeg]
+    let settings = proRAWPixelFormat.map {
+      AVCapturePhotoSettings(rawPixelFormatType: $0, processedFormat: jpegFormat)
+    } ?? AVCapturePhotoSettings(format: jpegFormat)
+    settings.photoQualityPrioritization = tuning.qualityPrioritization
+    settings.maxPhotoDimensions = photoOutput.maxPhotoDimensions
+
+    switch flashMode {
+    case "on":
+      if device.isFlashAvailable { settings.flashMode = .on }
+    case "auto":
+      if device.isFlashAvailable { settings.flashMode = .auto }
+    default:
+      settings.flashMode = .off
+    }
+    return settings
+  }
+
+  /// Allocates the large RAW and high-resolution buffers now, so the first photo
+  /// does not wait for them. The flash mode is the one the screen opens with.
+  private func prepareForCapture(with device: AVCaptureDevice) {
+    photoOutput.setPreparedPhotoSettingsArray([
+      makeCaptureSettings(flashMode: NativeCaptureOptions().flashMode, device: device)
+    ])
   }
 
   private func configureDevicePolicy(_ device: AVCaptureDevice) {
@@ -451,6 +525,8 @@ public final class NativeIdentificationCameraView: ExpoView {
       if let device = self.currentDevice {
         self.restoreDeviceState(for: device)
       }
+      // A recycled view may wait a long time: give the capture buffers back.
+      self.photoOutput.setPreparedPhotoSettingsArray([])
       if let input = self.currentInput {
         self.session.removeInput(input)
       }
@@ -510,7 +586,8 @@ public final class NativeIdentificationCameraView: ExpoView {
         self.session.startRunning()
       } else if self.session.isRunning {
         // Stopping cancels any capture in flight, and AVFoundation may not
-        // deliver a callback for it. Settle here so the shutter re-enables.
+        // deliver a callback for it. Settle here so the shutter re-enables and a
+        // JPEG that is already written is kept.
         self.settleAllPendingCaptures(with: .sessionStopped)
         self.session.stopRunning()
         self.diagnostic("session_unbound")
@@ -523,7 +600,7 @@ public final class NativeIdentificationCameraView: ExpoView {
     let pending = captureDelegates.values
     captureDelegates.removeAll()
     for delegate in pending {
-      delegate.settle(.failure(error))
+      delegate.interrupt(with: error)
     }
   }
 
@@ -559,12 +636,8 @@ public final class NativeIdentificationCameraView: ExpoView {
       }
 
       let tuning = self.tuning
-      let jpegFormat = [AVVideoCodecKey: AVVideoCodecType.jpeg]
-      let rawPixelFormat = self.proRAWPixelFormat
-      let settings = rawPixelFormat.map {
-        AVCapturePhotoSettings(rawPixelFormatType: $0, processedFormat: jpegFormat)
-      } ?? AVCapturePhotoSettings(format: jpegFormat)
-      settings.photoQualityPrioritization = tuning.qualityPrioritization
+      let settings = self.makeCaptureSettings(flashMode: options.flashMode, device: device)
+      let expectsRaw = settings.rawPhotoPixelFormatType != 0
 
       #if DEBUG
       let dimensions = self.photoOutput.maxPhotoDimensions
@@ -575,16 +648,6 @@ public final class NativeIdentificationCameraView: ExpoView {
         "photo dimensions must belong to the active format"
       )
       #endif
-      settings.maxPhotoDimensions = self.photoOutput.maxPhotoDimensions
-
-      switch options.flashMode {
-      case "on":
-        if device.isFlashAvailable { settings.flashMode = .on }
-      case "auto":
-        if device.isFlashAvailable { settings.flashMode = .auto }
-      default:
-        settings.flashMode = .off
-      }
 
       let id = settings.uniqueID
       let delegate = NativePhotoCaptureDelegate(
@@ -593,9 +656,9 @@ public final class NativeIdentificationCameraView: ExpoView {
           "quality_prioritization": tuning.qualityPrioritizationName,
           "camera_id": device.deviceType.rawValue,
           "flash_mode": Self.flashModeName(settings.flashMode),
-          "output_format": Self.outputFormatName(savesRaw: rawPixelFormat != nil)
+          "output_format": Self.outputFormatName(savesRaw: expectsRaw)
         ],
-        expectsRaw: rawPixelFormat != nil
+        expectsRaw: expectsRaw
       ) { [weak self] result in
         guard let self else {
           switch result {
@@ -798,6 +861,7 @@ public final class NativeIdentificationCameraView: ExpoView {
   }
 
   deinit {
+    readinessObservation = nil
     previewRotationObservation = nil
     captureRotationObservation = nil
     if session.isRunning {

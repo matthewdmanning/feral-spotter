@@ -161,6 +161,11 @@ export interface NativeIdentificationCameraProps {
   onCameraZoomChange?: (event: {
     nativeEvent?: NativeCameraZoomChangeEvent
   }) => void
+  /**
+   * iOS 17+ only: the camera can start another photo, which can be before the
+   * last `capture` promise settles. Without it, wait for that promise.
+   */
+  onCaptureAvailable?: () => void
   onCameraError?: (event: { nativeEvent?: { message?: string } }) => void
   style?: StyleProp<ViewStyle>
 }

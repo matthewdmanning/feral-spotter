@@ -25,29 +25,36 @@ private final class LossyProRAWCustomizer: NSObject,
  One capture, one settlement.
 
  `didFinishProcessingPhoto` arrives once per file: the JPEG and, for a RAW+JPEG
- capture, the DNG, in no set order. Each is buffered. `didFinishCaptureFor` is
- AVFoundation's terminal callback: it arrives even when no photo was produced,
- and settles with what was buffered. The view can also settle a capture from
- outside, when the session stops or the view is recycled and AVFoundation may
- never deliver the terminal callback.
+ capture, the DNG, in no set order. The JPEG is written at once. The DNG is slow
+ to make, so it is only held until `didFinishCaptureFor`: the JPEG never waits
+ behind it. `didFinishCaptureFor` is AVFoundation's terminal callback: it
+ arrives even when no photo was produced, and settles with what there is.
+
+ The view calls `interrupt` when the session stops or the view is recycled,
+ because AVFoundation may then never deliver the terminal callback. A JPEG that
+ is already written is kept, without its DNG.
 
  The JPEG is the photo. A DNG that fails costs only the DNG; a JPEG that fails
  fails the capture, as `RawJpegSettlement.kt` does on Android.
 
  Every path goes through `settle`, which fires the completion exactly once under
- a lock. A failure deletes every file already written.
+ a lock. A failure deletes the JPEG if one was written.
  */
 final class NativePhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate {
   /// The app and `storage.rules` refuse a DNG of this size or more. Keep equal
   /// to `MAX_RAW_PHOTO_BYTES` in `src/shared/config/submissionLimits.ts`.
   private static let rawByteLimit = 64 * 1024 * 1024
 
+  /// Apple gives about 75 MB for a 48 MP ProRAW file, so about 1.5 bytes for
+  /// each pixel (support.apple.com/119916).
+  private static let losslessBytesPerPixel = 1.5
+
   private let requestedSettings: [String: String]
   private let expectsRaw: Bool
   private let completion: (Result<CapturedPhoto, Error>) -> Void
   private let settlementLock = NSLock()
   private var processedResult: Result<CapturedPhoto, Error>?
-  private var savedRaw: CapturedPhoto.Raw?
+  private var pendingRaw: AVCapturePhoto?
   private var hasSettled = false
 
   init(
@@ -60,22 +67,31 @@ final class NativePhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate 
     self.completion = completion
   }
 
-  /// Fires the completion once. Callable from any thread; later calls are dropped.
-  func settle(_ result: Result<CapturedPhoto, Error>) {
+  /// Ends the capture from outside. Callable from any thread.
+  func interrupt(with error: Error) {
+    settlementLock.lock()
+    let buffered = processedResult
+    settlementLock.unlock()
+    settle(buffered ?? .failure(error))
+  }
+
+  /// Fires the completion once. False when the capture had already settled.
+  @discardableResult
+  private func settle(_ result: Result<CapturedPhoto, Error>) -> Bool {
     settlementLock.lock()
     if hasSettled {
       settlementLock.unlock()
-      return
+      return false
     }
     hasSettled = true
-    var orphanedURLs: [URL] = []
-    if case .failure = result {
-      if case .success(let photo)? = processedResult { orphanedURLs.append(photo.jpegURL) }
-      if let savedRaw { orphanedURLs.append(savedRaw.url) }
-    }
+    pendingRaw = nil
+    let buffered = processedResult
     settlementLock.unlock()
-    orphanedURLs.forEach(Self.remove)
+    if case .failure = result, case .success(let photo)? = buffered {
+      Self.remove(photo.jpegURL)
+    }
     completion(result)
+    return true
   }
 
   private func buffer(_ result: Result<CapturedPhoto, Error>) {
@@ -88,14 +104,10 @@ final class NativePhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate 
     processedResult = result
   }
 
-  private func buffer(_ raw: CapturedPhoto.Raw) {
+  private func hold(_ raw: AVCapturePhoto) {
     settlementLock.lock()
     defer { settlementLock.unlock() }
-    guard !hasSettled, savedRaw == nil else {
-      Self.remove(raw.url)
-      return
-    }
-    savedRaw = raw
+    if !hasSettled, pendingRaw == nil { pendingRaw = raw }
   }
 
   func photoOutput(
@@ -106,7 +118,7 @@ final class NativePhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate 
     if photo.isRawPhoto {
       // A lost DNG shows as `delivered_format` = `jpeg` beside an
       // `output_format` of `raw_jpeg`.
-      if error == nil, let raw = saveRaw(photo) { buffer(raw) }
+      if error == nil { hold(photo) }
       return
     }
 
@@ -139,7 +151,7 @@ final class NativePhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate 
     }
   }
 
-  /** Use this function to settle the buffered result and clean up once the capture ends. */
+  /** Use this function to make the DNG and settle the capture once it ends. */
   func photoOutput(
     _ output: AVCapturePhotoOutput,
     didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings,
@@ -147,13 +159,17 @@ final class NativePhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate 
   ) {
     settlementLock.lock()
     let buffered = processedResult
-    let raw = savedRaw
+    let heldRaw = pendingRaw
+    pendingRaw = nil
     settlementLock.unlock()
 
     if case .success(var photo)? = buffered, error == nil || expectsRaw {
       // With RAW+JPEG, the error can be the DNG's alone; the JPEG is still good.
-      photo.raw = raw
-      settle(.success(photo))
+      photo.raw = heldRaw.flatMap(saveRaw)
+      if !settle(.success(photo)), let raw = photo.raw {
+        // Interrupted while the DNG was being made: the JPEG went without it.
+        Self.remove(raw.url)
+      }
       return
     }
     if let error {
@@ -163,14 +179,21 @@ final class NativePhotoCaptureDelegate: NSObject, AVCapturePhotoCaptureDelegate 
     settle(buffered ?? .failure(NativeCameraError.captureInterrupted))
   }
 
-  /// The DNG, or nil when it cannot be made, written, or brought under the limit.
+  /**
+   The DNG, or nil when it cannot be made, written, or brought under the limit.
+
+   A size that would not fit without loss, such as 48 MP, goes straight to lossy:
+   making the lossless file first would double the time and be thrown away.
+   */
   private func saveRaw(_ photo: AVCapturePhoto) -> CapturedPhoto.Raw? {
-    // Each file can pass 64 MB, so the lossless one is released before the
-    // lossy one is made.
-    if let lossless = autoreleasepool(invoking: {
-      writeRaw(photo.fileDataRepresentation(), compression: "lossless")
-    }) {
-      return lossless
+    let dimensions = photo.resolvedSettings.rawPhotoDimensions
+    let pixels = Double(dimensions.width) * Double(dimensions.height)
+    if pixels * Self.losslessBytesPerPixel < Double(Self.rawByteLimit) {
+      // Released before a lossy one is made, so only one is in memory.
+      let lossless = autoreleasepool {
+        writeRaw(photo.fileDataRepresentation(), compression: "lossless")
+      }
+      if let lossless { return lossless }
     }
     return autoreleasepool {
       writeRaw(

@@ -33,7 +33,7 @@ public final class NativeIdentificationCameraModule: Module {
     Name("NativeIdentificationCamera")
 
     View(NativeIdentificationCameraView.self) {
-      Events("onCameraReady", "onCameraError", "onCameraDiagnostic")
+      Events("onCameraReady", "onCameraError", "onCameraDiagnostic", "onCaptureAvailable")
 
       // Expo calls this once after a whole batch of props is applied. The prop
       // setters only record what changed; this is where the one session or
