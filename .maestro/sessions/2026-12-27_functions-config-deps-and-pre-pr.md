@@ -13,7 +13,7 @@ Date: 2026-12-27
 - **The 404 guards in `embedPhotoMetadata.ts` come back.** The user called it a race: a Submission or photo deleted, or a `metadata.json` overwritten, while a retry is pending. Without the guards, a retry fails for up to 7 days. Each guard cites the Firebase retries doc, the Storage triggers doc and the app's delete paths, per `docs/agents/git.md` rule 11.
 - **Each change gets its own branch**, by the user's rule. firebase-functions plus the audit fix, TypeScript 6 plus p-limit 6, the #623 embed work and the pre-pr removal are kept apart.
 - **Remove pre-pr.** It can't pass on Windows. Git Bash has no `/etc/os-release` for CI's "Capture runner image" step. WSL bash gets no `GITHUB_OUTPUT`. It also creates worktrees, which the user does not want.
-- **Keep the Functions runtime on Node 22.** Firebase's runtime page lists 22 as the newest. The local Node 24 warning only affects local runs.
+- **Keep the Functions runtime on Node 22.** Correction: Firebase's docs list 22 as the newest, but that page is stale. firebase-tools 15.37.0 deploys `nodejs24` (GA) and `nodejs26` (beta). Node 22 is deprecated on 2027-04-30. The local Node 24 warning only affects local runs.
 - **TS 7 and p-limit 7 stay blocked.** ts-jest needs `typescript <7`. TS 6 and p-limit 6 work, tested.
 
 ## Files Changed
