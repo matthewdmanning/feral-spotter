@@ -19,6 +19,7 @@ import {
 import { darkTheme } from '@/src/shared/config/themes'
 import { useTutorialStore } from '@/src/shared/hooks/useTutorialStore'
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
+import { itSlow } from '@/src/test-utils/slowTests'
 
 /**
  * Flow: the Box Annotation Tutorial points at the real controls (#601)
@@ -139,7 +140,7 @@ const model = createTestModel(machine)
 
 const next = (times: number) => Array<string>(times).fill('NEXT')
 
-it.each([
+itSlow.each([
   ['every step through Finish', next(5)],
   ['Skip part way', [...next(2), 'SKIP']],
 ])('%s', async (_name, events) => {

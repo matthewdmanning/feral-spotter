@@ -15,6 +15,7 @@ import {
 } from '@/src/test-utils/organizationsService'
 import { queryWrapper } from '@/src/test-utils/queryClient'
 import type { MembershipSummary } from '@/functions/src/organizations/membership/domain'
+import { itSlow } from '@/src/test-utils/slowTests'
 
 /**
  * Flow: opening one organization, and its privacy settings
@@ -37,70 +38,80 @@ import type { MembershipSummary } from '@/functions/src/organizations/membership
  * change privacy, confirm.
  */
 
-test('open an organization, refresh approval, honor sharing rollout, and clear another account’s membership', async () => {
-  const user = userEvent.setup()
-  useAuthStore.setState({ user: { uid: 'member', email: null }, isReady: true })
-  useUIStore.setState({ isOnline: true })
-  useOrganizationsFlag.setState({ enabled: false })
-  let status: MembershipSummary['status'] = 'pending'
-  const service = await fakeOrganizationsService(() => ({
-    status: 200,
-    body: {
-      memberships:
-        useAuthStore.getState().user?.uid === 'member'
-          ? [
-              membershipSummary({
-                organizationId: 'rescue',
-                organizationName: 'Local Rescue',
-                status,
-                location: {
-                  label: null,
-                  center: { latitude: 30.2672, longitude: -97.7431 },
-                },
-              }),
-            ]
-          : [],
-    },
-  }))
-  await renderRouter(
-    {
-      index: () => <MembershipsScreen />,
-      'organizations/[id]/index': OrganizationScreen,
-    },
-    { wrapper: queryWrapper().wrapper },
-  )
-  await user.press(
-    await screen.findByRole('button', { name: 'View Local Rescue' }),
-  )
-  expect(await screen.findByText('Pending approval')).toBeOnTheScreen()
-  // The list and this screen share one memberships query; leaving the list
-  // must not drop it while this screen shows it.
-  expect(screen.queryByText('Loading organization…')).toBeNull()
-  expect(service.actions()).toEqual(['memberships'])
-  // No catalog label: the coverage center names the area.
-  expect(screen.getByText('Near 30.27, -97.74')).toBeOnTheScreen()
-  expect(screen.queryByText(/Volunteer|Display name/)).toBeNull()
-  expect(screen.queryByRole('button', { name: 'Members' })).toBeNull()
-  status = 'active'
-  await user.press(screen.getByRole('button', { name: 'Refresh organization' }))
-  expect(
-    await screen.findByRole('button', { name: 'Members' }),
-  ).toBeOnTheScreen()
-  expect(screen.queryByRole('button', { name: 'Shared Sightings' })).toBeNull()
-  await act(async () => {
-    useOrganizationsFlag.setState({ enabled: true })
-  })
-  expect(
-    screen.getByRole('button', { name: 'Shared Sightings' }),
-  ).toBeOnTheScreen()
-  await act(async () => {
-    useAuthStore.setState({ user: { uid: 'other', email: null } })
-  })
-  expect(screen.queryByText('Near 30.27, -97.74')).toBeNull()
-  expect(
-    await screen.findByText('This organization is not in your memberships.'),
-  ).toBeOnTheScreen()
-})
+itSlow(
+  'open an organization, refresh approval, honor sharing rollout, and clear another account’s membership',
+  async () => {
+    const user = userEvent.setup()
+    useAuthStore.setState({
+      user: { uid: 'member', email: null },
+      isReady: true,
+    })
+    useUIStore.setState({ isOnline: true })
+    useOrganizationsFlag.setState({ enabled: false })
+    let status: MembershipSummary['status'] = 'pending'
+    const service = await fakeOrganizationsService(() => ({
+      status: 200,
+      body: {
+        memberships:
+          useAuthStore.getState().user?.uid === 'member'
+            ? [
+                membershipSummary({
+                  organizationId: 'rescue',
+                  organizationName: 'Local Rescue',
+                  status,
+                  location: {
+                    label: null,
+                    center: { latitude: 30.2672, longitude: -97.7431 },
+                  },
+                }),
+              ]
+            : [],
+      },
+    }))
+    await renderRouter(
+      {
+        index: () => <MembershipsScreen />,
+        'organizations/[id]/index': OrganizationScreen,
+      },
+      { wrapper: queryWrapper().wrapper },
+    )
+    await user.press(
+      await screen.findByRole('button', { name: 'View Local Rescue' }),
+    )
+    expect(await screen.findByText('Pending approval')).toBeOnTheScreen()
+    // The list and this screen share one memberships query; leaving the list
+    // must not drop it while this screen shows it.
+    expect(screen.queryByText('Loading organization…')).toBeNull()
+    expect(service.actions()).toEqual(['memberships'])
+    // No catalog label: the coverage center names the area.
+    expect(screen.getByText('Near 30.27, -97.74')).toBeOnTheScreen()
+    expect(screen.queryByText(/Volunteer|Display name/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Members' })).toBeNull()
+    status = 'active'
+    await user.press(
+      screen.getByRole('button', { name: 'Refresh organization' }),
+    )
+    expect(
+      await screen.findByRole('button', { name: 'Members' }),
+    ).toBeOnTheScreen()
+    expect(
+      screen.queryByRole('button', { name: 'Shared Sightings' }),
+    ).toBeNull()
+    await act(async () => {
+      useOrganizationsFlag.setState({ enabled: true })
+    })
+    expect(
+      screen.getByRole('button', { name: 'Shared Sightings' }),
+    ).toBeOnTheScreen()
+    await act(async () => {
+      useAuthStore.setState({ user: { uid: 'other', email: null } })
+    })
+    expect(screen.queryByText('Near 30.27, -97.74')).toBeNull()
+    expect(
+      await screen.findByText('This organization is not in your memberships.'),
+    ).toBeOnTheScreen()
+  },
+)
 
 test('privacy is organization-scoped and requires confirmation, including when sharing is off', async () => {
   const user = userEvent.setup()

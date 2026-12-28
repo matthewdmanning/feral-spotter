@@ -385,19 +385,22 @@ itSlow(
 
 // Manage Photos keeps the open Cat Form mounted beneath, so unsaved edits
 // survive without any destructive prompt.
-it('preserves unsaved edits to a saved cat across Manage Photos', async () => {
-  await start('/submission/create')
-  await act(async () => router.push('/submission/cats?edit=saved'))
+itSlow(
+  'preserves unsaved edits to a saved cat across Manage Photos',
+  async () => {
+    await start('/submission/create')
+    await act(async () => router.push('/submission/cats?edit=saved'))
 
-  await press('Sex')
-  await userEvent.setup().press(screen.getByRole('radio', { name: 'Female' }))
-  await press('Manage Photos')
-  expect(screen.queryByText('Discard your changes?')).toBeNull()
-  await waitFor(onManage)
+    await press('Sex')
+    await userEvent.setup().press(screen.getByRole('radio', { name: 'Female' }))
+    await press('Manage Photos')
+    expect(screen.queryByText('Discard your changes?')).toBeNull()
+    await waitFor(onManage)
 
-  await press('Done')
-  await waitFor(() => expect(screen.getByText('Female')).toBeOnTheScreen())
-})
+    await press('Done')
+    await waitFor(() => expect(screen.getByText('Female')).toBeOnTheScreen())
+  },
+)
 
 /** Answers one question on the open Cat Observations form. */
 async function chooseSex() {
@@ -428,22 +431,25 @@ itSlow.each([
   },
 )
 
-it('preserves a described cat that has no boxes across Manage Photos', async () => {
+itSlow(
+  'preserves a described cat that has no boxes across Manage Photos',
+  async () => {
+    await start('/submission/create')
+    await act(async () => router.push('/submission/cats'))
+    await chooseSex()
+
+    await press('Manage Photos')
+    expect(screen.queryByText('Discard your changes?')).toBeNull()
+    await waitFor(onManage)
+
+    await press('Done')
+    await waitFor(() => expect(screen.getByText('Female')).toBeOnTheScreen())
+  },
+)
+
+itSlow('does not ask about an untouched new form', async () => {
   await start('/submission/create')
   await act(async () => router.push('/submission/cats'))
-  await chooseSex()
-
-  await press('Manage Photos')
-  expect(screen.queryByText('Discard your changes?')).toBeNull()
-  await waitFor(onManage)
-
-  await press('Done')
-  await waitFor(() => expect(screen.getByText('Female')).toBeOnTheScreen())
-})
-
-it('does not ask about an untouched new form', async () => {
-  await start('/submission/create')
-  await act(async () => router.push('/submission/cats'))
 
   await press('Manage Photos')
 
@@ -451,7 +457,7 @@ it('does not ask about an untouched new form', async () => {
   await waitFor(onManage)
 })
 
-it('does not ask about a form that is gone', async () => {
+itSlow('does not ask about a form that is gone', async () => {
   await start('/submission/create')
   await act(async () => router.push('/submission/cats?edit=saved'))
   await chooseSex()

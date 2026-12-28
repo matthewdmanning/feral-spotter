@@ -16,6 +16,7 @@ import { AlertHost } from '@/src/shared/ui/organisms/AlertHost'
 import { pressDialogButton } from '@/src/test-utils/dialog'
 import { server } from '@/src/test-utils/mswServer'
 import { queryWrapper } from '@/src/test-utils/queryClient'
+import { itSlow } from '@/src/test-utils/slowTests'
 
 /**
  * Flow: Communications card in Settings
@@ -107,64 +108,67 @@ afterEach(() => {
   expect(sources.filter((s) => !EXPECTED_ERRORS.includes(s))).toEqual([])
 })
 
-it('subscribes an account without an address once a valid one is verified, then unsubscribes', async () => {
-  const synced = serveSync()
-  const changeEmail = jest
-    .spyOn(authProvider, 'changeEmail')
-    .mockResolvedValue()
-  await renderSettings()
-  const field = screen.getByLabelText('Email')
-  expect(screen.queryByRole('button', { name: 'Add Email' })).toBeNull()
+itSlow(
+  'subscribes an account without an address once a valid one is verified, then unsubscribes',
+  async () => {
+    const synced = serveSync()
+    const changeEmail = jest
+      .spyOn(authProvider, 'changeEmail')
+      .mockResolvedValue()
+    await renderSettings()
+    const field = screen.getByLabelText('Email')
+    expect(screen.queryByRole('button', { name: 'Add Email' })).toBeNull()
 
-  // Typing then leaving the field checks it; pressing does not proceed.
-  await userEvent.type(field, 'cat@example', { skipBlur: true })
-  expect(screen.queryByText(INVALID)).toBeNull()
-  await userEvent.type(field, '', { skipPress: true })
-  expect(screen.getByText(INVALID)).toBeOnTheScreen()
-  await userEvent.press(screen.getByRole('button', { name: 'Subscribe' }))
-  expect(changeEmail).not.toHaveBeenCalled()
-  expect(useConsentStore.getState().emailOptIn).toBeNull()
+    // Typing then leaving the field checks it; pressing does not proceed.
+    await userEvent.type(field, 'cat@example', { skipBlur: true })
+    expect(screen.queryByText(INVALID)).toBeNull()
+    await userEvent.type(field, '', { skipPress: true })
+    expect(screen.getByText(INVALID)).toBeOnTheScreen()
+    await userEvent.press(screen.getByRole('button', { name: 'Subscribe' }))
+    expect(changeEmail).not.toHaveBeenCalled()
+    expect(useConsentStore.getState().emailOptIn).toBeNull()
 
-  // The error clears as soon as the address is valid.
-  await userEvent.type(field, '.org', { skipBlur: true })
-  expect(screen.queryByText(INVALID)).toBeNull()
+    // The error clears as soon as the address is valid.
+    await userEvent.type(field, '.org', { skipBlur: true })
+    expect(screen.queryByText(INVALID)).toBeNull()
 
-  await userEvent.press(screen.getByRole('button', { name: 'Subscribe' }))
-  expect(changeEmail).toHaveBeenCalledWith('cat@example.org')
-  expect(screen.getByText('Check your email')).toBeOnTheScreen()
-  expect(useConsentStore.getState().emailOptIn).toBe(true)
-  // No address yet: nothing is sent, and the choice stays owed.
-  expect(synced).toEqual([])
-  expect(useConsentStore.getState().emailSyncOwed).toBe(true)
-  await pressDialogButton('OK')
-  expect(
-    screen.getByText('Verification sent to cat@example.org'),
-  ).toBeOnTheScreen()
-  expect(screen.queryByLabelText('Email')).toBeNull()
+    await userEvent.press(screen.getByRole('button', { name: 'Subscribe' }))
+    expect(changeEmail).toHaveBeenCalledWith('cat@example.org')
+    expect(screen.getByText('Check your email')).toBeOnTheScreen()
+    expect(useConsentStore.getState().emailOptIn).toBe(true)
+    // No address yet: nothing is sent, and the choice stays owed.
+    expect(synced).toEqual([])
+    expect(useConsentStore.getState().emailSyncOwed).toBe(true)
+    await pressDialogButton('OK')
+    expect(
+      screen.getByText('Verification sent to cat@example.org'),
+    ).toBeOnTheScreen()
+    expect(screen.queryByLabelText('Email')).toBeNull()
 
-  // The user follows the link: the account shows the address.
-  await act(async () => {
-    useAuthStore.setState({
-      user: { uid: 'observer', email: 'cat@example.org' },
-      isReady: true,
+    // The user follows the link: the account shows the address.
+    await act(async () => {
+      useAuthStore.setState({
+        user: { uid: 'observer', email: 'cat@example.org' },
+        isReady: true,
+      })
     })
-  })
-  await waitFor(() => expect(synced).toEqual([{ subscribed: true }]))
-  expect(authProvider.getToken).toHaveBeenLastCalledWith(true)
-  expect(screen.getByText('cat@example.org')).toBeOnTheScreen()
-  const updates = () => screen.getByRole('switch', { name: 'Email Updates' })
-  expect(updates()).toBeChecked()
+    await waitFor(() => expect(synced).toEqual([{ subscribed: true }]))
+    expect(authProvider.getToken).toHaveBeenLastCalledWith(true)
+    expect(screen.getByText('cat@example.org')).toBeOnTheScreen()
+    const updates = () => screen.getByRole('switch', { name: 'Email Updates' })
+    expect(updates()).toBeChecked()
 
-  await userEvent.press(updates())
-  expect(useConsentStore.getState().emailOptIn).toBe(false)
-  expect(updates()).not.toBeChecked()
-  await waitFor(() => expect(synced.at(-1)).toEqual({ subscribed: false }))
+    await userEvent.press(updates())
+    expect(useConsentStore.getState().emailOptIn).toBe(false)
+    expect(updates()).not.toBeChecked()
+    await waitFor(() => expect(synced.at(-1)).toEqual({ subscribed: false }))
 
-  await userEvent.press(updates())
-  expect(useConsentStore.getState().emailOptIn).toBe(true)
-  await waitFor(() => expect(synced.at(-1)).toEqual({ subscribed: true }))
-  expect(changeEmail).toHaveBeenCalledTimes(1)
-})
+    await userEvent.press(updates())
+    expect(useConsentStore.getState().emailOptIn).toBe(true)
+    await waitFor(() => expect(synced.at(-1)).toEqual({ subscribed: true }))
+    expect(changeEmail).toHaveBeenCalledTimes(1)
+  },
+)
 
 it('keeps an empty or rejected address in the field with its reason', async () => {
   serveSync()

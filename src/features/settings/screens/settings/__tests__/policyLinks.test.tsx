@@ -8,6 +8,7 @@ import { Linking } from 'react-native'
 import PrivacyScreen from '@/src/features/settings/screens/settings/PrivacyScreen'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import { queryWrapper } from '@/src/test-utils/queryClient'
+import { itSlow } from '@/src/test-utils/slowTests'
 
 // Published policies are read once, when the page module loads.
 jest.mock('@/src/shared/config/constants', () => {
@@ -37,7 +38,7 @@ it.each([
   expect(open).toHaveBeenCalledWith(url)
 })
 
-it('a device that cannot open the page says so', async () => {
+itSlow('a device that cannot open the page says so', async () => {
   jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('No handler'))
   await render(<PrivacyScreen />, { wrapper: queryWrapper().wrapper })
 

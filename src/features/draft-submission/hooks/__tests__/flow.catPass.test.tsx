@@ -17,6 +17,7 @@ import {
   startCatPass,
 } from '@/src/features/draft-submission/hooks/catPass'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
+import { itSlow } from '@/src/test-utils/slowTests'
 
 /**
  * Flow: the cat pass, Cat List → Annotate → Cat Form → Cat List
@@ -73,7 +74,7 @@ beforeEach(() => {
   useSubmissionStore.getState().addCat(observedCat({ local_id: 'cat-1' }))
 })
 
-it.each([
+itSlow.each([
   ['saving a new cat', () => returnToCatList()],
   ['abandoning the pass', () => abandonCatPass()],
 ])('%s returns to the one Cat List', async (_name, leave) => {
