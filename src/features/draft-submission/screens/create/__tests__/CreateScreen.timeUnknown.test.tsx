@@ -41,8 +41,8 @@ describe('Submission Details manual time', () => {
     useSubmissionStore.setState({
       cats: [observedCat()],
       submission: {
-        location_type: 'pin',
-        time_type: 'manual',
+        location_source: 'pin',
+        time_source: 'manual',
         manual_time: chosen.toISOString(),
       },
     })
@@ -57,7 +57,7 @@ describe('Submission Details manual time', () => {
   it('reads "Time unknown" until the user picks a time', async () => {
     useSubmissionStore.setState({
       cats: [observedCat()],
-      submission: { location_type: 'pin', time_type: 'manual' },
+      submission: { location_source: 'pin', time_source: 'manual' },
     })
 
     await render(<CreateSubmissionScreen />)

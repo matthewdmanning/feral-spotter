@@ -93,7 +93,7 @@ beforeEach(() => {
   // A pool to annotate: with none, Cat List asks instead (#503).
   usePhotoStore.setState({ source: 'camera', photos: [submissionPhoto()] })
   useSubmissionStore.setState({
-    submission: { location_type: 'device', time_type: 'device' },
+    submission: { location_source: 'device', time_source: 'device' },
     cats: [],
   })
 })

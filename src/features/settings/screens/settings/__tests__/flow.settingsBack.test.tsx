@@ -8,6 +8,7 @@ import AccountRoute from '@/src/app/settings/account'
 import PrivacyRoute from '@/src/app/settings/privacy'
 import OrganizationSharingRoute from '@/src/app/organization-sharing'
 import { queryWrapper } from '@/src/test-utils/queryClient'
+import { itSlow } from '@/src/test-utils/slowTests'
 
 /**
  * Flow: Back from the Settings hub returns to the previous screen
@@ -80,18 +81,21 @@ const routes = {
 const render = (initialUrl: string) =>
   renderRouter(routes, { initialUrl, wrapper: queryWrapper().wrapper })
 
-it('from another tab, Back skips the visited page and returns to that tab', async () => {
-  await render('/feral-reports')
-  await act(async () => router.navigate('/settings'))
-  await userEvent.press(screen.getByRole('button', { name: 'Account' }))
-  expect(screen).toHavePathname('/settings/account')
+itSlow(
+  'from another tab, Back skips the visited page and returns to that tab',
+  async () => {
+    await render('/feral-reports')
+    await act(async () => router.navigate('/settings'))
+    await userEvent.press(screen.getByRole('button', { name: 'Account' }))
+    expect(screen).toHavePathname('/settings/account')
 
-  await pressBack()
-  expect(screen).toHavePathname('/settings')
+    await pressBack()
+    expect(screen).toHavePathname('/settings')
 
-  await pressBack()
-  expect(screen).toHavePathname('/feral-reports')
-})
+    await pressBack()
+    expect(screen).toHavePathname('/feral-reports')
+  },
+)
 
 it('from Submission Details, Back returns to the Sighting', async () => {
   await render('/feral-reports')

@@ -30,8 +30,8 @@ let mockCameraPosition: {
   zoom: number
 }
 const INITIAL_SUBMISSION: SubmissionDraft = {
-  location_type: 'device',
-  time_type: 'manual',
+  location_source: 'device',
+  time_source: 'manual',
   manual_time: '2026-10-21T12:30:00.000Z',
   latitude: 34.68,
   longitude: -82.83,
@@ -127,7 +127,7 @@ describe('Location picker — flow (model-based)', () => {
           expect(useSubmissionStore.getState().submission).toEqual({
             ...INITIAL_SUBMISSION,
             ...MOVED,
-            location_type: 'pin',
+            location_source: 'pin',
             accuracy: null,
           }),
         )
@@ -192,7 +192,7 @@ it('bounds the map and pin together while keeping footer height outside their vi
 it('reopens on the existing manual point before allowing a replacement', async () => {
   const existing = {
     ...INITIAL_SUBMISSION,
-    location_type: 'pin' as const,
+    location_source: 'pin' as const,
     latitude: 40,
     longitude: -75,
     accuracy: null,
@@ -210,7 +210,7 @@ it('reopens on the existing manual point before allowing a replacement', async (
   await userEvent.press(screen.getByText('Set location'))
 
   expect(useSubmissionStore.getState().submission).toMatchObject({
-    location_type: 'pin',
+    location_source: 'pin',
     latitude: 10,
     longitude: 20,
     accuracy: null,

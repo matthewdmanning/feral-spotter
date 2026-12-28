@@ -1,0 +1,30 @@
+{
+  "score": 4,
+  "summary": "firestore.rules denies all client access. That is correct: Functions own every Firestore document, and storage.rules still read uploadGrants/{uid} (storage.test.ts loads the deny-all rules and grants still work). storage.rules is strict. Every path is scoped to the caller's uid. Every byte write needs a server-issued grant, read from the path uid's document. The size, type and file name checks are the same for create and update. The metadata-only update keeps the bytes fixed by checking size, md5Hash and contentType. No leak, escalation or cross-user write was found. The remaining gaps are minor. Each affects only the caller's own objects or costs.",
+  "findings": [
+    {
+      "check": "Storage Abuse",
+      "severity": "minor",
+      "issue": "isMetadataOnlyPhotoUpdate (storage.rules:124) checks only size, md5Hash and contentType. It sets no bound on customMetadata keys or value lengths. It does not pin contentDisposition, contentEncoding, contentLanguage or cacheControl. With a live grant, an owner can patch arbitrary metadata onto their own photos.",
+      "recommendation": "Pin the custom metadata keys, e.g. request.resource.metadata.keys().hasOnly([...]) with the keys the submit step writes. Also require contentEncoding and contentDisposition to equal the resource's values."
+    },
+    {
+      "check": "Storage Abuse",
+      "severity": "minor",
+      "issue": "Inside a grant's 30-minute window, the rules allow any number of overwrites of each granted name. Delete needs no grant (storage.rules:44), so delete and re-create cycles are also unbounded. Stored bytes stay bounded by the reservation. Write operations and ingress do not.",
+      "recommendation": "Accept this as a known cost, or enforce App Check on Storage to limit scripted clients. Security Rules cannot rate-limit."
+    },
+    {
+      "check": "Authority Source",
+      "severity": "minor",
+      "issue": "hasOwnUserId (storage.rules:74) accepts an object with no user_id in customMetadata. The comment says the downstream export reads user_id. An object without it relies on the export falling back to the path uid.",
+      "recommendation": "If the app always sets user_id, require it on create: request.resource.metadata.user_id == uid. Otherwise, make the export use only the path uid."
+    },
+    {
+      "check": "Business Logic vs. Rules",
+      "severity": "minor",
+      "issue": "Rules cannot validate the shape of metadata.json. They check only the size limit (256 KiB) and the JSON content type. Any granted owner can store malformed JSON as a Submission.",
+      "recommendation": "Make sure every consumer of metadata.json validates it server-side (parseSubmissionMetadata in functions/src/uploads/submissionContent.ts). Treat a parse failure as a rejected Submission."
+    }
+  ]
+}

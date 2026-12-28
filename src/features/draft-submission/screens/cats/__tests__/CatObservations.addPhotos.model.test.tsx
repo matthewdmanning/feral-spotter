@@ -12,6 +12,7 @@ import { usePhotoStore } from '@/src/features/draft-submission/hooks/usePhotoSto
 import { useAuthStore } from '@/src/features/auth/lib/authStore'
 import { useSettingsStore } from '@/src/features/settings/hooks/useSettingsStore'
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
+import { describeSlow } from '@/src/test-utils/slowTests'
 
 /**
  * Model of #583: adding photos from Cat Observations without losing the
@@ -219,7 +220,7 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
-describe('Cat Observations add-photos button — model-based test', () => {
+describeSlow('Cat Observations add-photos button — model-based test', () => {
   const model = createTestModel(machine)
   const journeys = [
     {

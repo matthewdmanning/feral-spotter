@@ -48,10 +48,10 @@ export interface ObservedCat {
 }
 
 export interface SubmissionDraft {
-  location_type: LocationMethod
-  time_type: TimeMethod
+  location_source: LocationMethod
+  time_source: TimeMethod
   address?: string
-  manual_time?: string // ISO string, set when time_type === 'manual'
+  manual_time?: string // ISO string, set when time_source === 'manual'
   // ISO string — set only when a Library pick's EXIF DateTime was trusted
   // (ADR 0003). Camera captures and manual-fallback submissions never set it.
   captured_at?: string
@@ -96,7 +96,7 @@ interface SubmissionState {
   /** Drops a removed photo from every cat's photo references. */
   forgetPhoto: (photoLocalId: string) => void
   setLibraryTime: (time: LibraryPickTimeResult) => void
-  setLocationType: (v: LocationMethod) => void
+  setLocationSource: (v: LocationMethod) => void
   setSubmissionLocation: (loc: SubmissionLocation) => void
   setManualTime: (v: string) => void
   /**
@@ -108,8 +108,8 @@ interface SubmissionState {
 }
 
 const DEFAULT_SUBMISSION: SubmissionDraft = {
-  location_type: 'device',
-  time_type: 'device',
+  location_source: 'device',
+  time_source: 'device',
 }
 
 // ─── Store ────────────────────────────────────────────────────────────────────
@@ -169,26 +169,26 @@ export const useSubmissionStore = create<SubmissionState>()(
           ),
         })),
 
-      setLibraryTime: ({ time_type, captured_at }) =>
+      setLibraryTime: ({ time_source, captured_at }) =>
         set((s) => ({
           submission: {
             ...s.submission,
-            time_type,
-            captured_at: time_type === 'device' ? captured_at : undefined,
+            time_source,
+            captured_at: time_source === 'device' ? captured_at : undefined,
             manual_time:
-              time_type === 'manual' ? s.submission.manual_time : undefined,
+              time_source === 'manual' ? s.submission.manual_time : undefined,
           },
         })),
 
-      setLocationType: (v) =>
+      setLocationSource: (v) =>
         set((s) => ({
           submission: {
             ...s.submission,
-            location_type: v,
+            location_source: v,
             // Switching method invalidates any acquired coords so the new
             // method re-acquires — a device fix stays a device fix, a pinned
             // point stays a pin (ADR 0002: source determines the location).
-            ...(v !== s.submission.location_type
+            ...(v !== s.submission.location_source
               ? {
                   latitude: undefined,
                   longitude: undefined,
@@ -212,7 +212,7 @@ export const useSubmissionStore = create<SubmissionState>()(
         set((s) => ({
           submission: {
             ...s.submission,
-            time_type: 'manual',
+            time_source: 'manual',
             captured_at: undefined,
             manual_time: v,
           },
@@ -222,11 +222,11 @@ export const useSubmissionStore = create<SubmissionState>()(
         set((s) => ({
           submission: {
             ...s.submission,
-            location_type: 'device',
+            location_source: 'device',
             latitude: undefined,
             longitude: undefined,
             accuracy: undefined,
-            time_type: 'device',
+            time_source: 'device',
             captured_at: undefined,
             manual_time: undefined,
           },

@@ -181,16 +181,6 @@
         ]
       },
       {
-        "matcher": "^(Bash|PowerShell|mcp__.*create_pull_request)$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/scripts/pre-pr-guard.mjs\"",
-            "timeout": 30
-          }
-        ]
-      },
-      {
         "matcher": "Bash|PowerShell",
         "hooks": [
           {

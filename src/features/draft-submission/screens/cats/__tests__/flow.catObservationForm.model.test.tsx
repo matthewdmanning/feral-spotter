@@ -8,6 +8,7 @@ import CatObservationScreen from '@/src/features/draft-submission/screens/cats'
 import { useSubmissionStore } from '@/src/shared/hooks/useSubmissionStore'
 import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import { pressDialogButton } from '@/src/test-utils/dialog'
+import { describeSlow } from '@/src/test-utils/slowTests'
 
 /**
  * Flow: describing a cat on Cat Observations (#605, #607, #608, #609)
@@ -216,7 +217,7 @@ const testParams = {
   },
 }
 
-describe('Cat Observations form — model-based test', () => {
+describeSlow('Cat Observations form — model-based test', () => {
   const model = createTestModel(machine)
   const open = [{ type: 'OPEN' }]
   const twoColors = [

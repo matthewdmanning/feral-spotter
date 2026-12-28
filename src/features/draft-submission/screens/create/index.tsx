@@ -164,7 +164,7 @@ export default function CreateSubmissionScreen() {
                 size={theme.iconSize.md}
                 color={theme.colors.success}
               />
-              {submission.time_type === 'manual' && submission.manual_time ? (
+              {submission.time_source === 'manual' && submission.manual_time ? (
                 // A chosen time stays editable.
                 <DateTimePickerButton
                   value={new Date(submission.manual_time)}

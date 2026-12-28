@@ -264,6 +264,17 @@ describe('storage.rules — upload grants', () => {
     await assertSucceeds(updateMetadata(at(), patch))
   })
 
+  // Submit writes about 30 camera and location keys; the cap must leave room.
+  it('caps customMetadata at 64 keys', async () => {
+    await assertSucceeds(uploadBytes(at(), SMALL_IMAGE, JPEG))
+    const keys = (count: number) =>
+      Object.fromEntries(
+        Array.from({ length: count }, (_, i) => [`camera_k${i}`, 'v']),
+      )
+    await assertSucceeds(updateMetadata(at(), { customMetadata: keys(64) }))
+    await assertFails(updateMetadata(at(), { customMetadata: keys(65) }))
+  })
+
   it('keeps a photo stored before #487 patchable', async () => {
     await testEnv.withSecurityRulesDisabled(async (context) => {
       await uploadBytes(

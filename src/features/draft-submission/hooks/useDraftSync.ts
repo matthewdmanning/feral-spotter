@@ -74,7 +74,7 @@ function photoRowSignature(photos: SubmissionPhoto[]): string {
  */
 function needsFixAfterRestart(): boolean {
   const { submission } = useSubmissionStore.getState()
-  if (submission.location_type !== 'device' || submission.latitude != null)
+  if (submission.location_source !== 'device' || submission.latitude != null)
     return false
   const oldest = Date.now() - LOCATION_STALE_THRESHOLD_MS
   return usePhotoStore
@@ -149,10 +149,10 @@ export function useDraftSync(): void {
   // Commit the Live fix once it resolves. Mid-watch, commit only a reading
   // better than the draft's, so an early Submit still sends coordinates and
   // a reacquire's worse candidates can't clobber a good fix. Never overwrite
-  // a map picker location (location_type === 'pin').
+  // a map picker location (location_source === 'pin').
   useEffect(() => {
     const fix = capture.result
-    if (submission.location_type === 'pin' || !fix) return
+    if (submission.location_source === 'pin' || !fix) return
     const better =
       submission.latitude == null ||
       (fix.accuracy ?? Infinity) < (submission.accuracy ?? Infinity)
@@ -160,7 +160,7 @@ export function useDraftSync(): void {
   }, [
     capture.status,
     capture.result,
-    submission.location_type,
+    submission.location_source,
     submission.latitude,
     submission.accuracy,
     setSubmissionLocation,
