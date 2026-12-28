@@ -53,15 +53,19 @@ module.exports = ({ config }) => ({
     posthogProjectToken: process.env.POSTHOG_PROJECT_TOKEN,
     posthogHost: process.env.POSTHOG_HOST,
   },
-  // app.json sets no iOS bundle identifier yet, so the dev id derives from the
-  // Android package. Release builds keep whatever app.json says.
-  ios: isDev()
-    ? {
-        ...config.ios,
-        bundleIdentifier: `${config.ios?.bundleIdentifier ?? config.android?.package}.dev`,
-        googleServicesFile: './GoogleService-Info.dev.plist',
-      }
-    : config.ios,
+  ios: {
+    ...config.ios,
+    // The dev Firebase project registers its iOS app under this id.
+    bundleIdentifier: isDev()
+      ? `${config.ios?.bundleIdentifier}.dev`
+      : config.ios?.bundleIdentifier,
+    // The plist is git-ignored, so EAS Build passes its path in a file variable.
+    googleServicesFile:
+      process.env.GOOGLE_SERVICE_INFO_PLIST ??
+      (isDev()
+        ? './GoogleService-Info.dev.plist'
+        : './GoogleService-Info.plist'),
+  },
   android: {
     ...config.android,
     // The dev Firebase project registers its Android app under this id.

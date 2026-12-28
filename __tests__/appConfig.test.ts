@@ -23,6 +23,10 @@ const base = {
     package: 'com.mmanning.feralspotter',
     googleServicesFile: './google-services.json',
   },
+  ios: {
+    bundleIdentifier: 'com.mmanning.feralspotter',
+    usesAppleSignIn: true,
+  },
 }
 
 describe('app.config.js APP_VARIANT', () => {
@@ -75,12 +79,23 @@ describe('app.config.js APP_VARIANT', () => {
     })
   })
 
-  it('leaves iOS config alone when not dev', () => {
+  it('keeps the release iOS id and Firebase file when not dev', () => {
     delete process.env.APP_VARIANT
-    expect(
-      appConfig({ config: { ...base, ios: { usesAppleSignIn: true } } }).ios,
-    ).toEqual({
+    expect(appConfig({ config: base }).ios).toEqual({
+      bundleIdentifier: 'com.mmanning.feralspotter',
+      googleServicesFile: './GoogleService-Info.plist',
       usesAppleSignIn: true,
     })
+  })
+
+  it('takes the iOS Firebase file path from EAS Build when set', () => {
+    process.env.GOOGLE_SERVICE_INFO_PLIST = '/eas/GoogleService-Info.plist'
+    try {
+      expect(appConfig({ config: base }).ios).toMatchObject({
+        googleServicesFile: '/eas/GoogleService-Info.plist',
+      })
+    } finally {
+      delete process.env.GOOGLE_SERVICE_INFO_PLIST
+    }
   })
 })
