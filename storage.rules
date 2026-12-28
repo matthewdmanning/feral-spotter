@@ -54,6 +54,7 @@ service firebase.storage {
       function isValidMetadataWrite(uid) {
         return hasUploadGrant(fileName)
                && hasOwnUserId(uid)
+               && hasBoundedCustomMetadata()
                && request.resource.size < 256 * 1024
                // Not exact equality — native uploadString() may send
                // 'application/json; charset=utf-8', which exact match denies.
@@ -77,13 +78,22 @@ service firebase.storage {
                || request.resource.metadata.user_id == uid;
       }
 
+      // Rules cannot loop over values, so bound the key count. Submit writes
+      // about 30 keys at most: camera_<key> from cameraConfig.ts and
+      // CaptureSettings.kt, plus time, user_id, location and pair links.
+      function hasBoundedCustomMetadata() {
+        return request.resource.metadata == null
+               || request.resource.metadata.size() <= 64;
+      }
+
       // The 10-photo cap (MAX_PHOTOS in src/shared/config/submissionLimits.ts),
       // enforced by name: a slot holds one photo-N.jpg (any JPEG-family
       // type; the real type is its contentType, #487) and one paired
       // photo-N.dng. photo-0 … photo-9 only. Exact and synchronous.
       function isValidPhotoWrite() {
         return (isGrantedPhotoWrite() || isMetadataOnlyPhotoUpdate())
-               && hasOwnUserId(uid);
+               && hasOwnUserId(uid)
+               && hasBoundedCustomMetadata();
       }
 
       // New bytes need an upload grant (#486), which only functions/'

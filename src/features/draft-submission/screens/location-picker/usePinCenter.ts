@@ -74,7 +74,7 @@ export interface PinCenter {
 export function usePinCenter(): PinCenter {
   const submission = useSubmissionStore((s) => s.submission)
   const existingPin =
-    submission.location_type === 'pin' &&
+    submission.location_source === 'pin' &&
     submission.latitude != null &&
     submission.longitude != null
       ? {

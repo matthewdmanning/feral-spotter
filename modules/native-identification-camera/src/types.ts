@@ -45,12 +45,12 @@ export interface NativeCapturedPhoto {
   rawUri?: string
   /**
    * The settings this capture ran with, by name, as strings. Both platforms
-   * send the tuning, flash mode, camera id, requested and delivered format, and
-   * output size. Android (`CaptureSettings.kt`) adds capture mode, field
-   * condition, JPEG quality, frame-rate range, and each Camera2 key it set. iOS
-   * (`CapturedPhoto.swift`) adds the quality prioritization and the DNG's
-   * format and compression, plus `exposure_time_us` and `iso`: what the photo
-   * was actually taken with, from its EXIF, each absent when not known.
+   * send the tuning, flash mode, camera id, requested and delivered format,
+   * output size, and `exposure_time_us` and `iso`: what the saved photo was
+   * actually taken with, from its EXIF, each absent when not known. Android
+   * (`CaptureSettings.kt`) adds capture mode, field condition, JPEG quality,
+   * frame-rate range, and each Camera2 key it set. iOS (`CapturedPhoto.swift`)
+   * adds the quality prioritization and the DNG's format and compression.
    * Written to the photo's Storage metadata as-is.
    */
   captureSettings?: Readonly<Record<string, string>>

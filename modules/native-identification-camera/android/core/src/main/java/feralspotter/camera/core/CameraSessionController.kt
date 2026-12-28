@@ -1066,7 +1066,8 @@ class CameraSessionController(
    * the axes are swapped for a consumer that honours it.
    *
    * settings is what CaptureSettings reported for this capture; it travels
-   * with the photo into its metadata. rawFile is the DNG a RAW+JPEG capture
+   * with the photo into its metadata, with the exposure time and ISO the
+   * JPEG's EXIF says it was taken with. rawFile is the DNG a RAW+JPEG capture
    * wrote beside the JPEG, if any.
    */
   private fun resolveWithFileDimensions(
@@ -1098,10 +1099,16 @@ class CameraSessionController(
     }
 
     var exifOrientation = ExifInterface.ORIENTATION_UNDEFINED
+    var exposure = emptyMap<String, String>()
     try {
-      exifOrientation = ExifInterface(outputFile.absolutePath).getAttributeInt(
+      val exif = ExifInterface(outputFile.absolutePath)
+      exifOrientation = exif.getAttributeInt(
         ExifInterface.TAG_ORIENTATION,
         ExifInterface.ORIENTATION_NORMAL
+      )
+      exposure = CaptureExposure.of(
+        exposureSeconds = exif.getAttributeDouble(ExifInterface.TAG_EXPOSURE_TIME, 0.0),
+        iso = exif.getAttributeInt(ExifInterface.TAG_ISO_SPEED_RATINGS, 0)
       )
     } catch (error: Throwable) {
       // An unreadable EXIF block is not a reason to fail the capture; the
@@ -1110,7 +1117,7 @@ class CameraSessionController(
     }
     val dimensions = PhotoDimensions.of(bounds.outWidth, bounds.outHeight, exifOrientation)
 
-    val captureSettings = settings + mapOf(
+    val captureSettings = settings + exposure + mapOf(
       "delivered_format" to deliveredFormat,
       "output_width" to dimensions.width.toString(),
       "output_height" to dimensions.height.toString()
@@ -1146,6 +1153,8 @@ class CameraSessionController(
         "camera_id" to (settings["camera_id"] ?: "unknown"),
         "field_condition" to (settings["field_condition"] ?: "none"),
         "raw_file_bytes" to (rawFile?.length() ?: -1L),
+        "exposure_time_us" to (exposure["exposure_time_us"] ?: "unknown"),
+        "iso" to (exposure["iso"] ?: "unknown"),
         "elapsed_ms" to (System.currentTimeMillis() - requestedAt)
       )
     )

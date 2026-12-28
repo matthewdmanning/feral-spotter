@@ -75,7 +75,7 @@ describe('useSubmissionSubmit submit flow', () => {
     await AsyncStorage.clear()
     useSubmissionStore.setState({
       cats: [defaultCat()],
-      submission: { location_type: 'device', time_type: 'device' },
+      submission: { location_source: 'device', time_source: 'device' },
     })
     usePhotoStore.setState(usePhotoStore.getInitialState(), true)
     usePhotoStore.setState({ submissionId: 'sub-cloud-1' })
@@ -203,8 +203,8 @@ describe('useSubmissionSubmit submit flow', () => {
     }
     useSubmissionStore.setState({
       submission: {
-        location_type: 'pin',
-        time_type: 'device',
+        location_source: 'pin',
+        time_source: 'device',
         latitude: 12.5,
         longitude: -45.5,
         captured_at: '2026-08-01T10:00:00.000Z',

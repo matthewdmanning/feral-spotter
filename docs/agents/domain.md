@@ -60,6 +60,10 @@ _Avoid_: map view, location selector, place picker
 Metadata embedded in the image file (including any camera-written GPS). Read-only — may _seed_ the Map picker, never is the Submission location, never rewritten.
 _Avoid_: photo metadata (as a synonym for Submission location)
 
+**Embedded Sighting metadata**:
+The Sighting data a server function writes into each uploaded photo's XMP after Submit (#623): `photo_id`, time, location, cat regions. Leaves Photo EXIF untouched. `metadata.json` stays the Sighting record.
+_Avoid_: photo EXIF, sidecar
+
 ### Sighting & time
 
 **Submission time**:
@@ -67,7 +71,7 @@ The single date/time for a Submission, shared by all its photos — time counter
 _Avoid_: timestamp, date taken (for the app-level value)
 
 **Manual time**:
-User-entered fallback date/time via the existing date-time-picker modal, used when Submission time can't be trusted. `time_type === 'manual'`, `submission.manual_time`.
+User-entered fallback date/time via the existing date-time-picker modal, used when Submission time can't be trusted. `time_source === 'manual'`, `submission.manual_time`.
 _Avoid_: custom time, override
 
 **Library pick**:

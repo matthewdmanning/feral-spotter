@@ -1,5 +1,5 @@
 // PreToolUse hook: a commit, push or PR always runs. Afterwards, the agent
-// gets the docs/agents/git.md rule 11 checklist for the change it just
+// gets the docs/agents/git.md rule 10 checklist for the change it just
 // published, and fixes or reports what the check finds.
 // The settings `if` filters also match commands they cannot parse (pipes,
 // loops), so the script checks the command itself.
@@ -19,7 +19,7 @@ console.log(
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
       additionalContext:
-        'Rule 11 check (docs/agents/git.md). Review the added lines in non-test files of ' +
+        'Rule 10 check (docs/agents/git.md). Review the added lines in non-test files of ' +
         'this change: `git show HEAD` after a commit, or `git diff <base>...HEAD` after a ' +
         'push or PR. Find each concurrency guard or race fix: retry loops, compare-and-swap ' +
         'writes, transactions, idempotency checks, locks, race handling. Each needs a ' +

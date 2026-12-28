@@ -8,8 +8,8 @@ import type { SubmissionApiPayload, SubmissionPhoto } from '@/src/shared/types'
 import type { BoundingBox } from '@/src/shared/types/BoundingBox'
 
 const submission: SubmissionDraft = {
-  location_type: 'device',
-  time_type: 'device',
+  location_source: 'device',
+  time_source: 'device',
   address: '123 Main St',
   manual_time: '2026-08-01T10:00:00.000Z',
   captured_at: '2026-08-01T09:00:00.000Z',
@@ -19,7 +19,7 @@ const submission: SubmissionDraft = {
 }
 
 describe('buildCacheMetadata', () => {
-  it('re-spells location_type/time_type to location_method/time_method, passing the rest through', () => {
+  it('re-spells location_source/time_source to location_method/time_method, passing the rest through', () => {
     expect(buildCacheMetadata(submission)).toEqual({
       location_method: 'device',
       time_method: 'device',

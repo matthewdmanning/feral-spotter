@@ -4,8 +4,11 @@
 // require()) and node-fetch (via teeny-request and gaxios, with import()).
 // Jest's CommonJS runtime cannot load either form, and its VM-modules mode
 // cannot require() ESM. Transpiling both the ESM packages and their
-// dynamic-import callers to CommonJS satisfies both paths.
+// dynamic-import callers to CommonJS satisfies both paths. exiftool-vendored
+// finds its ExifTool binary with import() the same way. p-limit and its
+// yocto-queue are ESM-only too; Node 22.12+ require()s them at runtime.
 const TRANSPILED = [
+  'exiftool-vendored',
   'jose',
   'node-fetch',
   'fetch-blob',
@@ -13,6 +16,8 @@ const TRANSPILED = [
   'formdata-polyfill',
   'teeny-request',
   'gaxios',
+  'p-limit',
+  'yocto-queue',
 ]
 
 module.exports = {

@@ -12,7 +12,7 @@ interface DraftLocationAndTime {
   latitude?: number
   longitude?: number
   accuracy?: number | null
-  time_type: string
+  time_source: string
   manual_time?: string
 }
 
@@ -29,7 +29,7 @@ export function draftWarnings(draft: DraftLocationAndTime): DraftWarnings {
     draft.accuracy != null && draft.accuracy >= LOCATION_ACCURACY_THRESHOLD_M
   return {
     location: !hasFix || hasLowAccuracy,
-    time: draft.time_type === 'manual' && !draft.manual_time,
+    time: draft.time_source === 'manual' && !draft.manual_time,
   }
 }
 
@@ -50,7 +50,7 @@ export interface LocationStatusView {
 }
 
 export function locationStatus(
-  draft: DraftLocationAndTime & { location_type: string },
+  draft: DraftLocationAndTime & { location_source: string },
 ): LocationStatusView {
   const copy = submissionCopy.location
   if (draftWarnings(draft).location)
@@ -60,7 +60,7 @@ export function locationStatus(
       accessibilityLabel: copy.accuracyUncertainAccessibility,
       editable: true,
     }
-  if (draft.location_type === 'pin')
+  if (draft.location_source === 'pin')
     return {
       status: 'manual',
       label: copy.edit,

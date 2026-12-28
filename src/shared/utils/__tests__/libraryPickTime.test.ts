@@ -34,7 +34,7 @@ describe('classifyLibraryPickTime', () => {
     const t3 = '2024-06-01T00:00:00.000Z'
 
     expect(classifyLibraryPickTime([t1, t2, t3])).toEqual({
-      time_type: 'device',
+      time_source: 'device',
       captured_at: t2,
     })
   })
@@ -42,7 +42,7 @@ describe('classifyLibraryPickTime', () => {
   it('falls back to manual when one of several photos is missing EXIF time', () => {
     const t1 = '2024-03-15T14:30:00.000Z'
     expect(classifyLibraryPickTime([t1, undefined])).toEqual({
-      time_type: 'manual',
+      time_source: 'manual',
     })
   })
 })

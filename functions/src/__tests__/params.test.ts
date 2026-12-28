@@ -19,3 +19,9 @@ it('points the erasers at PostHog’s private API host, not an ingestion host', 
   expect(host.hostname).not.toMatch(/\.i\.posthog\.com$/)
   expect(params).not.toHaveProperty('POSTHOG_HOST')
 })
+
+it('sends error capture to PostHog’s ingestion host', () => {
+  const host = new URL(params.POSTHOG_INGESTION_HOST)
+  expect(host.protocol).toBe('https:')
+  expect(host.hostname).toMatch(/\.i\.posthog\.com$/)
+})
