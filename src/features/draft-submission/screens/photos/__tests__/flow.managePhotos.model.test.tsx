@@ -26,6 +26,7 @@ import { pressDialogButton } from '@/src/test-utils/dialog'
 import { AlertHost } from '@/src/shared/ui/organisms/AlertHost'
 import { observedCat } from '@/src/test-utils/catFixtures'
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
+import { describeSlow } from '@/src/test-utils/slowTests'
 
 /**
  * Flow: Manage Photos (#610)
@@ -317,8 +318,7 @@ beforeEach(() => {
   useAuthStore.setState({ user: { uid: 'u1', email: null }, isReady: true })
 })
 
-// Skipped: times out at Jest's 5 s default under the pre-push load (#634).
-describe.skip('Manage Photos — model-based test', () => {
+describeSlow('Manage Photos — model-based test', () => {
   const model = createTestModel(machine)
   const journeys = [
     [
@@ -465,8 +465,7 @@ const onDetails = () =>
   waitFor(() => expect(screen.getByText('Finished!')).toBeOnTheScreen())
 const asked = () => screen.queryByText('Discard your changes?')
 
-// Skipped: fails under the pre-push load beside the timeouts above (#634).
-describe.skip('leaving Cat Observations with unsaved answers', () => {
+describeSlow('leaving Cat Observations with unsaved answers', () => {
   it.each([
     ['edits to a saved cat', '/submission/cats?edit=saved'],
     ['a described cat with no boxes', '/submission/cats'],
