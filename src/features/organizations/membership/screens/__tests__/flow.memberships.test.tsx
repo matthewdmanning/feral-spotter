@@ -12,6 +12,7 @@ import {
   membershipSummary,
 } from '@/src/test-utils/organizationsService'
 import { queryWrapper } from '@/src/test-utils/queryClient'
+import { itSlow } from '@/src/test-utils/slowTests'
 import type { MembershipSummary } from '@/functions/src/organizations/membership/domain'
 
 /**
@@ -35,70 +36,75 @@ import type { MembershipSummary } from '@/functions/src/organizations/membership
  * Cancel, Save, app foregrounded.
  */
 
-test('the account name is never entered or shown on cards; cards show status, members and location; switching accounts clears forms', async () => {
-  const user = userEvent.setup()
-  useAuthStore.setState({
-    user: { uid: 'member', email: 'private@example.test', displayName: null },
-    isReady: true,
-  })
-  useUIStore.setState({ isOnline: true })
-  useOrganizationsFlag.setState({ enabled: false })
-  let members: MembershipSummary[] = []
-  const service = await fakeOrganizationsService((body) => {
-    if (body.action === 'joinOrganization')
-      members = [membershipSummary({ status: 'pending', memberCount: 1 })]
-    return {
-      status: 200,
-      body: {
-        memberships:
-          useAuthStore.getState().user?.uid === 'member' ? members : [],
-      },
-    }
-  })
-  await renderRouter(
-    { index: () => <MembershipsScreen /> },
-    { wrapper: queryWrapper().wrapper },
-  )
-  await screen.findByText('No memberships or pending requests.')
-  expect(screen.queryByLabelText('Display name')).toBeNull()
-  await user.type(screen.getByLabelText('Invite code'), 'a'.repeat(32))
-  // An account without a name cannot join: members would see no one.
-  expect(
-    screen.getByText('Your account needs a name to join an organization.'),
-  ).toBeOnTheScreen()
-  expect(
-    screen.getByRole('button', { name: 'Request membership' }),
-  ).toBeDisabled()
-  await act(async () => {
+itSlow(
+  'the account name is never entered or shown on cards; cards show status, members and location; switching accounts clears forms',
+  async () => {
+    const user = userEvent.setup()
     useAuthStore.setState({
-      user: { uid: 'member', email: null, displayName: 'Member name' },
+      user: { uid: 'member', email: 'private@example.test', displayName: null },
+      isReady: true,
     })
-  })
-  await user.press(screen.getByRole('button', { name: 'Request membership' }))
-  expect(await screen.findByText('Pending approval')).toBeOnTheScreen()
-  expect(screen.getByText('1 member')).toBeOnTheScreen()
-  expect(screen.getByText('Riverside')).toBeOnTheScreen()
-  expect(screen.getByRole('button', { name: 'Cancel request' })).toBeEnabled()
-  expect(screen.getByRole('button', { name: 'View Rescue' })).toBeEnabled()
-  expect(
-    service.requests.find((body) => body.action === 'joinOrganization'),
-  ).toEqual({ action: 'joinOrganization', code: 'a'.repeat(32) })
-  members[0] = { ...members[0], status: 'active', location: null }
-  await user.press(screen.getByRole('button', { name: 'Refresh memberships' }))
-  expect(await screen.findByText('Active member')).toBeOnTheScreen()
-  expect(
-    screen.getByRole('button', { name: 'Leave organization' }),
-  ).toBeEnabled()
-  // Members and Shared Sightings live on the organization screen only.
-  expect(screen.queryByRole('button', { name: 'Members' })).toBeNull()
-  expect(screen.queryByText(/Member name/)).toBeNull()
-  await user.type(screen.getByLabelText('Invite code'), 'unsubmitted')
-  await act(async () => {
-    useAuthStore.setState({ user: { uid: 'other', email: null } })
-  })
-  expect(screen.queryByText('Active member')).toBeNull()
-  expect(screen.queryByDisplayValue('unsubmitted')).toBeNull()
-})
+    useUIStore.setState({ isOnline: true })
+    useOrganizationsFlag.setState({ enabled: false })
+    let members: MembershipSummary[] = []
+    const service = await fakeOrganizationsService((body) => {
+      if (body.action === 'joinOrganization')
+        members = [membershipSummary({ status: 'pending', memberCount: 1 })]
+      return {
+        status: 200,
+        body: {
+          memberships:
+            useAuthStore.getState().user?.uid === 'member' ? members : [],
+        },
+      }
+    })
+    await renderRouter(
+      { index: () => <MembershipsScreen /> },
+      { wrapper: queryWrapper().wrapper },
+    )
+    await screen.findByText('No memberships or pending requests.')
+    expect(screen.queryByLabelText('Display name')).toBeNull()
+    await user.type(screen.getByLabelText('Invite code'), 'a'.repeat(32))
+    // An account without a name cannot join: members would see no one.
+    expect(
+      screen.getByText('Your account needs a name to join an organization.'),
+    ).toBeOnTheScreen()
+    expect(
+      screen.getByRole('button', { name: 'Request membership' }),
+    ).toBeDisabled()
+    await act(async () => {
+      useAuthStore.setState({
+        user: { uid: 'member', email: null, displayName: 'Member name' },
+      })
+    })
+    await user.press(screen.getByRole('button', { name: 'Request membership' }))
+    expect(await screen.findByText('Pending approval')).toBeOnTheScreen()
+    expect(screen.getByText('1 member')).toBeOnTheScreen()
+    expect(screen.getByText('Riverside')).toBeOnTheScreen()
+    expect(screen.getByRole('button', { name: 'Cancel request' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'View Rescue' })).toBeEnabled()
+    expect(
+      service.requests.find((body) => body.action === 'joinOrganization'),
+    ).toEqual({ action: 'joinOrganization', code: 'a'.repeat(32) })
+    members[0] = { ...members[0], status: 'active', location: null }
+    await user.press(
+      screen.getByRole('button', { name: 'Refresh memberships' }),
+    )
+    expect(await screen.findByText('Active member')).toBeOnTheScreen()
+    expect(
+      screen.getByRole('button', { name: 'Leave organization' }),
+    ).toBeEnabled()
+    // Members and Shared Sightings live on the organization screen only.
+    expect(screen.queryByRole('button', { name: 'Members' })).toBeNull()
+    expect(screen.queryByText(/Member name/)).toBeNull()
+    await user.type(screen.getByLabelText('Invite code'), 'unsubmitted')
+    await act(async () => {
+      useAuthStore.setState({ user: { uid: 'other', email: null } })
+    })
+    expect(screen.queryByText('Active member')).toBeNull()
+    expect(screen.queryByDisplayValue('unsubmitted')).toBeNull()
+  },
+)
 
 const touch = (y: number) => ({
   touchHistory: {

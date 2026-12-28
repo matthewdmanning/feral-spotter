@@ -12,6 +12,7 @@ import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import { fakeOrganizationsService } from '@/src/test-utils/organizationsService'
 import { queryWrapper } from '@/src/test-utils/queryClient'
 import { setConsent } from '@/src/test-utils/consent'
+import { itSlow } from '@/src/test-utils/slowTests'
 
 /**
  * Flow: Organizations is its own tab
@@ -62,17 +63,20 @@ const render = () =>
     wrapper: queryWrapper().wrapper,
   })
 
-it('the Organizations tab shows the memberships while the feature is on', async () => {
-  useOrganizationsFlag.setState({ enabled: true })
-  await render()
+itSlow(
+  'the Organizations tab shows the memberships while the feature is on',
+  async () => {
+    useOrganizationsFlag.setState({ enabled: true })
+    await render()
 
-  await act(async () => router.navigate('/organizations'))
+    await act(async () => router.navigate('/organizations'))
 
-  expect(screen).toHavePathname('/organizations')
-  expect(
-    await screen.findByText('No memberships or pending requests.'),
-  ).toBeOnTheScreen()
-})
+    expect(screen).toHavePathname('/organizations')
+    expect(
+      await screen.findByText('No memberships or pending requests.'),
+    ).toBeOnTheScreen()
+  },
+)
 
 it('with the feature off, the Organizations route is not reachable', async () => {
   useOrganizationsFlag.setState({ enabled: false })

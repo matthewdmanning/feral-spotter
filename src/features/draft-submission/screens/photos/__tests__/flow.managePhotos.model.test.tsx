@@ -26,7 +26,7 @@ import { pressDialogButton } from '@/src/test-utils/dialog'
 import { AlertHost } from '@/src/shared/ui/organisms/AlertHost'
 import { observedCat } from '@/src/test-utils/catFixtures'
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
-import { describeSlow } from '@/src/test-utils/slowTests'
+import { describeSlow, itSlow } from '@/src/test-utils/slowTests'
 
 /**
  * Flow: Manage Photos (#610)
@@ -364,21 +364,24 @@ describeSlow('Manage Photos — model-based test', () => {
 })
 
 // A Library pick is the app's cache copy; the original is the user's.
-it('removes a Library pick without touching a file outside the app cache', async () => {
-  const original = new File(Paths.document, 'DCIM/original.jpg')
-  original.create({ intermediates: true, overwrite: true })
-  await start('/submission/create')
-  usePhotoStore.setState({
-    source: 'library',
-    photos: [submissionPhoto({ local_id: 'pick', uri: original.uri })],
-  })
-  await press('Manage Photos')
-  await press('Remove photo 1')
-  await press('Remove')
+itSlow(
+  'removes a Library pick without touching a file outside the app cache',
+  async () => {
+    const original = new File(Paths.document, 'DCIM/original.jpg')
+    original.create({ intermediates: true, overwrite: true })
+    await start('/submission/create')
+    usePhotoStore.setState({
+      source: 'library',
+      photos: [submissionPhoto({ local_id: 'pick', uri: original.uri })],
+    })
+    await press('Manage Photos')
+    await press('Remove photo 1')
+    await press('Remove')
 
-  expect(photoIds()).toEqual([])
-  expect(original.exists).toBe(true)
-})
+    expect(photoIds()).toEqual([])
+    expect(original.exists).toBe(true)
+  },
+)
 
 // Manage Photos keeps the open Cat Form mounted beneath, so unsaved edits
 // survive without any destructive prompt.
@@ -404,7 +407,7 @@ async function chooseSex() {
 
 // The popup opens over the camera or Cat Observations; Manage Photos stays on
 // top so nothing unsaved is dropped.
-it.each([
+itSlow.each([
   ['over Cat Observations', false],
   ['over the camera', true],
 ])(
