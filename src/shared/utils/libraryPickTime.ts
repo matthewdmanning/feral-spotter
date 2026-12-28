@@ -29,7 +29,7 @@ export function parseExifDateTime(raw: string | undefined): string | undefined {
 }
 
 export interface LibraryPickTimeResult {
-  time_type: 'device' | 'manual'
+  time_source: 'device' | 'manual'
   captured_at?: string
 }
 
@@ -41,10 +41,10 @@ export function classifyLibraryPickTime(
   capturedAts: (string | undefined)[],
 ): LibraryPickTimeResult {
   if (capturedAts.length === 0 || capturedAts.some((t) => t === undefined)) {
-    return { time_type: 'manual' }
+    return { time_source: 'manual' }
   }
   const earliest = (capturedAts as string[]).reduce((min, t) =>
     new Date(t).getTime() < new Date(min).getTime() ? t : min,
   )
-  return { time_type: 'device', captured_at: earliest }
+  return { time_source: 'device', captured_at: earliest }
 }

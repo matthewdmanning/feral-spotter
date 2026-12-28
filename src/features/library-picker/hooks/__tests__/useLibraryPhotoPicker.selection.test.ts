@@ -170,8 +170,8 @@ it.each(['android', 'ios'] as const)(
     })
     expect(useSubmissionStore.getState().submission).toEqual(
       expect.objectContaining({
-        location_type: 'pin',
-        time_type: 'device',
+        location_source: 'pin',
+        time_source: 'device',
         captured_at: new Date(2026, 9, 22, 9, 0, 0).toISOString(),
       }),
     )
@@ -208,7 +208,7 @@ it('Android: cancel leaves the draft intact; a subsequent pick can add a photo w
   expect(usePhotoStore.getState().photos).toHaveLength(1)
   expect(usePhotoStore.getState().source).toBe('library')
   expect(useSubmissionStore.getState().submission).toEqual(
-    expect.objectContaining({ location_type: 'pin', time_type: 'manual' }),
+    expect.objectContaining({ location_source: 'pin', time_source: 'manual' }),
   )
   expect(uploadNewPhoto).toHaveBeenCalledTimes(1)
   expect(router.navigate).toHaveBeenCalledTimes(1)
@@ -241,7 +241,7 @@ it('keeps a Library draft at 10 photos and classifies time over the whole pool',
   expect(queued.size).toBe(10)
   expect(useUIStore.getState().dialog?.title).toBe('Photo limit reached')
   // Batch 1 had no EXIF time, so the Submission still needs a manual one.
-  expect(useSubmissionStore.getState().submission.time_type).toBe('manual')
+  expect(useSubmissionStore.getState().submission.time_source).toBe('manual')
 
   // A full pool does not open the picker at all.
   useUIStore.setState({ dialog: null })

@@ -73,8 +73,8 @@ const buildFullDraft = () => {
   useSubmissionStore.setState((state) => ({
     submission: {
       ...state.submission,
-      location_type: 'pin',
-      time_type: 'manual',
+      location_source: 'pin',
+      time_source: 'manual',
       address: 'Draft Map picker location',
       latitude: 34.6834,
       longitude: -82.8374,

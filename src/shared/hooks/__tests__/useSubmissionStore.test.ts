@@ -23,18 +23,18 @@ it('clears stale EXIF time when switching to manual time and vice versa', () => 
   const store = useSubmissionStore.getState()
   store.setManualTime('2026-01-01T00:00:00.000Z')
   store.setLibraryTime({
-    time_type: 'device',
+    time_source: 'device',
     captured_at: '2026-01-02T00:00:00.000Z',
   })
   expect(useSubmissionStore.getState().submission).toMatchObject({
-    time_type: 'device',
+    time_source: 'device',
     captured_at: '2026-01-02T00:00:00.000Z',
   })
   expect(useSubmissionStore.getState().submission.manual_time).toBeUndefined()
 
   store.setManualTime('2026-01-03T00:00:00.000Z')
   expect(useSubmissionStore.getState().submission).toMatchObject({
-    time_type: 'manual',
+    time_source: 'manual',
     manual_time: '2026-01-03T00:00:00.000Z',
   })
   expect(useSubmissionStore.getState().submission.captured_at).toBeUndefined()
@@ -42,15 +42,15 @@ it('clears stale EXIF time when switching to manual time and vice versa', () => 
 
 it('retains manual time across repeated library picks and clears it for EXIF time', () => {
   const store = useSubmissionStore.getState()
-  store.setLibraryTime({ time_type: 'manual' })
+  store.setLibraryTime({ time_source: 'manual' })
   store.setManualTime('2026-01-04T00:00:00.000Z')
-  store.setLibraryTime({ time_type: 'manual' })
+  store.setLibraryTime({ time_source: 'manual' })
   expect(useSubmissionStore.getState().submission.manual_time).toBe(
     '2026-01-04T00:00:00.000Z',
   )
 
   store.setLibraryTime({
-    time_type: 'device',
+    time_source: 'device',
     captured_at: '2026-01-05T00:00:00.000Z',
   })
   expect(useSubmissionStore.getState().submission.manual_time).toBeUndefined()
@@ -102,8 +102,8 @@ it('drops a saved report_injured flag, which no screen can clear (#582)', async 
     JSON.stringify({
       state: {
         submission: {
-          location_type: 'device',
-          time_type: 'device',
+          location_source: 'device',
+          time_source: 'device',
           report_injured: true,
         },
         cats: [],

@@ -152,7 +152,7 @@ describe('Submission Details location-warning icon — model-based test', () => 
     useSubmissionStore.setState((state) => ({
       submission: {
         ...state.submission,
-        location_type: 'pin',
+        location_source: 'pin',
         latitude: 10,
         longitude: 20,
         accuracy: null,

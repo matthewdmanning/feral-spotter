@@ -17,12 +17,12 @@ export type PhotoTime =
 export interface SubmissionApiPayload {
   submission: {
     report_injured?: boolean
-    location_type: string
-    time_type: string
+    location_source: string
+    time_source: string
     address?: string
     /** ISO — set only for a Library pick with trusted EXIF DateTime (ADR 0003). */
     captured_at?: string
-    /** ISO — set when time_type === 'manual'. */
+    /** ISO — set when time_source === 'manual'. */
     manual_time?: string
     /** The one Submission-wide GPS fix (ADR 0002) — also carried per-photo
      * in `photo_locations` below; present here too since the whole draft is
@@ -59,6 +59,11 @@ export interface SubmissionApiPayload {
     }[]
   }[]
   photo_paths: string[]
+  /**
+   * Each photo's id, keyed by its JPEG cloud_storage_path; a paired DNG
+   * shares it (#623). The photo's local_id: a UUIDv4 set at capture or pick.
+   */
+  photo_ids: { path: string; photo_id: string }[]
   /** JPEG/DNG pairs. DNGs stay out of photo_paths for existing consumers. */
   photo_pairs?: { jpeg_path: string; dng_path: string }[]
   /** Each photo's own time, keyed by cloud_storage_path (ADR-0003). The

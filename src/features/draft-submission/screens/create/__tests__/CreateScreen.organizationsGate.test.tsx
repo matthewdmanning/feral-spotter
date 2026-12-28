@@ -54,7 +54,7 @@ beforeEach(() => {
   useOrganizationSharingStore.setState({ accounts: {}, hydrated: true })
   // No location: the card shows without asking the directory.
   useSubmissionStore.setState({
-    submission: { location_type: 'device', time_type: 'device' },
+    submission: { location_source: 'device', time_source: 'device' },
     cats: [observedCat()],
   })
   usePhotoStore.setState({ photos: [submissionPhoto()] })

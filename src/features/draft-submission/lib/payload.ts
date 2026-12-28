@@ -23,15 +23,15 @@ import type {
 import type { SubmissionDraft } from '@/src/shared/hooks/useSubmissionStore'
 import { parseExifDateTime } from '@/src/shared/utils/libraryPickTime'
 
-/** The draft's `location_type`/`time_type` become the cache's
+/** The draft's `location_source`/`time_source` become the cache's
  * `location_method`/`time_method` — same fact, different spelling in
  * `CacheMetadata` (see submissionCache.ts). Previously hand-written,
  * verbatim, at both the mount-time cache-create site (create/index.tsx) and
  * the submit-time cache-update site (useSubmissionSubmit.ts). */
 export function buildCacheMetadata(submission: SubmissionDraft): CacheMetadata {
   return {
-    location_method: submission.location_type,
-    time_method: submission.time_type,
+    location_method: submission.location_source,
+    time_method: submission.time_source,
     address: submission.address,
     manual_time: submission.manual_time,
     captured_at: submission.captured_at,
@@ -140,6 +140,10 @@ export function buildSubmissionPayload(params: {
     submission,
     cats: catsWithBoxes,
     photo_paths: uploadedPhotos.map((p) => p.cloud_storage_path),
+    photo_ids: uploadedPhotos.map((p) => ({
+      path: p.cloud_storage_path,
+      photo_id: p.local_id,
+    })),
     // ADR-0003 (2026-11-24): the one durable record of each photo's time.
     photo_times: uploadedPhotos.map((p) => ({
       path: p.cloud_storage_path,

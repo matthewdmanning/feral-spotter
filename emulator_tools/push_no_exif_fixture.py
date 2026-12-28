@@ -8,7 +8,7 @@ after this script: open the app, Home -> "Choose from Library", pick the
 pushed fixture, confirm the date-time-picker modal appears, fill it in,
 submit, then check the submission cache (`databases/RKStorage`,
 `catalystLocalStorage`, key `submission_cache_<uuid>`) for
-`metadata.time_type: "manual"` and the entered `metadata.manual_time`.
+`metadata.time_source: "manual"` and the entered `metadata.manual_time`.
 
 Usage:
     python emulator_tools/push_no_exif_fixture.py
@@ -64,7 +64,7 @@ def main() -> None:
         "the fixture (likely named \"no_exif_fixture\" or newest photo in "
         "the picker) -> confirm the date-time-picker modal appears -> fill "
         "it in -> submit -> inspect the submission cache for "
-        "metadata.time_type == 'manual' and metadata.manual_time set to "
+        "metadata.time_source == 'manual' and metadata.manual_time set to "
         "what was entered."
     )
 

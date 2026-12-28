@@ -31,7 +31,7 @@ export default function LocationPickerScreen() {
   const setSubmissionLocation = useSubmissionStore(
     (s) => s.setSubmissionLocation,
   )
-  const setLocationType = useSubmissionStore((s) => s.setLocationType)
+  const setLocationSource = useSubmissionStore((s) => s.setLocationSource)
 
   const {
     camera,
@@ -58,10 +58,10 @@ export default function LocationPickerScreen() {
     // Mark this as a manual pin first — the background Live-fix reacquire
     // (src/core/location/liveFix.ts) checks this before writing a new fix, so it
     // never clobbers a location the user picked by hand.
-    setLocationType('pin')
+    setLocationSource('pin')
     setSubmissionLocation(currentCenter())
     router.back()
-  }, [setLocationType, setSubmissionLocation, currentCenter])
+  }, [setLocationSource, setSubmissionLocation, currentCenter])
 
   const handleCancel = useCallback(() => {
     router.back()

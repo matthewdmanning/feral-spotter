@@ -41,7 +41,7 @@ describe('Create screen — location-commit invariant', () => {
   beforeEach(() => {
     useSubmissionStore.setState({
       cats: [],
-      submission: { location_type: 'device', time_type: 'device' },
+      submission: { location_source: 'device', time_source: 'device' },
     })
   })
 
@@ -113,8 +113,8 @@ describe('Create screen — location-commit invariant', () => {
     useSubmissionStore.setState({
       cats: [],
       submission: {
-        location_type: 'pin',
-        time_type: 'device',
+        location_source: 'pin',
+        time_source: 'device',
         latitude: 5,
         longitude: 6,
       },
