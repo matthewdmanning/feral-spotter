@@ -96,9 +96,9 @@ export function useCameraModes({
       const next = payload?.availableFieldConditions
       const fileType = asSavedFileType(payload?.outputFormat)
       const ran = payload?.fieldCondition ?? null
-      // A RAW mode's session is the truest check of RAW support: it ran
+      // A RAW session (on iPhone, every session) is the truest check of RAW support: it ran
       // the same device check the startup one did, on the live camera.
-      if (fileType && requestsRaw(ran))
+      if (fileType && requestsRaw(ran, Platform.OS))
         recordRawJpegSupport(fileType === 'raw_jpeg')
       setReport((current) => ({
         // Absent means "not reported" (iOS, older view), not "none". An equal
@@ -190,12 +190,12 @@ export function useCameraModes({
     /**
      * The file a capture saves now: what the running session reported, or,
      * before it does (or after a pick, until the rebind), the chosen mode's
-     * rule. iOS always saves JPEG.
+     * rule.
      */
     fileType:
       report.fileType && report.asked === chosen
         ? report.fileType
-        : savedFileType(supported ? chosen : null, rawJpegSupported),
+        : savedFileType(chosen, rawJpegSupported, Platform.OS),
     select,
     step,
     handleReady,

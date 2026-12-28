@@ -64,7 +64,7 @@ export function rawPhotoFileName(slot: number): string {
 
 /** Byte bounds storage.rules applies per object; a grant reserves these. */
 export const MAX_PHOTO_BYTES = 20 * 1024 * 1024
-export const MAX_RAW_PHOTO_BYTES = 64 * 1024 * 1024
+export const MAX_RAW_PHOTO_BYTES = 100 * 1024 * 1024
 
 // #486: hard per-uid upload quota. Every photo byte needs an upload grant,
 // and the admission endpoint issues one only while the uid's stored objects

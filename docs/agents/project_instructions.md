@@ -24,6 +24,7 @@ This file holds routing and universal rules only. Role-specific rules live in th
 - Format, lint or name code: read [CODE_QUALITY.md](../code_standards/CODE_QUALITY.md).
 - Place a file or choose an import direction: read [PROJECT_STRUCTURE.md](../PROJECT_STRUCTURE.md).
 - Write or change native code (Kotlin, Swift, Gradle, Xcode, `modules/`): read [native-code.md](native-code.md) first. It names the skill to load. `android/` and `ios/` are generated. Never edit them.
+- Change iPhone photo capture (AVFoundation, photo size, shutter lag, ProRAW): also read [iphone-photo-capture.md](../references/iphone-photo-capture.md). It is a general reference, not project rules.
 - Implement a feature or sprint, or write, modify or review code: read [documentation.md](documentation.md). It says when and where to write an implementation note.
 - Learn why a ratified architecture, data or logic decision was made: read [adr/](../adr/). One file per decision.
 

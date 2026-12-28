@@ -68,16 +68,15 @@ export function usePreferences() {
     capturePriority: capturePriorityOf(settings),
     setCapturePriority,
     /**
-     * The file the camera's chosen mode saves on this device. Field modes
-     * run on Android only, so iOS always reads JPEG.
+     * The file the camera's chosen mode saves on this device. iPhone has no
+     * modes, and reads JPEG until the camera first reports RAW support.
      */
     fileType:
       cameraCopy.fileTypes[
         savedFileType(
-          Platform.OS === 'android'
-            ? chosenFieldCondition(settings.camera_field_condition)
-            : null,
+          chosenFieldCondition(settings.camera_field_condition),
           rawJpegSupported,
+          Platform.OS,
         )
       ],
   }

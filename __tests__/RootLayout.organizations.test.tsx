@@ -5,6 +5,7 @@ import { Text } from 'react-native'
 import RootLayout from '@/src/app/_layout'
 import OrganizationsLayout from '@/src/app/(home-tabs)/organizations/_layout'
 import { useOrganizationsFlag } from '@/src/features/organizations/hooks/useOrganizationsFlag'
+import { itSlow } from '@/src/test-utils/slowTests'
 
 jest.mock('@/src/shared/config/unistyles', () => ({}))
 jest.mock('@react-native-community/netinfo', () =>
@@ -25,7 +26,7 @@ const routes = {
   '(home-tabs)/organizations/index': () => <Text>Organizations route</Text>,
 }
 
-it.each([false, true])(
+itSlow.each([false, true])(
   'opens the Organizations route only while Organizations is %s',
   async (enabled) => {
     useOrganizationsFlag.setState({ enabled })

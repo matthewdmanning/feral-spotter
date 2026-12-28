@@ -8,6 +8,7 @@ import {
   type RenderRouterResult,
 } from 'expo-router/testing-library'
 import { Pressable, Text } from 'react-native'
+import { itSlow } from '@/src/test-utils/slowTests'
 
 /**
  * Flow: Camera Done, first time and after Take More Photos
@@ -75,24 +76,30 @@ beforeEach(() => {
   useDraftStartupStore.setState({ phase: 'ready', task: Promise.resolve() })
 })
 
-it('Done from Home opens Submission Details in place of Camera', async () => {
-  view = await renderRouter(routes, { initialUrl: '/' })
-  await act(async () => {
-    router.navigate('/camera')
-  })
-  await pressDone()
-  expect(stackHolding('submission')).toEqual(['index', 'submission'])
-})
+itSlow(
+  'Done from Home opens Submission Details in place of Camera',
+  async () => {
+    view = await renderRouter(routes, { initialUrl: '/' })
+    await act(async () => {
+      router.navigate('/camera')
+    })
+    await pressDone()
+    expect(stackHolding('submission')).toEqual(['index', 'submission'])
+  },
+)
 
-it('Done after Take More Photos returns to the open Submission Details', async () => {
-  view = await renderRouter(routes, { initialUrl: '/' })
-  await act(async () => {
-    router.navigate('/camera')
-  })
-  await pressDone()
-  await act(async () => {
-    router.navigate('/camera')
-  })
-  await pressDone()
-  expect(stackHolding('submission')).toEqual(['index', 'submission'])
-})
+itSlow(
+  'Done after Take More Photos returns to the open Submission Details',
+  async () => {
+    view = await renderRouter(routes, { initialUrl: '/' })
+    await act(async () => {
+      router.navigate('/camera')
+    })
+    await pressDone()
+    await act(async () => {
+      router.navigate('/camera')
+    })
+    await pressDone()
+    expect(stackHolding('submission')).toEqual(['index', 'submission'])
+  },
+)

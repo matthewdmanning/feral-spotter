@@ -22,6 +22,7 @@ import {
 import * as draft from '@/src/features/draft-submission/lib/draft'
 import { analyticsAllowed } from '@/src/shared/analytics/analytics'
 import { resumePendingDeletion } from '@/src/workflows/account-deletion/lib/accountDeletion'
+import { itSlow } from '@/src/test-utils/slowTests'
 
 /**
  * Flow: account deletion from Settings (#433)
@@ -122,7 +123,7 @@ beforeEach(async () => {
 
 afterEach(() => authProvider.signOut())
 
-it.each([
+itSlow.each([
   [false, []],
   [true, ['Delete Sightings and Account']],
 ])(

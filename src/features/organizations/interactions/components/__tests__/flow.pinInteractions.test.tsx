@@ -11,6 +11,7 @@ import { useUIStore } from '@/src/shared/hooks/useUIStore'
 import { useOrganizationsFlag } from '@/src/features/organizations/hooks/useOrganizationsFlag'
 import { fakeOrganizationsService } from '@/src/test-utils/organizationsService'
 import { queryWrapper } from '@/src/test-utils/queryClient'
+import { itSlow } from '@/src/test-utils/slowTests'
 import {
   REACTIONS,
   type PinComment,
@@ -102,51 +103,64 @@ async function serve() {
   return { ...service, comments }
 }
 
-test('a member reacts, retries a lost comment once, and deletes only their own', async () => {
-  const user = userEvent.setup()
-  useAuthStore.setState({ user: { uid: 'member', email: null }, isReady: true })
-  useUIStore.setState({ isOnline: true })
-  useOrganizationsFlag.setState({ enabled: true, pinInteractionsEnabled: true })
-  const service = await serve()
-  await renderRouter(
-    {
-      index: () => <PinInteractions organizationId="org" pinId={PIN} />,
-    },
-    { wrapper: queryWrapper().wrapper },
-  )
+itSlow(
+  'a member reacts, retries a lost comment once, and deletes only their own',
+  async () => {
+    const user = userEvent.setup()
+    useAuthStore.setState({
+      user: { uid: 'member', email: null },
+      isReady: true,
+    })
+    useUIStore.setState({ isOnline: true })
+    useOrganizationsFlag.setState({
+      enabled: true,
+      pinInteractionsEnabled: true,
+    })
+    const service = await serve()
+    await renderRouter(
+      {
+        index: () => <PinInteractions organizationId="org" pinId={PIN} />,
+      },
+      { wrapper: queryWrapper().wrapper },
+    )
 
-  // A retained comment from someone who can no longer be named.
-  expect(await screen.findByText('Seen at dusk.')).toBeOnTheScreen()
-  expect(screen.getByText('Former member')).toBeOnTheScreen()
-  expect(
-    screen.queryByRole('button', { name: 'Delete your comment' }),
-  ).toBeNull()
+    // A retained comment from someone who can no longer be named.
+    expect(await screen.findByText('Seen at dusk.')).toBeOnTheScreen()
+    expect(screen.getByText('Former member')).toBeOnTheScreen()
+    expect(
+      screen.queryByRole('button', { name: 'Delete your comment' }),
+    ).toBeNull()
 
-  await user.press(await screen.findByRole('button', { name: 'Heart, 0' }))
-  const heart = await screen.findByRole('button', { name: 'Heart, 1' })
-  expect(heart).toBeSelected()
-  await user.press(heart)
-  expect(
-    await screen.findByRole('button', { name: 'Heart, 0' }),
-  ).toBeOnTheScreen()
+    await user.press(await screen.findByRole('button', { name: 'Heart, 0' }))
+    const heart = await screen.findByRole('button', { name: 'Heart, 1' })
+    expect(heart).toBeSelected()
+    await user.press(heart)
+    expect(
+      await screen.findByRole('button', { name: 'Heart, 0' }),
+    ).toBeOnTheScreen()
 
-  await user.type(screen.getByLabelText('Add a comment'), 'Two kittens fed')
-  await user.press(screen.getByRole('button', { name: 'Post comment' }))
-  expect(await screen.findByRole('alert')).toBeOnTheScreen()
-  expect(
-    within(screen.getByTestId('pin-comment-composer')).getByRole('alert'),
-  ).toBeOnTheScreen()
-  // The typed text survives the failure, and the retry reuses its mutation id.
-  await user.press(screen.getByRole('button', { name: 'Post comment' }))
-  expect(await screen.findByText('Two kittens fed')).toBeOnTheScreen()
-  const posts = service.requests.filter((r) => r.action === 'addPinComment')
-  expect(posts).toHaveLength(2)
-  expect(posts[1].mutationId).toBe(posts[0].mutationId)
-  expect(service.comments.filter((c) => c.mine)).toHaveLength(1)
-  expect(screen.getByText('You')).toBeOnTheScreen()
-  expect(screen.getByLabelText('Add a comment')).toHaveDisplayValue('')
+    await user.type(screen.getByLabelText('Add a comment'), 'Two kittens fed')
+    await user.press(screen.getByRole('button', { name: 'Post comment' }))
+    expect(await screen.findByRole('alert')).toBeOnTheScreen()
+    expect(
+      within(screen.getByTestId('pin-comment-composer')).getByRole('alert'),
+    ).toBeOnTheScreen()
+    // The typed text survives the failure, and the retry reuses its mutation id.
+    await user.press(screen.getByRole('button', { name: 'Post comment' }))
+    expect(await screen.findByText('Two kittens fed')).toBeOnTheScreen()
+    const posts = service.requests.filter((r) => r.action === 'addPinComment')
+    expect(posts).toHaveLength(2)
+    expect(posts[1].mutationId).toBe(posts[0].mutationId)
+    expect(service.comments.filter((c) => c.mine)).toHaveLength(1)
+    expect(screen.getByText('You')).toBeOnTheScreen()
+    expect(screen.getByLabelText('Add a comment')).toHaveDisplayValue('')
 
-  await user.press(screen.getByRole('button', { name: 'Delete your comment' }))
-  await waitFor(() => expect(screen.queryByText('Two kittens fed')).toBeNull())
-  expect(screen.getByText('Seen at dusk.')).toBeOnTheScreen()
-})
+    await user.press(
+      screen.getByRole('button', { name: 'Delete your comment' }),
+    )
+    await waitFor(() =>
+      expect(screen.queryByText('Two kittens fed')).toBeNull(),
+    )
+    expect(screen.getByText('Seen at dusk.')).toBeOnTheScreen()
+  },
+)

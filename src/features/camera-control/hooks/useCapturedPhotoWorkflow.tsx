@@ -20,6 +20,7 @@ import { CameraThumb } from '@/src/features/camera-control/components/CameraThum
 import {
   usePhotoStore,
   isAtPhotoLimit,
+  photoSlotsLeft,
 } from '@/src/features/draft-submission/hooks/usePhotoStore'
 import { showPhotoLimitReached } from '@/src/features/draft-submission/hooks/showPhotoLimitReached'
 import {
@@ -75,9 +76,20 @@ interface CapturedPhotoWorkflowOptions {
   onBeforeFlip?: () => void
 }
 
+/**
+ * Captures that may be unfinished at once. The camera can take the next photo
+ * while the last one is processed, but each may hold a full-size RAW in memory.
+ * Apple says overlapping captures happen and raise peak memory:
+ * https://developer.apple.com/videos/play/wwdc2023/10105/
+ */
+const MAX_CAPTURES_IN_FLIGHT = 2
+
 interface RunCaptureOptions {
-  /** Takes and persists the photo(s). A throw is reported as a failure. */
-  capture: () => Promise<void>
+  /**
+   * Takes and persists the photo(s). A throw is reported as a failure. Calling
+   * `freeShutter` lets the next capture start before this one is saved.
+   */
+  capture: (freeShutter: () => void) => Promise<void>
   /** Backend telemetry fields added to the failure event. */
   failureProps: () => PostHogEventProperties
   /** Prefix for the failure console log. */
@@ -222,6 +234,18 @@ export function useCapturedPhotoWorkflow({
   // state it sets itself as a dependency, which recreated the callback twice
   // per capture and re-rendered the shutter.
   const isTakingPhotoRef = useRef(false)
+  const capturesInFlight = useRef(0)
+  // Only the newest capture holds the shutter; null once it has let go. An
+  // older one can be saved after it starts (the overlap cited above).
+  const shutterHolder = useRef<symbol | null>(null)
+
+  const updateTakingPhoto = useCallback(() => {
+    const taking =
+      shutterHolder.current !== null ||
+      capturesInFlight.current >= MAX_CAPTURES_IN_FLIGHT
+    isTakingPhotoRef.current = taking
+    setIsTakingPhoto(taking)
+  }, [])
 
   /**
    * Runs one capture sequence. Callers check their own readiness first; this
@@ -230,25 +254,32 @@ export function useCapturedPhotoWorkflow({
   const runCapture = useCallback(
     async ({ capture, failureProps, logTag }: RunCaptureOptions) => {
       if (isTakingPhotoRef.current) return
-      if (isAtPhotoLimit()) {
+      // A capture still being saved will take a slot too.
+      if (photoSlotsLeft() <= capturesInFlight.current) {
         showPhotoLimitReached()
         return
       }
-      isTakingPhotoRef.current = true
-      setIsTakingPhoto(true)
+      const thisCapture = Symbol('capture')
+      const freeShutter = () => {
+        if (shutterHolder.current === thisCapture) shutterHolder.current = null
+        updateTakingPhoto()
+      }
+      shutterHolder.current = thisCapture
+      capturesInFlight.current += 1
+      updateTakingPhoto()
       triggerFlash()
       try {
-        await capture()
+        await capture(freeShutter)
       } catch (error) {
         reportError(`[${logTag}] capture:`, error)
         captureEvent(EVENTS.PHOTO_CAPTURE_FAILED, failureProps())
       } finally {
-        isTakingPhotoRef.current = false
-        setIsTakingPhoto(false)
+        capturesInFlight.current -= 1
+        freeShutter()
         void flushGallerySaves()
       }
     },
-    [flushGallerySaves, triggerFlash],
+    [flushGallerySaves, triggerFlash, updateTakingPhoto],
   )
 
   const hasStartedLocationCapture = useRef(false)

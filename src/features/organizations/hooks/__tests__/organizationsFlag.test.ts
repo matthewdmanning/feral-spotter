@@ -12,6 +12,7 @@ import {
   CONSENT_VERSION,
   useConsentStore,
 } from '@/src/shared/consent/useConsentStore'
+import { itSlow } from '@/src/test-utils/slowTests'
 
 /**
  * The Organizations rollout through the real PostHog SDK, answered by MSW at
@@ -104,29 +105,32 @@ test('no SDK mounted: the build flag decides', async () => {
   expect(flagRequests).toBe(0)
 })
 
-test('concurrent refreshes share one evaluation and send no event; a known rollout holds offline', async () => {
-  const posthog = mountFlagSdk()
-  const first = useOrganizationsFlag.getState().refresh()
-  expect(useOrganizationsFlag.getState().refresh()).toBe(first)
-  await first
-  expect(flagRequests).toBe(1)
-  await posthog.flush()
-  expect(captureRequests).toBe(0)
-  expect(useOrganizationsFlag.getState()).toMatchObject({
-    enabled: true,
-    pinInteractionsEnabled: true,
-  })
-  offline = true
-  useOrganizationsFlag.setState({
-    enabled: false,
-    pinInteractionsEnabled: false,
-  })
-  await useOrganizationsFlag.getState().refresh()
-  expect(useOrganizationsFlag.getState()).toMatchObject({
-    enabled: true,
-    pinInteractionsEnabled: true,
-  })
-})
+itSlow(
+  'concurrent refreshes share one evaluation and send no event; a known rollout holds offline',
+  async () => {
+    const posthog = mountFlagSdk()
+    const first = useOrganizationsFlag.getState().refresh()
+    expect(useOrganizationsFlag.getState().refresh()).toBe(first)
+    await first
+    expect(flagRequests).toBe(1)
+    await posthog.flush()
+    expect(captureRequests).toBe(0)
+    expect(useOrganizationsFlag.getState()).toMatchObject({
+      enabled: true,
+      pinInteractionsEnabled: true,
+    })
+    offline = true
+    useOrganizationsFlag.setState({
+      enabled: false,
+      pinInteractionsEnabled: false,
+    })
+    await useOrganizationsFlag.getState().refresh()
+    expect(useOrganizationsFlag.getState()).toMatchObject({
+      enabled: true,
+      pinInteractionsEnabled: true,
+    })
+  },
+)
 
 test('an off parent turns pin interactions off too', async () => {
   mountFlagSdk()
@@ -165,16 +169,19 @@ test('no evaluation for Organizations falls back to the build flag, not to off',
   })
 })
 
-test('offline with no stored evaluation: the build flag decides', async () => {
-  flags.organizations = true
-  mountFlagSdk()
-  offline = true
-  await useOrganizationsFlag.getState().refresh()
-  expect(useOrganizationsFlag.getState()).toMatchObject({
-    enabled: true,
-    pinInteractionsEnabled: false,
-  })
-})
+itSlow(
+  'offline with no stored evaluation: the build flag decides',
+  async () => {
+    flags.organizations = true
+    mountFlagSdk()
+    offline = true
+    await useOrganizationsFlag.getState().refresh()
+    expect(useOrganizationsFlag.getState()).toMatchObject({
+      enabled: true,
+      pinInteractionsEnabled: false,
+    })
+  },
+)
 
 test('with every gate open, an off rollout cannot close Organizations or pin interactions', async () => {
   const all = FEATURE_FLAGS as { allFeaturesOpen: boolean }

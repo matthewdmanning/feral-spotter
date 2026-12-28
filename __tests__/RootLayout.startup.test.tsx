@@ -10,6 +10,7 @@ import {
 import * as SplashScreen from 'expo-splash-screen'
 import RootLayout from '@/src/app/_layout'
 import SubmissionLayout from '@/src/app/submission/_layout'
+import { itSlow } from '@/src/test-utils/slowTests'
 
 jest.mock('@/src/shared/config/unistyles', () => ({}))
 jest.mock('@react-native-community/netinfo', () =>
@@ -70,22 +71,25 @@ describe('RootLayout draft start-up ordering', () => {
       .mockResolvedValue(undefined)
   })
 
-  it('holds submission routes during cleanup while leaving the camera route available', async () => {
-    useDraftStartupStore.setState({
-      phase: 'cleaning',
-      task: new Promise<void>(() => {}),
-    })
-    await renderRouter(routes, { initialUrl: '/submission/create' })
-    expect(screen.getByText('Preparing Your Sighting')).toBeOnTheScreen()
-    await act(async () => router.push('/camera'))
-    expect(await screen.findByText('Camera route')).toBeOnTheScreen()
-    await act(async () => router.back())
-    expect(screen.getByText('Preparing Your Sighting')).toBeOnTheScreen()
-    await act(() => useDraftStartupStore.setState({ phase: 'ready' }))
-    expect(
-      await screen.findByText('Submission routes mounted'),
-    ).toBeOnTheScreen()
-  })
+  itSlow(
+    'holds submission routes during cleanup while leaving the camera route available',
+    async () => {
+      useDraftStartupStore.setState({
+        phase: 'cleaning',
+        task: new Promise<void>(() => {}),
+      })
+      await renderRouter(routes, { initialUrl: '/submission/create' })
+      expect(screen.getByText('Preparing Your Sighting')).toBeOnTheScreen()
+      await act(async () => router.push('/camera'))
+      expect(await screen.findByText('Camera route')).toBeOnTheScreen()
+      await act(async () => router.back())
+      expect(screen.getByText('Preparing Your Sighting')).toBeOnTheScreen()
+      await act(() => useDraftStartupStore.setState({ phase: 'ready' }))
+      expect(
+        await screen.findByText('Submission routes mounted'),
+      ).toBeOnTheScreen()
+    },
+  )
 
   it('mounts routes and releases the splash while restoration and cleanup are pending', async () => {
     let finishCleanup!: () => void

@@ -38,6 +38,7 @@ import { boundingBox } from '@/src/test-utils/boxFixtures'
 import { observedCat } from '@/src/test-utils/catFixtures'
 import { pressDialogButton } from '@/src/test-utils/dialog'
 import { submissionPhoto } from '@/src/test-utils/photoFixtures'
+import { itSlow } from '@/src/test-utils/slowTests'
 
 /**
  * Flow: leaving Box Annotation from every entry point (#604)
@@ -246,7 +247,7 @@ const JOURNEYS = ENTRIES.flatMap(([name, entry, cats]) =>
   ),
 )
 
-it.each(JOURNEYS)('%s, then %s', async (_name, leave, entry, cats) => {
+itSlow.each(JOURNEYS)('%s, then %s', async (_name, leave, entry, cats) => {
   catsBefore = cats
   if (cats > 0) {
     useSubmissionStore.getState().addCat(observedCat({ local_id: 'saved-cat' }))

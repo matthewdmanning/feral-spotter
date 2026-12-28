@@ -9,7 +9,7 @@
 import { create } from 'zustand'
 
 interface CameraCapabilityState {
-  /** RAW+JPEG in Low light and Fine detail; null until known. */
+  /** RAW+JPEG: Low light and Fine detail on Android, any capture on iPhone; null until known. */
   rawJpegSupported: boolean | null
   setRawJpegSupported: (supported: boolean) => void
 }

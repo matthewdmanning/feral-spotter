@@ -24,10 +24,11 @@ export const MAX_SUBMISSIONS_PER_UID = 250
 /**
  * storage.rules refuses a photo, or its DNG, of this many bytes or more. The
  * app only explains the refusal; the contract test keeps both equal to
- * functions/.
+ * functions/. The DNG bound fits a lossless 48 MP iPhone ProRAW file, which
+ * Apple puts at about 75 MB (support.apple.com/119916), with room to spare.
  */
 export const MAX_PHOTO_BYTES = 20 * 1024 * 1024
-export const MAX_RAW_PHOTO_BYTES = 64 * 1024 * 1024
+export const MAX_RAW_PHOTO_BYTES = 100 * 1024 * 1024
 
 /**
  * The release project's Storage bucket, which release builds upload to

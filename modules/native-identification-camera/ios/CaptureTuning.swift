@@ -62,6 +62,24 @@ enum CaptureTuning: CaseIterable {
     }
   }
 
+  /// Recorded with each photo, so it can say which processing level ran.
+  var qualityPrioritizationName: String {
+    switch qualityPrioritization {
+    case .speed: return "speed"
+    case .quality: return "quality"
+    default: return "balanced"
+    }
+  }
+
+  /**
+   Whether a capture may also save an Apple ProRAW DNG. ProRAW accepts only
+   `.balanced` and `.quality` (WWDC21, "Capture and process ProRAW images"), so
+   the motion-only tuning keeps its fast JPEG alone.
+   */
+  var allowsProRAW: Bool {
+    qualityPrioritization != .speed
+  }
+
   /// Whether to ask for the largest photo dimensions the format offers.
   var prefersHighestResolution: Bool {
     self == .detailAndMotion || self == .detailOnly

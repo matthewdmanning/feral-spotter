@@ -47,6 +47,7 @@ export function NativeCameraScreen() {
     handleCameraZoomChange,
     handleCameraError,
     handleCameraDiagnostic,
+    handleCaptureAvailable,
     diagnostics,
     isActive,
     maxDetail,
@@ -158,6 +159,7 @@ export function NativeCameraScreen() {
           onCameraFieldConditions={handleFieldConditions}
           onCameraZoomChange={handleCameraZoomChange}
           onCameraError={handleCameraError}
+          onCaptureAvailable={handleCaptureAvailable}
         />
       </GestureDetector>
       <CameraFlashOverlay style={flashOverlayStyle} />

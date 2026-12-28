@@ -24,6 +24,7 @@ import {
 } from 'expo-router/testing-library'
 import { Pressable, Text } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
+import { itSlow } from '@/src/test-utils/slowTests'
 
 /**
  * Flow: no photos to annotate (#503)
@@ -114,40 +115,46 @@ beforeEach(() => {
   useDraftStartupStore.setState({ phase: 'ready', task: Promise.resolve() })
 })
 
-it('Cat List with no photos stays put and asks; Just Describe opens Cat Form', async () => {
-  await openCatList()
-  expect(screen.getByText('Annotate Photos')).toBeOnTheScreen()
-  expect(useUIStore.getState().dialog?.title).toBe(noPhotosCopy.title)
-  expect(dialogButtons()).toEqual([
-    noPhotosCopy.takePhotos,
-    noPhotosCopy.justDescribe,
-    noPhotosCopy.cancelSighting,
-  ])
-  await pressDialogButton(noPhotosCopy.justDescribe)
-  expect(await screen.findByText('Cat Form')).toBeOnTheScreen()
-})
+itSlow(
+  'Cat List with no photos stays put and asks; Just Describe opens Cat Form',
+  async () => {
+    await openCatList()
+    expect(screen.getByText('Annotate Photos')).toBeOnTheScreen()
+    expect(useUIStore.getState().dialog?.title).toBe(noPhotosCopy.title)
+    expect(dialogButtons()).toEqual([
+      noPhotosCopy.takePhotos,
+      noPhotosCopy.justDescribe,
+      noPhotosCopy.cancelSighting,
+    ])
+    await pressDialogButton(noPhotosCopy.justDescribe)
+    expect(await screen.findByText('Cat Form')).toBeOnTheScreen()
+  },
+)
 
-it('after Just Describe, Cat List stops asking until Annotate Photos', async () => {
-  usePhotoStore.getState().addPhotos([submissionPhoto({ local_id: 'p1' })])
-  await openCatList()
-  // Auto-skipped into Annotate; removing the only photo ends on Cat List.
-  await act(async () => {
-    removePhotoFromDraft('p1')
-  })
-  expect(dialogButtons()?.[0]).toBe(noPhotosCopy.uploadPhotos)
-  await pressDialogButton(noPhotosCopy.justDescribe)
-  expect(await screen.findByText('Cat Form')).toBeOnTheScreen()
-  // Save on Cat Form: back to Cat List.
-  await act(async () => {
-    recordCat()
-    returnToCatList()
-  })
-  expect(await screen.findByText('Annotate Photos')).toBeOnTheScreen()
-  expect(useUIStore.getState().dialog).toBeNull()
-  // Asking for Annotate still explains why it cannot open.
-  await userEvent.press(screen.getByText('Annotate Photos'))
-  expect(useUIStore.getState().dialog?.title).toBe(noPhotosCopy.title)
-})
+itSlow(
+  'after Just Describe, Cat List stops asking until Annotate Photos',
+  async () => {
+    usePhotoStore.getState().addPhotos([submissionPhoto({ local_id: 'p1' })])
+    await openCatList()
+    // Auto-skipped into Annotate; removing the only photo ends on Cat List.
+    await act(async () => {
+      removePhotoFromDraft('p1')
+    })
+    expect(dialogButtons()?.[0]).toBe(noPhotosCopy.uploadPhotos)
+    await pressDialogButton(noPhotosCopy.justDescribe)
+    expect(await screen.findByText('Cat Form')).toBeOnTheScreen()
+    // Save on Cat Form: back to Cat List.
+    await act(async () => {
+      recordCat()
+      returnToCatList()
+    })
+    expect(await screen.findByText('Annotate Photos')).toBeOnTheScreen()
+    expect(useUIStore.getState().dialog).toBeNull()
+    // Asking for Annotate still explains why it cannot open.
+    await userEvent.press(screen.getByText('Annotate Photos'))
+    expect(useUIStore.getState().dialog?.title).toBe(noPhotosCopy.title)
+  },
+)
 
 it('returning to an already-empty Cat List does not reopen a dismissed prompt', async () => {
   recordCat()

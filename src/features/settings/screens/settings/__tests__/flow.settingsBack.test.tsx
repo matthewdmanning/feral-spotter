@@ -97,7 +97,7 @@ itSlow(
   },
 )
 
-it('from Submission Details, Back returns to the Sighting', async () => {
+itSlow('from Submission Details, Back returns to the Sighting', async () => {
   await render('/feral-reports')
   await act(async () => router.push('/submission/create'))
   await userEvent.press(

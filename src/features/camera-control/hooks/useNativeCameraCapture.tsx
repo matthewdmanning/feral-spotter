@@ -248,13 +248,22 @@ export function useNativeCameraCapture(
     [performanceChecks],
   )
 
+  // Lets go of the shutter for the newest capture, when the camera says it can
+  // take another (iOS 17+). Elsewhere the saved photo does.
+  const freeShutterRef = useRef<(() => void) | null>(null)
+  const handleCaptureAvailable = useCallback(() => {
+    freeShutterRef.current?.()
+    freeShutterRef.current = null
+  }, [])
+
   const handleTakePhoto = useCallback(async () => {
     const camera = cameraRef.current
     if (!canCapture || !isCameraReady || !camera) return
     const shutterTime = new Date().toISOString()
     const captureStartedAt = performanceChecks ? Date.now() : null
 
-    const capture = async () => {
+    const capture = async (freeShutter: () => void) => {
+      freeShutterRef.current = freeShutter
       const captured = await camera.capture({ flashMode })
       const capturedAt = performanceChecks ? Date.now() : null
       const processed = options.postprocessor
@@ -381,6 +390,7 @@ export function useNativeCameraCapture(
     handleCameraZoomChange,
     handleCameraError,
     handleCameraDiagnostic,
+    handleCaptureAvailable,
     diagnostics: performanceChecks,
     isActive,
     canCapture,

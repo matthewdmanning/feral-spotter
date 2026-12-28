@@ -252,13 +252,16 @@ describe('useCameraModes file type', () => {
     expect(result.current.fileType).toBe('raw_jpeg')
   })
 
-  it('reads JPEG on iOS whatever the stored mode', async () => {
+  it('follows the camera on iOS, which has no modes', async () => {
     jest.replaceProperty(Platform, 'OS', 'ios')
-    useSettingsStore
-      .getState()
-      .updateSetting('camera_field_condition', 'fine_detail')
-    useCameraCapabilityStore.getState().setRawJpegSupported(true)
     const { result } = await renderHook(() => useCameraModes())
     expect(result.current.fileType).toBe('jpeg')
+
+    await act(() =>
+      result.current.handleReady({ nativeEvent: { outputFormat: 'raw_jpeg' } }),
+    )
+    expect(result.current.fileType).toBe('raw_jpeg')
+    // Preferences reads this after the camera closes.
+    expect(useCameraCapabilityStore.getState().rawJpegSupported).toBe(true)
   })
 })
