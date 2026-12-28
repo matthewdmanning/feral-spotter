@@ -145,6 +145,15 @@ Put tests in a `__tests__/` folder beside the code. Root `__tests__/` holds only
 
 `jest.config.js` sets `clearMocks` and `restoreMocks`: don't repeat `clearAllMocks`/`restoreAllMocks` per file.
 
+### Slow tests
+
+A plain `jest` run skips slow tests. That covers `npm test`, pre-push and CI.
+
+- Mark a test slow only when it passes alone but overruns Jest's 5 s limit under parallel load.
+- Wrap it in `describeSlow` or `itSlow` from `src/test-utils/slowTests.ts`. Don't use `describe.skip` or `it.skip` for this.
+- Run slow tests with `npm run test:slow -- [paths]`. It uses `jest.slow.config.js`, which adds them with a 60 s timeout.
+- Only the user runs `test:slow`. Agents don't run it unless the user asks.
+
 ### Shared fixtures
 
 Shared fixtures live in `src/test-utils/`: `observedCat`, `submissionPhoto`, `setConsent` (real consent store), `queryWrapper` (fresh TanStack Query client per render; pass as `renderRouter`/`render` `wrapper`). Prefer the factories: one place to add a new required field.
