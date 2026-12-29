@@ -4,7 +4,7 @@ Date: 2026-10-28
 
 ## Purpose
 
-This document lists layout and UX rules for FeralSpotter. FeralSpotter is a React Native (Expo) camera app for Android. Builds are local. EAS is not used.
+This document lists layout and UX rules for FeralSpotter. FeralSpotter is a React Native (Expo) camera app for Android. Android builds are local. iOS builds use EAS.
 
 Each bullet cites a page that was retrieved and read during research. Text is paraphrased. Some bullets say "Applies to RN". This means the source describes native Android or the web, and the rule is mapped to React Native by the author of this report.
 

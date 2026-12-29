@@ -7,6 +7,7 @@
     "scheme": "feralspotter",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.mmanning.feralspotter",
       "icon": "./assets/expo.icon",
       "usesAppleSignIn": true,
       "infoPlist": {
@@ -49,6 +50,16 @@
       "./plugins/withHermesStartupProfiler",
       "./plugins/withRequiredMapsKey",
       "@react-native-firebase/app",
+      "./plugins/withFirebaseIosInit",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "static",
+            "forceStaticLinking": ["RNFBApp", "RNFBAuth", "RNFBStorage"]
+          }
+        }
+      ],
       [
         "expo-splash-screen",
         {
@@ -102,6 +113,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "4b7254f3-45bd-4763-bba4-94c5419d3953"
+      }
     }
   }
 }

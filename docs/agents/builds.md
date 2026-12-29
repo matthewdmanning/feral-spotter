@@ -100,6 +100,34 @@ GPS. See `src/core/location/liveFix.ts`.
    the same values.
 5. Install the APK with `adb install -r` to keep the app's saved state.
 
+## iOS builds on EAS
+
+[eas.json](../../eas.json) holds the EAS Build profiles. They build iOS in
+Expo's cloud, so no Mac is needed.
+
+| Profile     | Result                     | Apple credentials | EAS environment |
+| ----------- | -------------------------- | ----------------- | --------------- |
+| `simulator` | Standalone simulator app   | No                | `development`   |
+| `preview`   | Ad hoc build for an iPhone | Yes               | `preview`       |
+
+1. Sign in with `npx eas-cli@latest login`, or set `EXPO_TOKEN`.
+2. Run `npx eas-cli@latest init` once. If it cannot save the project ID, copy
+   the ID it prints to `extra.eas.projectId` in `app.json`.
+3. Store the Firebase file as a secret file variable, because it is
+   git-ignored. `app.config.js` reads the path from it. Keep a copy in the repo
+   root too, because EAS CLI reads the file before it uploads.
+
+   ```bash
+   npx eas-cli@latest env:set preview --name GOOGLE_SERVICE_INFO_PLIST --type file --visibility secret --value ./GoogleService-Info.plist
+   ```
+
+4. Add the `EXPO_PUBLIC_*` and PostHog settings to the same EAS environment.
+   EAS does not read GitHub variables or `.env.*.local` files.
+5. Run `npx eas-cli@latest build --platform ios --profile <profile>`. The
+   first `preview` build must be interactive, so EAS can create the Apple
+   certificate and profile. Register the iPhone with
+   `npx eas-cli@latest device:create` first.
+
 ## Dev flavor
 
 `APP_VARIANT=dev` builds the app against a separate dev Firebase project. The
@@ -117,9 +145,9 @@ Uploads also change bucket. A release build names the release bucket
 own Firebase file, so the dev project needs a default Storage bucket.
 
 On iOS the dev flavor sets bundle identifier `com.mmanning.feralspotter.dev`
-and `GoogleService-Info.dev.plist`. `app.json` sets no iOS bundle identifier
-yet, so release iOS builds are unchanged. The iOS file also matches the ignore
-rule.
+and reads `GoogleService-Info.dev.plist`. A release build uses
+`com.mmanning.feralspotter` and `GoogleService-Info.plist`. Both files match
+the ignore rule.
 
 The dev build installs beside the release build. Both file names match the
 `google-services*.json` ignore rule, so neither is committed. Do not commit the
