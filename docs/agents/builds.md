@@ -114,7 +114,8 @@ Expo's cloud, so no Mac is needed.
 2. Run `npx eas-cli@latest init` once. If it cannot save the project ID, copy
    the ID it prints to `extra.eas.projectId` in `app.json`.
 3. Store the Firebase file as a secret file variable, because it is
-   git-ignored. `app.config.js` reads the path from it.
+   git-ignored. `app.config.js` reads the path from it. Keep a copy in the repo
+   root too, because EAS CLI reads the file before it uploads.
 
    ```bash
    npx eas-cli@latest env:set preview --name GOOGLE_SERVICE_INFO_PLIST --type file --visibility secret --value ./GoogleService-Info.plist

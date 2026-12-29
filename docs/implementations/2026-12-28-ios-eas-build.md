@@ -25,5 +25,10 @@
 
 - Ran on Linux: the app config tests, typecheck, lint, `expo prebuild --platform ios`, and `expo export --platform ios`.
 - `pod install` resolved every pod with a stub `xcodebuild`, then stopped at an Expo script that needs a Mac.
-- Not run: the EAS build. Expo rejected the access token given to the session. No Swift or Objective-C was compiled, and nothing ran on a simulator or iPhone. **Needs test drive.**
-- Still needed: `extra.eas.projectId`, an iOS app in the Firebase project, and its plist.
+- Not run: anything on a simulator or iPhone. **Needs test drive.**
+- Still needed for sign-in and the `preview` profile: an iOS app in the Firebase project, and its plist.
+
+## 2026-12-29 — extension
+
+**Purpose:** run the first iOS build on EAS.
+**Change:** linked the EAS project in `app.json`. The `simulator` profile built on the first try (build `1c44e341-a861-4c6a-b88d-1a10a509f1ed`), so the Swift modules compile. It carries a placeholder Firebase file for `demo-feral-spotter`, so sign-in cannot work. EAS CLI reads the plist locally too, so the file must also be in the repo root.
